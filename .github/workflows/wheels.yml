@@ -15,7 +15,7 @@ description: |
 
 on: 
    push:
-       branches: [ "build/pypi*", "refactor/workflow*", "test/release/*" ]
+       branches: [ "build/pypi*", "refactor/workflow*", "bug/windows/*" ]
    workflow_call:
    workflow_dispatch:
 
@@ -38,7 +38,7 @@ jobs:
         # generator probe caps at VS 2022 and rejects _MSC_VER 1950. windows-2022
         # ships VS 2022 (MSVC 1944), which builds cleanly. Revisit once
         # scikit-build ships a release with Visual Studio 2026 support.
-        os: [ ubuntu-latest, macos-latest, windows-2022 ]
+        os: [ windows-2022 ]
 # Not enabled yet (unproven / extra cost): ubuntu-24.04-arm, windows-11-arm, macos-13
 
     steps:
