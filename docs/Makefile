@@ -1,6 +1,6 @@
 
-SVG=lensmodel.svg points.svg relativeeta.svg software.svg
-PDF=lensmodel.pdf points.pdf relativeeta.pdf software.pdf
+SVG=lensmodel.svg points.svg relativeeta.svg software.svg lensmodel-portrait.svg
+PDF=lensmodel.pdf points.pdf relativeeta.pdf software.pdf lensmodel-portrait.pdf
 
 all: $(SVG)
 pdf: $(PDF)
@@ -14,4 +14,5 @@ install: $(SVG)
 	pdflatex $<
 
 %.svg: %.pdf
-	inkscape --export-type=svg --pdf-poppler -l $<
+	convert $< $@
+	# inkscape --export-type=svg --pdf-poppler -l $<
