@@ -54,11 +54,11 @@
    \end{class}
 
 % Lens.h:class PsiFunctionLens : public Lens {
-   \begin{class}[text width = 52mm]{PsiFunctionLens}{1.5 , 0.5}
+   \begin{abstractclass}[text width = 52mm]{PsiFunctionLens}{1.5 , 1}
       \inherit{Lens}
       \operation{psifunction() : void}
       \operation[0]{updatePsi()  : void}
-   \end{class}
+   \end{abstractclass}
 
 % Lens.h:class SampledPsiFunctionLens : public SampledLens {
    \begin{class}[text width = 52mm]{SampledPsiFunctionLens}{-3.5 , -1.8}
@@ -72,10 +72,13 @@
    \end{class}
 
 % Lens.h:class SIS : public PsiFunctionLens { 
-   \begin{class}[text width = 24mm]{SIS}{2, -1.8}
+   \begin{class}[text width = 24mm]{SIS}{4.1, -1.8}
       \inherit{PsiFunctionLens}
    \end{class}
-   \begin{class}[text width = 24mm]{SIE}{5.5, -1.8}
+   \begin{class}[text width = 24mm]{SIE}{7, -1.8}
+      \inherit{PsiFunctionLens}
+   \end{class}
+   \begin{class}[text width = 24mm]{PointMass}{1.1, -1.8}
       \inherit{PsiFunctionLens}
    \end{class}
 
