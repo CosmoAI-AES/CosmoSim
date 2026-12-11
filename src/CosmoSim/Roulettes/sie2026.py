@@ -218,7 +218,7 @@ def der_2( ls, d ):
 def find_exp_cof( order=10 ):
     """
     Compute the SIE derivatives up to the given order.
-    This depends on der_1() and der(2) to compute the different g()-functions.
+    This depends on der_1() and der_2() to compute the different g()-functions.
     """
 
     dd = { (2,0) : [ (  1, np.array( [0,2,0,0,0,0,0,0] ) ) ],
