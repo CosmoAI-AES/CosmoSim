@@ -13,9 +13,6 @@ you get started.
 The core team is
 + [Dr.  Ben David Normann]() - computer science and mathematics
 + [Hans Georg Schaathun]() - cosmology  and mathematics
-Documentation is being written at 
-[https://cosmoai-aes.github.io/](https://cosmoai-aes.github.io/),
-but it still incomplete and fragmented.
 
 Documentation is on the [web site](https://cosmoai-aes.github.io/),
 The notes below is just a brief synopsis.
