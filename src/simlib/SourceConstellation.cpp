@@ -25,7 +25,10 @@ void SourceConstellation::drawParallel(cv::Mat& dst){
     for ( int i=0 ; i<nsrc ; ++i ) {
        std::cout << "SourceConstellation::drawParallel]] Constituent source no. " 
           << i << "\n" ;
-       cv::Mat tr = (cv::Mat_<double>(2,3) << 1, 0, xshift[i], 0, 1, yshift[i]);
+       /* Planar co-ordinates have the second axis pointing up, while
+        * image rows count down from the top; hence the shift in the
+        * row direction is -y (cf. imageCoordinate() in simaux.cpp). */
+       cv::Mat tr = (cv::Mat_<double>(2,3) << 1, 0, xshift[i], 0, 1, -yshift[i]);
        std::cout << "SourceConstellation::drawParallel]] " << src << "\n" ;
        cv::Mat s = src[i]->getImage() ;
        std::cout << "SourceConstellation::drawParallel]] getImage() from constituent source has returned.\n" ;

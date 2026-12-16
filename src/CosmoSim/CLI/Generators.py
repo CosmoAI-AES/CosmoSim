@@ -62,13 +62,17 @@ def makeSourceConstellation(src,size,verbose=1):
         mode = sourceDict[s[0]]
         ltprf = lightProfileDict.get( s[0], LightProfileSpec.Gaussian ) 
         if mode == sourceDict.get( "Spherical" ):
-            constituent = SphericalSource( size, float(s[3]), float(s[6]),
-                                          float(s[7]), ltprf=ltprf,
+            # optional fields: n_sersic (s[6]) and luminosity (s[7]);
+            # short specs like s/x/y/sigma use the defaults.
+            nsersic = float(s[6]) if len(s) > 6 else 4
+            luminosity = float(s[7]) if len(s) > 7 else 10
+            constituent = SphericalSource( size, float(s[3]),
+                                          nsersic, luminosity, ltprf=ltprf,
                                           verbose=verbose )
 
         elif mode == sourceDict.get( "Ellipsoid" ):
             constituent = cs.EllipsoidSource( size, float(s[3]),
-                    float(s[4]), float(s[5])*np.pi/180, ltprf=ltprf)
+                    float(s[4]), float(s[5])*np.pi/180, ltprf )
         elif mode == sourceDict.get( "Triangle" ):
             constituent = cs.TriangleSource( size, float(s[3]), float(s[4])*np.pi/180 )
         elif mode == sourceDict.get( "Iamge (Einstein)" ):

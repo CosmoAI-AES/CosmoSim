@@ -58,6 +58,7 @@ def getSource(param,verbose=1):
        else:
            raise Exception( "Unknown Source Mode" )
     else:
+        from .CLI.Generators import makeSourceConstellation
         r = makeSourceConstellation(src,size)
         if verbose:
             print( "[getSource] - makeSourceConstellation() has returned" )
