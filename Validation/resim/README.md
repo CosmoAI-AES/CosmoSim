@@ -16,8 +16,8 @@ two different ways:
 
 The two image sets are compared pixel by pixel.  Because the
 resimulation uses exactly the amplitudes, reference point, and source
-parameters that were exported from the original simulation, the
-images should be identical.
+parameters that were exported from the original simulation, the images
+should be identical.
 
 One caveat: the amplitudes are round-tripped through a CSV file, and
 `pandas` writes floats with finite precision, so an amplitude can
@@ -26,30 +26,22 @@ a pixel whose source position lands exactly on a pixel boundary may
 flip.  The test therefore tolerates differences up to 16 grey levels
 on at most 0.01% of the pixels, and fails beyond that.
 
-## Dataset
+The datasets cover a wide range of models:
 
-The test uses the shared centred dataset `../dataset-centred.csv`,
-the same dataset as `resim-no-xireference/`, so that the two tests
-validate the same systems in the two different modes (with and
-without `--xireference`).
++ Lenses: SIS, Point Mass, SIE (several axis ratios and
+  orientations), and clusters of two lenses (SIS+SIS, SIS+PointMass,
+  SIE+SIS) as well as a single-member cluster.
++ Sources: Gaussian sphere (`s`), Gaussian ellipsoid (`e`),
+  Sérsic sphere (`SersicSphere`), Sérsic ellipsoid
+  (`SersicEllipsoid`), and triangle (`t`), at various positions,
+  sizes, and orientations.
 
-The systems are centred: each lens is placed off-origin and the
-source position is chosen so that the primary image — the roulette
-reference point — falls at the image centre (see
-`../generate-centred.py`).  The dataset covers SIS, Point Mass, and
-SIE lenses (several axis ratios and orientations) and Gaussian,
-Sérsic, and triangle sources.  The lenses are placed off-origin
-through one-member cluster strings, the only way to offset the lens
-centre in the CLI; one-member clusters are validated to be
-pixel-identical to plain lenses by `../cluster-vs-singleton/`.
-
-## Usage
-
-`./test.sh` (from this directory), or
-`sh Validation/resim/test.sh` from the repository root.
-The script locates the repository root itself.
+Usage:  `./test.sh`  (from this directory).
+The script locates the repository root itself, so it can also be run
+as `sh Test/resim/test.sh` from the repository root.
 
 For each image a montage is written to `montage/`, showing the
 original image, the difference image, and the resimulated image side
-by side (Original | diff | Resim).  This requires ImageMagick; the
-montage is skipped if it is not installed.
+by side (Original | diff | Resim), in the same way as the regression
+tests show baseline | diff | test run.  This requires ImageMagick;
+the montage is skipped if it is not installed.
