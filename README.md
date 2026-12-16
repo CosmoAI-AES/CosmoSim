@@ -92,3 +92,11 @@ Further documentation and examples are found on the
     - v-test-* are test releases, used to debug workflows.  Please ignore.
     - see the releases on github and CHANGELOG.md
 
+## Testing
+
+There are two sets of tests included with the source.
+
+- Validation directory.  Validation tests check internal consistency, 
+  usually by comparing two different simulation modes against each other.
+- RegressionTest directory.  The regression test compare output to stored
+  output from previous versions and check for changes.
