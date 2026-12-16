@@ -87,6 +87,27 @@ else:
           f"(max |diff| <= {MAXDIFF}, differing pixels <= {MAXFRAC:.0%}).")
 EOF
 status=$?
+# --- step 4: montage images (Original | diff | Resim) ------------------
+echo "== Step 4: montage =="
+CONVERT=`command -v convert || true`
+if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
+then
+   CONVERT="magick convert"
+fi
+if test -z "$CONVERT"
+then
+   echo "ImageMagick is not installed - skipping montage."
+else
+   rm -rf montage
+   mkdir -p montage
+   for f in Original/*
+   do
+      ff=`basename $f`
+      $CONVERT Original/$ff diff/$ff Resim/$ff +append montage/$ff
+   done
+   echo "Montage written to montage/ (Original | diff | Resim)."
+fi
+
 echo ""
 echo "Compared $(ls Original | wc -l) images."
 exit $status

@@ -39,3 +39,9 @@ The datasets cover a wide range of models:
 Usage:  `./test.sh`  (from this directory).
 The script locates the repository root itself, so it can also be run
 as `sh Test/resim/test.sh` from the repository root.
+
+For each image a montage is written to `montage/`, showing the
+original image, the difference image, and the resimulated image side
+by side (Original | diff | Resim), in the same way as the regression
+tests show baseline | diff | test run.  This requires ImageMagick;
+the montage is skipped if it is not installed.
