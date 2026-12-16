@@ -404,7 +404,7 @@ cv::Point2d SimulatorModel::getOffset( ) {
 	  dy = lens->psiYvalue( referenceXi.x, referenceXi.y ) ;
 
    dx = isnan( dx ) ? 0 : dx ;
-   dy = isnan( dy ) ? 0 : dx ;
+   dy = isnan( dy ) ? 0 : dy ;
 
    releta = referenceXi - cv::Point2d( dx, dy ) ;
    eta = getEta() ;

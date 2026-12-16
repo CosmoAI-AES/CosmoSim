@@ -56,7 +56,11 @@ void ClusterLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
          }
    }
    for ( int i=0 ; i<this->nlens ; ++i ) {
-       this->lens[i]->calculateAlphaBeta( xi, nterms ) ;
+       /* The member potential is centred at (xshift[i],yshift[i]), so its
+        * amplitudes have to be evaluated at the reference point relative
+        * to the member centre, cf. psiValue() and getAlpha(). */
+       this->lens[i]->calculateAlphaBeta(
+             xi - cv::Point2d( xshift[i], yshift[i] ), nterms ) ;
        for (int m = 0; m <= nterms; m++){
          for (int s = 0; s <= (m+1); s++){
             alphas_val[m][s] += this->lens[i]->getAlphaXi(m,s) ;
