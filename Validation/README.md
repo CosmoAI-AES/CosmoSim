@@ -22,30 +22,33 @@ scripts locate the repository root themselves).
 | Test | Purpose | Status |
 |------|---------|--------|
 | `resim/` | Roulette amplitudes exported to CSV and reloaded must reproduce the original one-step image (`RouletteRegenerator` vs `--model Roulette`). | **passes** — 16/17 images pixel-identical; one differs on 1 of 360,000 pixels (CSV float precision) |
-| `resim-centred/` | The default (`--xireference`) pipeline validated against exact raytracing on the centred dataset, masked within the convergence ring. | **passes** — masked relnorm ≤ 1.9e-2 (threshold 0.025) |
-| `resim-no-xireference/` | The ML data path (`--no-xireference`) validated the same way: resimulated images must match exact raytracing within the convergence ring. | **passes** — masked relnorm ≤ 1.9e-2 (threshold 0.025) |
+| `resim-centred/` | The default (`--xireference`) pipeline with images centred on the centre of light (`--centred`), validated against exact raytracing, masked within the convergence ring; the error must not exceed twice the series' own truncation error. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
+| `resim-no-xireference/` | The ML data path (`--no-xireference`) the same way: amplitudes anchored at the centre of light (off the lens singularity), resimulated, and compared to exact raytracing within the convergence ring. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
 | `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
 | `roulette-vs-raytrace/` | The roulette series must converge to exact raytracing as `nterms` grows (mean error at nterms 15 must not exceed nterms 3). | **passes** — mean relnorm 2.50e-2 (n=3) → 2.40e-2 (n=15) over 71 systems |
 
-## The shared centred dataset
+## The shared resim dataset
 
-`dataset-centred.csv` is used by both `resim-centred/` and
-`resim-no-xireference/`, so that the two tests validate the *same*
-systems in the two amplitude-export modes (with and without
-`--xireference`).  The systems are centred: each lens is placed
-off-origin and the source position is chosen as η = −∇ψ(0), which
-puts the primary image — and hence the roulette reference point — at
-the image centre.  `generate-centred.py` re-derives and verifies this
-construction for every row (|ν| < 0.02, the fix-point threshold of
-`Lens::getXi()`).
+All three resimulation tests (`resim/`, `resim-centred/`, and
+`resim-no-xireference/`) use the same systems: `resim/dataset.csv`
+(plain lenses) and `resim/clusters.csv` (multi-lens clusters) — 17
+systems in total, with arbitrary lens and source positions, covering
+SIS, Point Mass, and SIE lenses (several axis ratios and
+orientations) and Gaussian, Sérsic, and triangle sources.  The plain
+lenses sit at the origin (the CLI cannot offset a plain lens; the
+source position varies), and the cluster strings list the member
+positions; `cluster-vs-singleton/` validates that one-member
+clusters are pixel-identical to plain lenses.
 
-The dataset covers SIS, Point Mass, and SIE lenses (several axis
-ratios and orientations) and Gaussian, Sérsic, and triangle sources.
-The lenses are placed off-origin through one-member cluster strings —
-the only way to offset the lens centre in the CLI; `cluster-vs-singleton/`
-validates that one-member clusters are pixel-identical to plain
-lenses.  There are no multi-lens clusters in this dataset;
-`resim/` and the regression tests cover clusters.
+The two centred tests centre the images **after simulation** with
+`--centred`, which shifts the raster so that the centre of light
+sits at the image centre.  The exported CSV records the centre of
+light (`centreX`/`centreY`, absolute planar coordinates) and the
+apparent position relative to it (`xiX`/`xiY`), from which the
+resimulator and the test reconstruct the centred frame; the raytrace
+baseline is shifted onto the same frame in the comparison step.  The
+centre of light generally differs from the apparent position ν, so
+the convergence ring is in general *not* centred in the frame.
 
 ## Notes on individual tests
 
@@ -61,12 +64,22 @@ lenses.  There are no multi-lens clusters in this dataset;
   the one-step drawn image, because the backend always draws with the
   apparent position as reference — an architectural gap for
   uncentred systems; see the README of `resim-no-xireference/`).
-  The roulette series converges within radius R = |lens − ν| of the
-  reference point (the convergence ring); the comparison is masked to
-  the interior of this ring, and the ring is marked on the difference
-  images in the montage.  The residual within the ring is the n=8
-  truncation error.  For the centred systems the two modes nearly
-  coincide; the two tests together cover both code paths.
+  The roulette series converges within the convergence ring around
+  the reference point (radius R = |lens − ν| in xireference mode,
+  R = |lens − c1| in no-xireference mode); the comparison is masked
+  to the interior of this ring, and the ring is marked on the
+  difference images in the montage.  Inside the ring the residual is
+  the n=8 truncation error of the series, which varies by two orders
+  of magnitude across the dataset (from 2e-3 for weakly lensed
+  systems to 3.4e-1 for `dbl02`, whose images lie near the
+  convergence boundary).  The tests therefore bound each system's
+  resim-vs-raytrace error by twice the same system's one-step
+  truncation error plus a floor (`E ≤ max(2T, 0.025)`, norm over
+  pixel count); the floor catches gross misplacement on weakly
+  lensed systems.  In no-xireference mode this also verifies that
+  anchoring the series at the centre of light (the ML convention)
+  degrades the representation by at most a modest factor — the
+  property that makes the ML mode viable.
 
 + `roulette-vs-raytrace/` is quantitative: the two models are not
   expected to agree exactly, only to converge.  One system in the

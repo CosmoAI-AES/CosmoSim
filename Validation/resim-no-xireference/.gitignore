@@ -1,7 +1,9 @@
 Raytrace/
+Onestep/
 Roulette/
 Resim/
 diff/
 montage/
 stats/
-amps.csv
+amps-*.csv
+onestep-*.csv

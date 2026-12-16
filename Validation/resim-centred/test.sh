@@ -1,35 +1,44 @@
 #! /bin/sh
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 #
-# Roulette resimulation validation, centred systems, xireference mode.
+# Roulette resimulation validation, centred images, xireference mode.
 #
-# This is the counterpart of resim-no-xireference/: the same
-# comparison in the default (--xireference) mode, where the roulette
-# amplitudes are evaluated at the apparent position and the
-# resimulation draws around the reference point stored in the CSV
-# (xiX/xiY).  The pipeline is validated against exact physics:
+# The default (--xireference) pipeline is validated against exact
+# physics on the same systems as ../resim/ (arbitrary lens and source
+# positions), with the images centred on the centre of light after
+# simulation (--centred) instead of by construction:
 #
-# 1. Exact raytracing of the same systems (Raytrace/).
-# 2. One-step roulette simulation (xireference mode), exporting the
-#    amplitudes to a CSV file (amps.csv).  The images drawn in this
-#    step are not used as the reference; see the README.
-# 3. Resimulation from the exported amplitudes (Resim/).
-# 4. Masked comparison of the resimulated and raytraced images.
+# 1. Exact raytracing of the same systems (Raytrace/, uncentred).
+# 2. One-step roulette simulation (Roulette/), uncentred.  The
+#    one-step images provide the reference for the series' own
+#    truncation error (see step 5).
+# 3. One-step roulette simulation with --centred, exporting the
+#    amplitudes to CSV (amps-single.csv, amps-cluster.csv).  The
+#    exported centreX/centreY is the centre of light c1, and
+#    xiX/xiY is the apparent position nu relative to c1.
+# 4. Resimulation from the exported amplitudes (Resim/).  The
+#    resimulator draws around the reference point stored in the CSV,
+#    so the raster is exactly the image centred on c1.
+# 5. Masked comparison of the resimulated and raytraced images.
 #
-# The systems come from the shared centred dataset
-# (../dataset-centred.csv): the lens is placed off-origin and the
-# source position is chosen (eta = -grad psi(0)) so that the primary
-# image - and hence the roulette reference point - coincides with the
-# image centre.  See ../generate-centred.py.  For these systems the
-# apparent position is the image centre, so the two reference
-# conventions nearly coincide; the two tests together validate both
-# amplitude export paths.
+# Frame conventions.  The raytraced image is shifted by -c1 (read from
+# the CSV) so that both images live in the centred frame.  Planar
+# coordinates map to pixels as (col,row) = (w/2 + x, h/2 - y).
 #
-# As in resim-no-xireference/, the comparison is masked to the
-# interior of the convergence ring around the reference point,
-# radius R = |lens - nu| (nu = apparent position from the CSV), and
-# the ring is marked on the difference images shown in the montage
-# (Raytrace | diff | Resim).
+# The roulette series around the reference point converges within the
+# distance to the nearest lens singularity, R = |lens - nu| (the
+# convergence ring); the comparison is masked to the interior of the
+# ring and the ring is drawn on the difference image.  Outside the
+# ring the truncated series produces artefacts by construction.
+#
+# Criterion.  The residual inside the ring is dominated by the n=8
+# truncation error of the series itself, which varies strongly between
+# systems (2e-3 to 3.4e-1 on the present dataset).  The test therefore
+# bounds the resim-vs-raytrace error E by the same system's one-step
+# vs-raytrace error T (the series' own truncation error, computed in
+# the same mask):  the test fails if  E > max(2*T, 0.025)  (norm of the
+# difference divided by the pixel count).  The floor catches gross
+# misplacement on weakly lensed systems where T is negligible.
 
 # --- locate the repository root and the python interpreter -------------
 rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
@@ -45,88 +54,136 @@ echo "Python: $PYTHON"
 
 cd `dirname $0` || exit 1
 
-ds=../dataset-centred.csv
+dss=../resim/dataset.csv
+dsc=../resim/clusters.csv
 
-rm -rf Raytrace Roulette Resim diff montage stats amps.csv
-mkdir -p Raytrace Roulette Resim diff
+rm -rf Raytrace Onestep Roulette Resim diff montage stats
+rm -f amps.csv amps-single.csv amps-cluster.csv onestep-single.csv onestep-cluster.csv
+mkdir -p Raytrace Onestep Roulette Resim diff
 
-# --- step 1: exact raytracing (centred images) -------------------------
+# --- step 1: exact raytracing (uncentred; centred in step 5) ------------
 echo "== Step 1: raytrace model =="
-$PYTHON -m CosmoSim --model Raytrace -n 8 -Z 600 --csvfile $ds -D Raytrace || exit 1
+$PYTHON -m CosmoSim --model Raytrace -n 8 -Z 600 --csvfile $dss -D Raytrace || exit 1
+$PYTHON -m CosmoSim --model Raytrace -n 8 -Z 600 --csvfile $dsc -D Raytrace || exit 1
 
-# --- step 2: one-step roulette simulation with amplitude export --------
-echo "== Step 2: one-step roulette simulation (xireference) =="
-$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --csvfile $ds \
-        --outfile amps.csv -D Roulette || exit 2
+# --- step 2: one-step roulette (uncentred) ------------------------------
+echo "== Step 2: one-step roulette simulation =="
+$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --csvfile $dss \
+        --outfile onestep-single.csv -D Onestep || exit 2
+$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --csvfile $dsc \
+        --outfile onestep-cluster.csv -D Onestep || exit 2
 
-# --- step 3: resimulation from the exported amplitudes -----------------
-echo "== Step 3: resimulation from CSV (xireference) =="
-$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps.csv -D Resim || exit 3
+# --- step 3: centred one-step roulette with amplitude export ------------
+echo "== Step 3: one-step roulette simulation (centred, xireference) =="
+$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --centred --csvfile $dss \
+        --outfile amps-single.csv -D Roulette || exit 3
+$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --centred --csvfile $dsc \
+        --outfile amps-cluster.csv -D Roulette || exit 3
 
-# --- step 4: masked comparison -----------------------------------------
-echo "== Step 4: masked comparison (resim vs raytrace) =="
+# --- step 4: resimulation from the exported amplitudes ------------------
+echo "== Step 4: resimulation from CSV (xireference) =="
+$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-single.csv  -D Resim || exit 4
+$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 4
+
+# --- step 5: masked comparison ------------------------------------------
+echo "== Step 5: masked comparison (resim vs raytrace) =="
 $PYTHON - <<'EOF'
 import cv2 as cv
 import numpy as np
 import pandas as pd
 import math, os, sys
 
-THRESHOLD = 0.025     # max masked relnorm (norm/pixel count)
+MODE = "xi"
+FACTOR = 2.0     # allowed inflation over the series' own truncation error
+FLOOR = 0.025    # absolute bound when the truncation error is negligible
 
-amps = pd.read_csv("amps.csv").set_index("filename")
-inp = pd.read_csv("../dataset-centred.csv").set_index("filename")
+amps = pd.concat([pd.read_csv("amps-single.csv"),
+                  pd.read_csv("amps-cluster.csv")]).set_index("filename")
+inp = pd.concat([pd.read_csv("../resim/dataset.csv").set_index("filename"),
+                 pd.read_csv("../resim/clusters.csv").set_index("filename")])
+
+def lenses_of(row):
+    """Lens positions: plain lenses sit at the origin, clusters carry
+    the member positions in the cluster string."""
+    if isinstance(row.get("cluster"), str):
+        return [(float(p.split("/")[1]), float(p.split("/")[2]))
+                for p in row["cluster"].split(";")]
+    return [(0.0, 0.0)]
+
 fracs = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 bad = []
 print("")
-print(f"{'image':12s} {'R':>6s} {'masked':>9s} | "
+print(f"{'image':12s} {'R':>6s} {'E(resim)':>9s} {'T(1-step)':>10s} {'bound':>8s} | "
       + " ".join(f"r<{f:.1f}R" for f in fracs))
 for fn in inp.index:
-    # apparent position (roulette reference point) from the export
-    nu = (float(amps.loc[fn, "xiX"]), float(amps.loc[fn, "xiY"]))
-    # lens position from the dataset cluster string
-    p = str(inp.loc[fn, "cluster"]).split("/")
-    lens = (float(p[1]), float(p[2]))
-    # convergence ring radius: |lens - nu|
-    R = math.hypot(lens[0] - nu[0], lens[1] - nu[1])
+    a = amps.loc[fn]
+    # centre of light c1 (absolute planar) and apparent position nu
+    C = np.array([float(a["centreX"]), float(a["centreY"])])
+    nu = C + np.array([float(a["xiX"]), float(a["xiY"])])
+    lenses = lenses_of(inp.loc[fn])
 
-    a = cv.imread(f"Raytrace/{fn}", cv.IMREAD_GRAYSCALE).astype(np.float64)
-    b = cv.imread(f"Resim/{fn}", cv.IMREAD_GRAYSCALE).astype(np.float64)
-    if a is None or b is None or a.shape != b.shape:
-        print(f"{fn:12s} MISSING OR INCOMPATIBLE")
+    # convergence ring: centre and radius depend on the reference mode
+    if MODE == "xi":
+        ref = np.array([float(a["xiX"]), float(a["xiY"])])   # nu - c1
+        anchor = nu
+    else:
+        ref = np.array([0.0, 0.0])                           # c1
+        anchor = C
+    R = min(math.hypot(lx-anchor[0], ly-anchor[1]) for lx, ly in lenses)
+
+    ray = cv.imread(f"Raytrace/{fn}", cv.IMREAD_GRAYSCALE)
+    one = cv.imread(f"Onestep/{fn}", cv.IMREAD_GRAYSCALE)
+    res = cv.imread(f"Resim/{fn}", cv.IMREAD_GRAYSCALE)
+    if ray is None or one is None or res is None:
+        print(f"{fn:12s} MISSING")
         bad.append(fn)
         continue
-    d = a - b
-    h, w = d.shape
+    ray = ray.astype(np.float64); one = one.astype(np.float64)
+    res = res.astype(np.float64)
+    h, w = ray.shape
+
+    # shift the raytraced and one-step images by -c1 -> centred frame
+    M = np.float32([[1, 0, -C[0]], [0, 1, C[1]]])
+    ray = cv.warpAffine(ray, M, (w, h))
+    one = cv.warpAffine(one, M, (w, h))
+    cv.imwrite(f"Raytrace/{fn}", ray.astype(np.uint8))
+
+    d  = ray - res          # resim vs exact
+    d1 = ray - one           # one-step series vs exact (truncation)
     ys, xs = np.mgrid[:h, :w]
-    rr = np.sqrt((xs - w/2)**2 + (ys - h/2)**2)
+    cx, cy = w/2 + ref[0], h/2 - ref[1]
+    rr = np.sqrt((xs - cx)**2 + (ys - cy)**2)
 
     m = rr < R
-    rel = float(np.linalg.norm(d[m])) / int(m.sum())
+    E = float(np.linalg.norm(d[m])) / int(m.sum())
+    T = float(np.linalg.norm(d1[m])) / int(m.sum())
+    bound = max(FACTOR * T, FLOOR)
     prof = []
     for f in fracs:
         mf = rr < f * R
         prof.append(float(np.linalg.norm(d[mf])) / max(int(mf.sum()), 1))
-    print(f"{fn:12s} {R:6.1f} {rel:9.2e} | "
+    print(f"{fn:12s} {R:6.1f} {E:9.2e} {T:10.2e} {bound:8.2e} | "
           + " ".join(f"{v:6.1e}" for v in prof))
-    if rel > THRESHOLD:
+    if E > bound:
         bad.append(fn)
 
-    # difference image with the convergence ring marked;
-    # nu coincides with the image centre within the fix-point tolerance
+    # difference image with the convergence ring marked
     dif = np.clip((d + 255.0) / 2.0, 0, 255).astype(np.uint8)
-    cv.circle(dif, (w // 2, h // 2), int(round(R)), 255, 1)
+    cv.circle(dif, (int(round(cx)), int(round(cy))), int(round(R)), 255, 1)
     cv.imwrite(os.path.join("diff", fn), dif)
 
 print("")
 if bad:
-    print("TEST FAILED: masked relnorm exceeds", THRESHOLD, ":", bad)
+    print("TEST FAILED: masked error exceeds max(2*T, " + str(FLOOR)
+          + ") for:", bad)
     sys.exit(1)
 print("TEST SUCCEEDED: resimulated images match exact raytracing "
-      f"within the convergence ring (masked relnorm <= {THRESHOLD}).")
+      "within the convergence ring to within twice the series' own "
+      f"truncation error (floor {FLOOR}).")
 EOF
 status=$?
 
-# --- step 5: montage (Raytrace | diff | Resim) -------------------------
+# --- step 6: montage (Raytrace | diff | Resim) ---------------------------
 CONVERT=`command -v convert || true`
 if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
 then
