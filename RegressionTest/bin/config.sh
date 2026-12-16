@@ -4,7 +4,6 @@ echo $1
 
 rootdir=`( while test ! -d .git ; do cd .. ; done ; pwd )`
 export PATH=$rootdir/RegressionTest/bin/:$PATH
-export PYTHONPATH=$rootdir/src:$PYTHONPATH
 
 echo rootdir: $rootdir
 
