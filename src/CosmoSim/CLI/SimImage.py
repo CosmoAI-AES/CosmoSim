@@ -53,7 +53,21 @@ class SimImage(GenericSim):
         xireference = self.param.get( "xireference", True )
 
         releta = np.array(sim.getRelativeEta(centrepoint[0],centrepoint[1]))
-        offset = np.array(sim.getOffset())
+        if xireference:
+            # The amplitudes are anchored at the apparent position, where
+            # the corresponding source point coincides with the source
+            # centre by definition; the offset is zero.
+            offset = np.array(sim.getOffset())
+        else:
+            # In no-xireference mode the amplitudes are anchored at
+            # centrepoint.  The offset between the corresponding source
+            # point and the actual source centre has to be evaluated at
+            # the same point; it is required by the resimulator to
+            # place the source (cf. Resim.initSim).
+            gx = self.lens.psiXvalue(centrepoint[0],centrepoint[1])
+            gy = self.lens.psiYvalue(centrepoint[0],centrepoint[1])
+            eta = np.array(sim.getEta())
+            offset = np.array(centrepoint) - np.array([gx,gy]) - eta
         if verbose: print( f"[getData] offset={offset}, centre={centrepoint}" )
 
         xioffset = self.getXiOffset(centrepoint)
