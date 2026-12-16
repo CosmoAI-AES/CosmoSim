@@ -1,0 +1,6 @@
+index,filename,source,x,y,sigma,sigma2,theta,luminosity,n_sersic,cluster
+dbl01,dbl01.png,e,24,68,30,15,135,15,4,SIS/0/40/96;SIS/0/-40/96
+dbl02,dbl02.png,s,10,30,18,18,0,15,4,SIS/40/0/48;PointMass/-40/0/48
+cl03,cl03.png,e,-30,45,25,14,80,15,4,SIE/20/0/96/0.5/30;SIS/-20/25/48
+cl04,cl04.png,SersicSphere,55,-15,16,16,0,12,1,SIE/0/0/96/0.7/60
+cl05,cl05.png,t,0,60,20,20,0,15,4,SIS/0/0/96
