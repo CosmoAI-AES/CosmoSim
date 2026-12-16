@@ -95,9 +95,9 @@ std::string Lens::idString() {
 };
 
 double Lens::getAlphaPy( double x, double y, int m, int s ) {
-  return  Lens::getAlpha( cv::Point2d(x,y), m, s ) ;
+  return  getAlpha( cv::Point2d(x,y), m, s ) ;
 }
 double Lens::getBetaPy( double x, double y, int m, int s ) {
-  return  Lens::getBeta( cv::Point2d(x,y), m, s ) ;
+  return  getBeta( cv::Point2d(x,y), m, s ) ;
 }
 

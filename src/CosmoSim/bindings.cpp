@@ -69,8 +69,8 @@ PYBIND11_MODULE(CosmoSimPy, m) {
         .def("psiYvalue", &Lens::psiYvalue)
         .def("criticalXi", &Lens::criticalXi)
         .def("caustic", &Lens::caustic)
-        .def("getAlpha", &Lens::getAlphaPy)
-        .def("getBeta", &Lens::getBetaPy)
+        .def("getAlphaPy", &Lens::getAlphaPy)
+        .def("getBetaPy", &Lens::getBetaPy)
         ;
     py::class_<SampledLens,Lens>(m, "SampledLens") ;
     py::class_<SampledPsiFunctionLens,SampledLens,Lens>(m, "SampledPsiFunctionLens") 
