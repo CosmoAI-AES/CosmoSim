@@ -1,9 +1,0 @@
-index,filename,source,lens,x,y,einsteinradius,ellipseratio,orientation,sigma,sigma2,theta,luminosity,n_sersic
-sis01,sis01.png,s,SIS,20,35,96,1,0,18,18,0,15,4
-sis02,sis02.png,SersicSphere,SIS,-40,20,64,1,0,15,15,0,15,4
-pm01,pm01.png,s,PM,30,25,50,1,0,12,12,0,15,4
-pm02,pm02.png,SersicEllipsoid,PM,-25,-40,40,1,0,18,12,60,15,4
-sie01,sie01.png,e,SIE,50,0,96,0.5,0,20,30,0,15,4
-sie02,sie02.png,e,SIE,50,0,96,0.5,30,20,30,0,15,4
-sie03,sie03.png,s,SIE,35,35,96,0.8,75,15,15,0,15,4
-sie04,sie04.png,SersicEllipsoid,SIE,-45,25,80,0.3,45,18,12,135,20,1

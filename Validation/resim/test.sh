@@ -4,14 +4,14 @@
 # Roulette resimulation test.
 #
 # 1. One-step roulette simulation, exporting the roulette amplitudes
-#    to a CSV file.
+#    to a CSV file (--outfile).
 # 2. Resimulation from the exported amplitudes (RouletteRegenerator).
-# 3. Pixel-wise comparison of the two image sets.
+# 3. Pixel-wise comparison of the two image sets, and montage.
 #
-# The two image sets should be identical, except that the amplitudes
-# are round-tripped through a CSV file with limited float precision,
-# so a few borderline pixels may flip.  The test therefore fails only
-# if the differences exceed a small tolerance; see the README.
+# The test uses the shared centred dataset (../dataset-centred.csv),
+# the same dataset as resim-no-xireference/, so that the two tests
+# validate the same systems in the two different modes.
+# See the README and ../generate-centred.py.
 
 # --- locate the repository root and the python interpreter -------------
 rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
@@ -27,28 +27,22 @@ echo "Python: $PYTHON"
 
 cd `dirname $0` || exit 1
 
-opts="--model Roulette -n 8 -Z 600"
+ds=../dataset-centred.csv
 
-rm -rf Original Resim diff stats
+rm -rf Original Resim diff stats montage amps.csv
 mkdir -p Original Resim diff stats
 
 # --- step 1: one-step roulette simulation with amplitude export --------
 echo "== Step 1: one-step roulette simulation =="
-$PYTHON -m CosmoSim $opts --csvfile dataset.csv  --outfile amps-single.csv  -D Original || exit 1
-$PYTHON -m CosmoSim $opts --csvfile clusters.csv --outfile amps-cluster.csv -D Original || exit 1
+$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --csvfile $ds \
+        --outfile amps.csv -D Original || exit 1
 
-# --- step 2: resimulation from the exported amplitudes ----------------
+# --- step 2: resimulation from the exported amplitudes -----------------
 echo "== Step 2: resimulation from CSV =="
-$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-single.csv  -D Resim || exit 2
-$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 2
+$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps.csv -D Resim || exit 2
 
 # --- step 3: compare the image outputs ---------------------------------
 echo "== Step 3: image comparison =="
-# Detailed per-image stats and diff images (informational; exits 1 on
-# any difference at all):
-$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff/ Original Resim
-
-# Pass/fail decision with tolerance for CSV float round-trip:
 $PYTHON - <<'EOF'
 import cv2 as cv
 import numpy as np
@@ -77,6 +71,10 @@ for fn in names:
     if mx > MAXDIFF or n > MAXFRAC * d.size:
         bad.append((fn, mx, n))
 
+    # difference image for the montage
+    dif = np.clip((d + 255.0) / 2.0, 0, 255).astype(np.uint8)
+    cv.imwrite(os.path.join("diff", fn), dif)
+
 print("")
 if bad:
     print("TEST FAILED: differences exceed tolerance:", bad)
@@ -87,6 +85,7 @@ else:
           f"(max |diff| <= {MAXDIFF}, differing pixels <= {MAXFRAC:.0%}).")
 EOF
 status=$?
+
 # --- step 4: montage images (Original | diff | Resim) ------------------
 echo "== Step 4: montage =="
 CONVERT=`command -v convert || true`
@@ -98,7 +97,6 @@ if test -z "$CONVERT"
 then
    echo "ImageMagick is not installed - skipping montage."
 else
-   rm -rf montage
    mkdir -p montage
    for f in Original/*
    do

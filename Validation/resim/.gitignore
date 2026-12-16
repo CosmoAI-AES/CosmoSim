@@ -3,6 +3,4 @@ Resim/
 diff/
 stats/
 montage/
-amps-*.csv
-datagen.log
-roulettegen.log
+amps.csv
