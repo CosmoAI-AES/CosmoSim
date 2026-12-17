@@ -53,6 +53,24 @@ directory.  Again, from the root of the repo,
 pip install .
 ```
 
+### Development setup (editable install)
+
+For working on CosmoSim itself, one script sets up the build
+environment and a testing venv with CosmoSim in editable mode:
+```
+sh Setup/testvenv.sh
+. .venv/test/bin/activate
+```
+`testvenv.sh` first builds the C++ extension (via `Setup/build.sh`,
+in its own build environment `.venv/build`) and installs it into
+`src/`, then creates `.venv/test` with the runtime dependencies and
+the jupyter tooling.  CosmoSim is used in editable mode through a
+`.pth` file linking `src/` into the venv - `pip install -e .` does
+not work with the skbuild-conan build backend - so edits and
+rebuilds are picked up without reinstalling.  This is the
+environment used by the test scripts and the one to point your IDE
+at; see [Setup/README.md](Setup/README.md) for details.
+
 For non-standard building, see [BUILD.md](BUILD.md).
 
 ## Running the GUI

@@ -1,48 +1,34 @@
 # Building CosmoSim
 
-A number of approaches have been attempted for building.
-Some work, and others may serve as inspiration if you have
-other needs. It is easiest to look at the various scripts 
-and workflows that are included.
+The supported build approaches are:
 
-The currently working approaches are 
 + github workflow `wheels.yml`, building python wheels (pip installable)
   using `cibuildwheel` (Linux, macOS, and Windows)
 + `python -m build` building the python library locally using `skbuild-conan`
 + `Setup/build.sh` building locally, including both python and C++ libraries,
   working on MacOS and Linux (Debian&Ubuntu)
-    + github workflow `regressiontest.yml` demonstrate the same build.
+    + the github workflow `regressiontest.yml` demonstrates the same build.
     + It depends on many preinstalled packages, but it (conan) will usually
-      tell you which
-+ If OpenCV and symengine (C++ libraries) are preinstalled, it should
-  be possible to build with cmake, not using conan.
+      tell you which.
++ If OpenCV and symengine (C++ libraries) are preinstalled, it is possible
+  to build with cmake, not using conan.
     + `Setup/idunbuild.sh` does this for the NTNU HPC cluster.
       It can be used as an example, but as written, it depends on their
       module system for preinstalled libraries.
+
 Windows wheels are built with `cibuildwheel` via the `wheels.yml` workflow
 and the `[tool.cibuildwheel.windows]` section of `pyproject.toml`, which
 disables OpenCV's ffmpeg/video support so the build avoids the flaky
 from-source ffmpeg/libaom compile on MSVC.
 
-For broken or otherwise non-supported approaches, see
-+ directory `docker`
-+ directory `Setup`
-
-## MacOS Desktop Application
-
-The GUI is also available as desktop applications for MacOS 12 on 
-Intel and MacOS 14 on arm64.  The desktop application integrates its
-own Python interpreter, so that you do not have to install Python
-separately.  However, you will have to manually assure the Mac that
-you can trust the software.
-
-The binaries are not signed, and you will have to confirm
-that you trust the binary before it will run.
+`Setup/build.sh` sets up its own build environment (`.venv/build`, build
+tooling only, from `requirements-build.txt`) and installs the compiled
+python module into `src/`; the testing environment created by
+`Setup/testvenv.sh` uses that build in editable mode (see
+[README.md](README.md) and [Setup/README.md](Setup/README.md)).
 
 ## Building from Source
 
-The build procedure is primarily developed on Debian Bullseye, but it now 
-also works reliably on github runners running Windows, Ubuntu, and MacOS.
 We have limited capacity to develop generic and robust build procedures,
 but we shall be happy to incorporate contributions.
 
@@ -50,19 +36,16 @@ The following instructions are Linux specific.
 
 ### Using conan
 
-To install using conan, you can use included `build.sh` script,
-which sets up its own build environment (`.venv/build`, build
-tooling only) via `Setup/buildvenv.sh`.
+The local build is driven by `Setup/build.sh`, which creates the build
+environment if needed:
 ```sh
-sh Setup/buildvenv.sh
-. .venv/build/bin/activate
-conan profile detect
-sh build.sh
+conan profile detect   # once, if conan has no default profile yet
+sh Setup/build.sh
 ```
-Obviously, when rebuilding, only the last step has to be repeated.
+When rebuilding, only the last step has to be repeated.
 
 Dependencies may vary between operating systems and distributions.
-To build on a clean Ubuntu 24.04 (docker), I required the following:
+On a clean Ubuntu, the system packages required are approximately:
 ```sh
 RUN apt-get install -y build-essential cmake pkg-config \
     libxcb-glx0-dev libxcb-cursor-dev libxcb-dri2-0-dev \
@@ -77,26 +60,18 @@ RUN apt-get install -y build-essential cmake pkg-config \
     libxrandr-dev libxrender-dev libxres-dev libxss-dev libxtst-dev libxv-dev \
     libxxf86vm-dev libxcb-xkb-dev libxcb-icccm4-dev libxcb-keysyms1-dev \
     libxcb-xinerama0-dev libxcb-dri3-dev uuid-dev libxcb-dri3-dev \
-    libxcb-util-dev
+    libxcb-util-dev libglib2.0-0
 ```
+The same set is installed by the CI build action
+(`.github/actions/build/action.yml`).
 
 ### N.B: Installation without Dependency managers
 
 If neither conan nor vcpkg can be used, OpenCV and SymEngine must be installed
 on the system.  We have set up cmake not to use conan when the
-hostname starts with idun`, in which case the idunbuild.sh`
+hostname starts with `idun`, in which case the `Setup/idunbuild.sh`
 script can be used for installation.  This has been designed
 for the NTNU Idun cluster, but can be tweaked for other systems.
-
-### Sidenote: Running the GUI through docker 
-
-Docker images have been created to build and run the GUI.
-It should be possible to build and run them as follows, assuming a Unix like system.
-
-```sh
-cd docker-sim && docker build -t dockergui .
-docker run -ti --rm -e DISPLAY=$DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix -u $(id -u):$(id -g) cosmogui
-```
 
 ## Doxygen Documentation
 
@@ -117,26 +92,21 @@ or configure CMake with `-DCOSMOSIM_BUILD_DOCS=ON` and build the
 
 The `doxygen.yml` workflow deploys the documentation to
 [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-site#publishing-with-a-custom-github-actions-workflow)
-on every push to `master` and `develop`.  Note that GitHub Pages must
-be configured to deploy from a GitHub Actions workflow, i.e.
+on every push to `master` and `develop`.  Note that GitHub Pages must be
+configured to deploy from a GitHub Actions workflow, i.e.
 Settings > Pages > Source: GitHub Actions.
 
 ## Troubleshooting
 
 ### ERROR: Compiler not defined for compiler.libcxx. Please define compiler value first too
 
-This occurs when conan does not correctly set up the default profile. Sometimes the compiler and version fields are missing.
+This occurs when conan does not correctly set up the default profile.
+Sometimes the compiler and version fields are missing.
 
-Run:
-
-```
+Check the default profile:
+```sh
 conan profile show default
 ```
-and check (update) these if they are wrong. Check gcc version using gcc --version.
-```
-conan profile update settings.compiler=gcc default
-conan profile update settings.compiler.libcxx=libstdc++11 default
-conan profile update settings.compiler.version=<gcc version e.g 11.4> default
-```
-These are what I used on Ubuntu, but may vary from system to system.
-
+and fix the compiler settings if they are wrong (edit
+`~/.conan2/profiles/default`; check your gcc version with `gcc --version`).
+The details vary from system to system.
