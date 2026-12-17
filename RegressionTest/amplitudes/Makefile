@@ -1,10 +1,14 @@
 # (C) 2023: Hans Georg Schaathun <georg@schaathun.net> 
 
-all: sie05.status sis50.status pm50.status
+# Amplitude regression test:  the legacy generators
+# (CosmoSim.Roulettes for PM and SIS, CosmoSim.Roulettes.sie for
+# SIE) must reproduce the amplitude tables published with CosmoSim.
+# The baselines are committed sorted copies of the published tables:
+# pm50 and sis50 from v3.4.0, sie05 from v3.3.0 (the last release
+# shipping a fifth-order SIE table; its content is identical in
+# v3.0-v3.3).
 
-sie05.new sis50.new:
-sie05.baseline:
-sis50.baseline:
+all: sie05.status sis50.status pm50.status
 
 # The python interpreter is the shared testing environment selected
 # by bin/env.sh (see Validation/README.md).  Make
@@ -15,8 +19,6 @@ sis50.baseline:
 rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 export rootdir
 
-%.baseline: ../../src/CosmoSim/%.txt
-	sort $< > $@
 %.new: %.txt
 	sort $< > $@
 pm%.txt:
