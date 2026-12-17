@@ -16,6 +16,7 @@ clean alltests:
 	cd cluster-raytrace ; $(MAKE) $@
 	cd cluster-sampled-roulette ; $(MAKE) $@
 	cd cluster-sampled-raytrace ; $(MAKE) $@
+	cd constellation ; $(MAKE) $@
 	cd roulettegen-old ; $(MAKE) $@
 	cd roulettegen ; $(MAKE) $@
 	cd sersic ; $(MAKE) $@
@@ -34,6 +35,7 @@ cpptests:
 	cd cluster-raytrace ; $(MAKE) alltests
 	cd cluster-sampled-roulette ; $(MAKE) alltests
 	cd cluster-sampled-raytrace ; $(MAKE) alltests
+	cd constellation ; $(MAKE) alltests
 	cd roulettegen-old ; $(MAKE) alltests
 	cd roulettegen ; $(MAKE) alltests
 	cd sersic ; $(MAKE) alltests
@@ -49,6 +51,7 @@ baselines:
 	cd sampled-raytrace ; $(MAKE)  baseline`date "+%Y%m%d"`
 	cd cluster-roulette ; $(MAKE)  baseline`date "+%Y%m%d"`
 	cd cluster-raytrace ; $(MAKE)  baseline`date "+%Y%m%d"`
+	cd constellation ; $(MAKE)  baseline`date "+%Y%m%d"`
 	# cd cluster-sampled-roulette ; $(MAKE)  baseline`date "+%Y%m%d"`
 	# cd cluster-sampled-raytrace ; $(MAKE)  baseline`date "+%Y%m%d"`
 	cd roulettegen-old ; $(MAKE)  baseline`date "+%Y%m%d"`

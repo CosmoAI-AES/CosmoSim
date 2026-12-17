@@ -1,5 +1,5 @@
 #! /bin/sh
-# Deprecated in favour of RegressionTest/cluster
+# Superseded by RegressionTest/constellation
 
 . ../../pythonenv/bin/activate
 
