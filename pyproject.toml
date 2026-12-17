@@ -45,7 +45,10 @@ Issues = "https://github.com/CosmoAI-AES/CosmoSim/issues"
 # "*-win_amd64" (not "*-win_*64"): the latter also matches "*-win_arm64",
 # which we do not cross-compile here.
 build = [ "*-manylinux_x86_64", "*-manylinux_i686", "*-macosx_*", "*-win_amd64" ]
-skip = [ "cp314t-win_amd64" ]
+# Free-threaded Windows builds fail to link: the linker gets python315.lib
+# instead of python315t.lib (LNK1104).  Skipping "*t-win_amd64" covers
+# cp314t, cp315t and any future free-threaded release.
+skip = [ "*t-win_amd64" ]
 
 [tool.cibuildwheel.windows]
 # CosmoSim's C++ only uses cv::imread (imgcodecs), so OpenCV video I/O is not
