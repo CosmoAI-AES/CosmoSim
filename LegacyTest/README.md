@@ -30,14 +30,6 @@ as runnable tests.
   passing) and by the `RegressionTest/cluster-*` tests for
   multi-lens clusters.
 
-+ **constellation/** — raytraces a small dataset
-  (`constellation.csv`) of source *constellations*: images made of
-  several Gaussian/ellipsoid sources lensed by a SIS.  Purpose:
-  demonstrate the multi-source constellation feature.  *Superseded
-  by `RegressionTest/constellation/`* (the legacy dataset plus an
-  additional three-source system, in Raytrace mode).
-
-
 + **roulette/** — convergence of the roulette series: the same
   systems are raytraced and simulated with the Roulette model at
   nterms 3, 5, and 15; per-image statistics, difference images,
