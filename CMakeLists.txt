@@ -53,6 +53,19 @@ endif ()
 
 add_subdirectory(src)
 
+# Doxygen API documentation.
+# Build with `cmake --build build --target docs` when the option is on.
+option(COSMOSIM_BUILD_DOCS "Build Doxygen API documentation (target 'docs')" OFF)
+if(COSMOSIM_BUILD_DOCS)
+    find_package(Doxygen REQUIRED)
+    add_custom_target(docs
+        COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_SOURCE_DIR}/docs/doxygen/Doxyfile
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        COMMENT "Generating Doxygen documentation in build/doxygen/html"
+        VERBATIM
+    )
+endif()
+
 if(${UNIX})
     set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-z,stack-size=1000000")
 elseif(${MSVC})

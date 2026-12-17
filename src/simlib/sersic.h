@@ -1,7 +1,21 @@
 /* (C) 2026: Hans Georg Schaathun <georg@schaathun.net> */
 
+/**
+ * \file simlib/sersic.h
+ * \brief Sersic light profile used when drawing sources.
+ */
+
 #include <cmath>
 
+/**
+ * \brief The Sersic profile with index \a n_sersic and total
+ * luminosity \a luminosity, scaled by \a sigma1 and \a sigma2 along the
+ * principal axes, evaluated at the point (\a x, \a y).
+ *
+ * The intensity is normalised so that the total (rounded) intensity is
+ * \a luminosity times 1000, and saturated at 255 for storage in an
+ * 8-bit image.
+ */
 inline double sersic( double n_sersic, double luminosity, 
                double sigma1, double sigma2, 
                double x, double y ) {

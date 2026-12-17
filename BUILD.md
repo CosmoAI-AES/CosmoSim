@@ -98,6 +98,29 @@ cd docker-sim && docker build -t dockergui .
 docker run -ti --rm -e DISPLAY=$DISPLAY -v /tmp/.X11-unix:/tmp/.X11-unix -u $(id -u):$(id -g) cosmogui
 ```
 
+## Doxygen Documentation
+
+The API documentation is generated with
+[Doxygen](https://www.doxygen.nl) from docstrings in the C++ headers
+and the Python modules.  The configuration (`docs/doxygen/Doxyfile`)
+and the main page (`docs/doxygen/MainPage.md`) live in the
+`docs/doxygen` directory, and the generated HTML is written to
+`build/doxygen/html`.  Doxygen is required; graphviz (dot) is optional
+and enables the class diagrams.
+
+To build the documentation, run
+```sh
+docs/doxygen/build.sh
+```
+or configure CMake with `-DCOSMOSIM_BUILD_DOCS=ON` and build the
+`docs` target.
+
+The `doxygen.yml` workflow deploys the documentation to
+[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-site#publishing-with-a-custom-github-actions-workflow)
+on every push to `master` and `develop`.  Note that GitHub Pages must
+be configured to deploy from a GitHub Actions workflow, i.e.
+Settings > Pages > Source: GitHub Actions.
+
 ## Troubleshooting
 
 ### ERROR: Compiler not defined for compiler.libcxx. Please define compiler value first too

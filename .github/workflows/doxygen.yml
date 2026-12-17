@@ -1,0 +1,54 @@
+# (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
+
+name: "Doxygen Documentation"
+
+description: |
+  Builds the Doxygen API documentation and deploys it to GitHub Pages.
+
+  Note.  GitHub Pages must be configured to deploy from a GitHub
+  Actions workflow, i.e. Settings > Pages > Source: GitHub Actions.
+
+on:
+   push:
+      branches: [ master, develop ]
+   workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Allow only one Pages deployment at a time; do not cancel in-progress
+# deployments.
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: apt-installations
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+      - name: Build documentation
+        run: docs/doxygen/build.sh
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/doxygen/html
+
+  deploy:
+    needs: docs
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -13,20 +13,23 @@
 #define DEBUG debug
 #endif
 
-enum SourceSpec { CSIM_SOURCE_SPHERE,
-                  CSIM_SOURCE_ELLIPSE,
-                  CSIM_SOURCE_IMAGE,
-                  CSIM_SOURCE_TRIANGLE,
-                  CSIM_SOURCE_EXTERN } ;
-enum ModelSpec { CSIM_MODEL_RAYTRACE,
-                  CSIM_MODEL_ROULETTE,
-                  CSIM_MODEL_ROULETTE_REGEN,
-                  CSIM_NOMODEL } ;
-enum PsiSpec    { CSIM_PSI_SIS,
-                  CSIM_PSI_SIE,
-                  CSIM_PSI_CLUSTER,
-                  CSIM_PSI_PM,
-                  CSIM_NOPSI } ;
+/** \brief Source model specification used by the Python bindings. */
+enum SourceSpec { CSIM_SOURCE_SPHERE,   /**< SphericalSource */
+                  CSIM_SOURCE_ELLIPSE,  /**< EllipsoidSource */
+                  CSIM_SOURCE_IMAGE,    /**< ImageSource */
+                  CSIM_SOURCE_TRIANGLE, /**< TriangleSource */
+                  CSIM_SOURCE_EXTERN } ; /**< External/user-supplied source */
+/** \brief Simulation model specification used by the Python bindings. */
+enum ModelSpec { CSIM_MODEL_RAYTRACE,      /**< RaytraceModel */
+                  CSIM_MODEL_ROULETTE,    /**< RouletteModel */
+                  CSIM_MODEL_ROULETTE_REGEN, /**< RouletteRegenerator */
+                  CSIM_NOMODEL } ;        /**< No model selected */
+/** \brief Lens model specification used by the Python bindings. */
+enum PsiSpec    { CSIM_PSI_SIS,      /**< Singular isothermal sphere (SIS) */
+                  CSIM_PSI_SIE,     /**< Singular isothermal ellipsoid (SIE) */
+                  CSIM_PSI_CLUSTER, /**< ClusterLens */
+                  CSIM_PSI_PM,      /**< PointMass */
+                  CSIM_NOPSI } ;    /**< No lens model */
 namespace py = pybind11;
 
 PYBIND11_MODULE(CosmoSimPy, m) {

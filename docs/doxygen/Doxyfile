@@ -1,0 +1,98 @@
+# Doxygen configuration for CosmoSim.
+#
+# Generate the API documentation with
+#     docs/doxygen/build.sh
+# or, from the repository root,
+#     doxygen docs/doxygen/Doxyfile
+# The HTML output is written to build/doxygen/html.
+#
+# Paths below are relative to the working directory where doxygen is
+# invoked; the build script and the CMake `docs` target both run
+# doxygen from the repository root.
+
+#---------------------------------------------------------------------------
+# Project configuration
+#---------------------------------------------------------------------------
+
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = "CosmoSim"
+PROJECT_NUMBER         = 3.4.0
+PROJECT_BRIEF          = "Simulator of Gravitational Lenses"
+OUTPUT_DIRECTORY       = build/doxygen
+CREATE_SUBDIRS         = NO
+
+#---------------------------------------------------------------------------
+# Input files
+#---------------------------------------------------------------------------
+
+INPUT                  = include \
+                         src/simlib \
+                         src/CosmoSim \
+                         docs/doxygen/MainPage.md
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.h \
+                         *.hpp \
+                         *.cpp \
+                         *.py \
+                         *.md
+RECURSIVE              = YES
+EXCLUDE_SYMLINKS       = YES
+EXCLUDE_PATTERNS       = */__pycache__/* \
+                         *.egg-info/*
+USE_MDFILE_AS_MAINPAGE = docs/doxygen/MainPage.md
+
+#---------------------------------------------------------------------------
+# Source parsing
+#---------------------------------------------------------------------------
+
+EXTRACT_ALL            = YES
+EXTRACT_PRIVATE        = NO
+EXTRACT_PACKAGE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES  = NO
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+
+# C/C++ parsing.  The headers use __has_include() guards for the OpenCV
+# headers, so let the preprocessor resolve them where possible.
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = NO
+EXPAND_ONLY_PREDEF     = NO
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = include
+
+#---------------------------------------------------------------------------
+# HTML output
+#---------------------------------------------------------------------------
+
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+HTML_FILE_EXTENSION    = .html
+GENERATE_TREEVIEW      = YES
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO
+SEARCHENGINE           = YES
+
+# LaTeX output is not generated; the LaTeX sources in docs/ are
+# maintained by hand.
+GENERATE_LATEX         = NO
+
+# Source browsing
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = YES
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = NO
+
+#---------------------------------------------------------------------------
+# Dot (Graphviz) graphs
+#---------------------------------------------------------------------------
+
+# Diagrams are generated when graphviz is installed; build.sh turns
+# this off automatically when the `dot` tool is not available.
+HAVE_DOT               = YES
+DOT_NUM_THREADS        = 0
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = NO
+INTERACTIVE_SVG        = YES
+DOT_GRAPH_MAX_NODES    = 60

@@ -17,7 +17,7 @@ cv::Point2d Lens::getXi( cv::Point2d eta ) {
    int cont = 1, count = 0, maxcount = 200 ;
    double dist, dist0=pow(10,12), threshold = 1e-9 ;
 
-   /** This block makes a fix-point iteration to find \xi. */
+   /** This block makes a fix-point iteration to find \f$\xi\f$. */
    while ( cont ) {
       xi0 = xi1 ;
       double x = psiXvalue( xi0.x, xi0.y ),
@@ -61,7 +61,7 @@ double Lens::criticalXi( double phi ) const {
 
    double r0, r1 = 10 ;
 
-   /** This block makes a fix-point iteration to find \xi. */
+   /** This block makes a fix-point iteration to find \f$\xi\f$. */
    while ( cont ) {
       r0 = r1 ;
       xi = r0*cv::Point2d( cos( phi ), sin( phi ) ) ;

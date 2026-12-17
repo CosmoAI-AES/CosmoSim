@@ -346,7 +346,7 @@ cv::Point2d SimulatorModel::getNu() const {
    return nu ;
 }
 
-/** Get the source position $\beta$
+/** Get the source position \f$\beta\f$
  */
 cv::Point2d SimulatorModel::getEta() const {
    // std::cout << "[getEta] " << eta << std::endl ;
