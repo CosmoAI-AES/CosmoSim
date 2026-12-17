@@ -54,11 +54,23 @@ as runnable tests.
   (image morphology terms).  Not superseded; potentially useful as
   a notebook for the wiki.
 
-+ **TeX/** and **TeX/SIE/** — not tests: symbolic generation of the
-  roulette amplitude tables (`sis7`, `chris7`, `bd7` for SIS and
-  `chris3`, `bd3` for SIE, to order 8) as sorted `.txt` files — the
-  format read by the `Amplitudes` class — and as `.tex` tables for
-  the papers.
++ **TeX/** and **TeX/SIE/** — symbolic generation of the roulette
+  amplitude tables, revamped (December 2026) to work with the
+  current `CosmoSim.Roulettes` module (the v3.0-era
+  `CosmoSimPy/amplitudes.py`, `sieamplitudes.py`, and `sieorig.py`
+  live on there).  `TeX/` builds the SIS tables `sis$(N)`
+  (`python -m CosmoSim.Roulettes --lens SIS`) and `chris$(N)`
+  (`python -m CosmoSim.Roulettes.sie --lens SIS`);
+  `TeX/SIE/` builds the SIE tables `chris$(N)`
+  (`python -m CosmoSim.Roulettes.sie --lens SIE`) and `bd$(N)`
+  (`python -m CosmoSim.Roulettes.fastsie`, the 2026 pipeline filling
+  the `sieorig.py` slot; requires scipy).  Each is produced as a
+  sorted `.txt` file — the format read by the `Amplitudes` class —
+  and as a `.pdf` table for the papers, at order `N` (default 3 as
+  in the legacy test; `make N=8` to override).  The generators
+  derive the same coefficients through independent code paths, so
+  agreement between the tables is a cross-check of the symbolic
+  machinery.
 
 + `sie.csv`, `sis.csv` — datasets used by the now-removed **SIE/**
   and **SIS/** tests:
