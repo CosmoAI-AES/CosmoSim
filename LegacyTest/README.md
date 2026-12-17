@@ -39,10 +39,12 @@ as runnable tests.
   `fs`, `rs` resp. `srousie`, `sraysie`, `rousie`, `raysie` —
   sampled/fast/roulette/raytrace variants), and `compare.sh` cross-
   compares the outputs.  Purpose: all backends must produce the
-  same images.  The configuration names no longer exist;
-  superseded by the `RegressionTest/roulette`, `raytrace`, and
-  `sampled-*` regression tests and by
-  `Validation/roulette-vs-raytrace/`.
+  same images.  The configuration names no longer exist.
+  *Superseded by `Validation/roulette-vs-raytrace/` (roulette vs
+  raytrace), `Validation/sampled-vs-raytrace/`, and
+  `Validation/sampled-vs-roulette/` (sampled vs non-sampled), which
+  run the legacy grids via the shared 82-system dataset; the
+  directories have been removed (December 2026).*
 
 + **tweak2/** — not a validation: individual exported amplitudes
   (e.g. `alpha[5][2]`, `beta[5][2]`) are scaled up or zeroed
@@ -57,7 +59,8 @@ as runnable tests.
   format read by the `Amplitudes` class — and as `.tex` tables for
   the papers.
 
-+ `sie.csv`, `sis.csv` — datasets used by **SIE/** and **SIS/**:
++ `sie.csv`, `sis.csv` — datasets used by the now-removed **SIE/**
+  and **SIS/** tests:
   Sérsic sources lensed by SIE (various axis ratios and
   orientations) and SIS, respectively.  Both are now fully
   represented in `Validation/roulette-vs-raytrace/`: the SIE grid
