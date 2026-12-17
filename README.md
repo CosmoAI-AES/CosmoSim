@@ -4,6 +4,10 @@ title: The CosmoAI project
 
 # The CosmoSim software
 
+<p align="center">
+  <img src="https://raw.githubusercontent.com/CosmoAI-AES/CosmoSim/main/Logo/CosmoSim-256.png" width="200" alt="CosmoSim logo: a ringed planet surrounded by gravitational lensing arcs" />
+</p>
+
 This project provides a simulator for gravitational lensing based on
 Chris Clarkson's Roulettes framework.  The code is experimental,
 and intended for research, with many loose ends.  If you think it

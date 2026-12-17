@@ -16,6 +16,7 @@ recursive-include src *
 recursive-include include *
 recursive-include Setup *
 recursive-include Datasets *
+recursive-include Logo *
 include setup.py
 include *.toml
 include CMakeLists.txt
