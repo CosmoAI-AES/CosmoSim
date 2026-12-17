@@ -3,6 +3,7 @@ exclude *.log
 exclude __pycache__
 recursive-exclude .github/ *
 recursive-exclude Legacy/ *
+recursive-exclude LegacyTest/ *
 recursive-exclude Notes/ *
 recursive-exclude Test/ *
 recursive-exclude _skbuild/ *

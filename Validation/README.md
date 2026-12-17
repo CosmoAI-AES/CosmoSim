@@ -10,7 +10,7 @@ below overlap with regression tests; they are kept here because they
 state an explicit mathematical property and can be run on their own,
 e.g. after refactoring, without relying on stored baselines.
 
-The old `Test/` directory contains broken v3.0-era scripts that were
+The `LegacyTest/` directory contains broken v3.0-era scripts that were
 used the same way; the ones that could be revived have been modernised
 and moved here (see each test's header for its provenance).
 

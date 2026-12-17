@@ -20,7 +20,7 @@
 # the final report (comparison statistics and verdict) on stdout and
 # in test.log.
 #
-# Modernised from Test/Cluster (v3.0 era).
+# Modernised from LegacyTest/Cluster (v3.0 era).
 
 # --- locate the repository root and the python interpreter -------------
 . `dirname $0`/../../RegressionTest/bin/env.sh
