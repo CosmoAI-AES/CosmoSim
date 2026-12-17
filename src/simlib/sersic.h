@@ -1,10 +1,16 @@
 /* (C) 2026: Hans Georg Schaathun <georg@schaathun.net> */
 
-#define pi 3.141592
+#include <cmath>
 
 inline double sersic( double n_sersic, double luminosity, 
                double sigma1, double sigma2, 
                double x, double y ) {
+   /* Pi at full double precision from the standard library.
+    * C++17 predates std::numbers::pi (C++20) and M_PI is POSIX rather
+    * than ISO C++, so pi is evaluated as acos(-1).  The previous
+    * hard-coded value (3.141592) was truncated, giving a relative
+    * error of about 2e-7 in I_eff. */
+   const double pi = std::acos( -1.0 ) ;
    auto q = sigma2/sigma1;  // Ellipticity
    auto r = std::sqrt( (x/q)*(x/q) + y*y ); // radius
 
