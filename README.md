@@ -71,6 +71,18 @@ rebuilds are picked up without reinstalling.  This is the
 environment used by the test scripts and the one to point your IDE
 at; see [Setup/README.md](Setup/README.md) for details.
 
+Python code under `src/` is picked up as you edit it.  **C++ code
+must be recompiled** for the editable-installed module to see your
+changes.  After the first `Setup/build.sh`, an incremental rebuild
+from the root of the repo suffices:
+```
+cmake --build build && cmake --install build --prefix src
+```
+This recompiles only what changed and refreshes the compiled module
+in `src/`, which the testing venv uses directly.  For a clean build
+from scratch (new dependencies, configuration changes), rerun
+`sh Setup/build.sh` instead.
+
 For non-standard building, see [BUILD.md](BUILD.md).
 
 ## Running the GUI
