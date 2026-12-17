@@ -8,7 +8,7 @@
 
 
 sh Setup/buildvenv.sh
-. venv/build/bin/activate
+. .venv/build/bin/activate
 
 rm -rf build
 

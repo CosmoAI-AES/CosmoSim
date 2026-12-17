@@ -1,0 +1,9 @@
+# Build-time dependencies only.  Installed into the build environment
+# (.venv/build) by Setup/buildvenv.sh; never installs CosmoSim itself.
+# Runtime dependencies (test environment, wheels) are in requirements.txt
+# and declared inline in pyproject.toml.
+pybind11
+conan
+twine
+build
+cibuildwheel

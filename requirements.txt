@@ -1,12 +1,8 @@
 sympy>=1.13
-numpy 
+numpy>=2.0
 scipy
 matplotlib
 opencv-python
-pandas 
-pybind11 
-conan
-twine
-build
-cibuildwheel
+pandas
+toml
 cascadict
