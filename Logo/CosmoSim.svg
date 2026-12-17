@@ -76,29 +76,32 @@
           stroke="url(#gold)" stroke-width="4" opacity="0.22"/>
 
   <!--
-    Asymmetric Einstein cross, golden-ratio construction:
-      image i at angle i * 137.5 deg (golden angle = 360/phi^2),
-      radius 440 / phi^(i/2)  ->  440, 346, 271.9, 213.8
-      dot radii and stroke widths follow the same sqrt(phi) sequence,
-      so all proportions (arm lengths, arc lengths, sizes) are powers of phi.
+    Plausible Einstein cross: source offset from the lens toward 0 deg (right).
+    The four images straddle the critical curve (r = 440):
+      A  theta =   5 deg, r = 455  (outer, on the source side; brightest)
+      B  theta =  92 deg, r = 428  (lateral arm)
+      D  theta = 271 deg, r = 415  (lateral arm)
+      C  theta = 178 deg, r = 392  (inner, opposite the source; faintest)
+    Image sizes, arc widths and arc spans follow the golden sqrt(phi)
+    sequence as brightness proxies.
     -->
   <g filter="url(#softfocus)" stroke="url(#gold)" fill="none" stroke-linecap="round" opacity="0.85">
-    <path d="M 918.5 343.6 A 440 440 0 0 1 918.5 680.4"        stroke-width="16"/>
-    <path d="M 365.8 825.6 A 346 346 0 0 1 186.9 630.3"       stroke-width="12.6"/>
-    <path d="M 430.2 252.7 A 271.9 271.9 0 0 1 637.6 270.8"   stroke-width="9.9"/>
-    <path d="M 697.2 618.9 A 213.8 213.8 0 0 1 567.3 718.5"   stroke-width="7.7"/>
+    <path d="M 958.6 425.2 A 455 455 0 0 1 936.8 675.1"  stroke-width="16"/>
+    <path d="M 590.7 932.7 A 428 428 0 0 1 404.1 926.2"  stroke-width="12.6"/>
+    <path d="M 447.8 102.0 A 415 415 0 0 1 590.5 104.5"  stroke-width="9.9"/>
+    <path d="M 125.6 578.0 A 392 392 0 0 1 121.9 473.1"  stroke-width="7.7"/>
   </g>
 
   <!-- the four lensed images of the source -->
   <g filter="url(#softglow)" fill="#fff3c4">
-    <circle cx="952"   cy="512"   r="26.7"/>
-    <circle cx="256.9" cy="745.8" r="21"/>
-    <circle cx="535.7" cy="241.1" r="16.5"/>
-    <circle cx="642.2" cy="681.6" r="13"/>
+    <circle cx="965.3" cy="551.7" r="26.7"/>
+    <circle cx="497.1" cy="939.7" r="21"/>
+    <circle cx="519.2" cy="97.1"  r="16.5"/>
+    <circle cx="120.2" cy="525.7" r="13"/>
   </g>
 
   <!-- the lens, drawn as an eye (iris = 95; pupil = iris/phi^2 = 36.4;
-       pupil offset toward the lensed image at 52.5 deg, as if watching it).
+       pupil offset toward the brightest lensed image at 5 deg, as if watching it).
        The eye interior outside the iris shows the plain background colour. -->
   <g clip-path="url(#eyeclip)">
     <circle cx="512" cy="512" r="95" fill="url(#iris)"/>
@@ -116,7 +119,7 @@
       <line x1="536"   y1="470.4" x2="557"   y2="434.1"/>
       <line x1="553.6" y1="488"   x2="589.9" y2="467"/>
     </g>
-    <circle cx="520.5" cy="523.1" r="36.4" fill="#08131f"/>
+    <circle cx="526" cy="514" r="36.4" fill="#08131f"/>
     <circle cx="494" cy="490" r="13" fill="#eaffff"/>
   </g>
   <path d="M 376.6 495.6
