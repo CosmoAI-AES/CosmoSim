@@ -41,6 +41,8 @@ program, `RegressionTest/bin/maskedcompare.py`.
 | `resim-no-xireference/` | The ML data path (`--no-xireference`) the same way: amplitudes anchored at the centre of light (off the lens singularity), resimulated, and compared to exact raytracing within the convergence ring. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
 | `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
 | `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 82 systems (72 original plus the 10 `sisg*` systems added from the legacy `Test/sis.csv` grid in December 2026; the 10 have been verified on their own); tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
+| `sampled-vs-raytrace/` | The `--sampled` option replaces the analytic ψ by a sampling on the raster with discrete (Sobel) gradients; in Raytrace mode the sampled images must agree with the analytic ones over the whole raster (no mask needed): relnorm ≤ 0.0025. | **passes** (created December 2026) — max relnorm 5.8e-4 (`sis-t15`, bound 2.5e-3) on all 82 systems |
+| `sampled-vs-roulette/` | In Roulette mode `--sampled` computes the amplitudes from the sampled ψ grid by repeated discrete gradients; the sampled images must satisfy E ≤ max(2·T, 0.025) against the plain nterms-8 images, where T is the plain series' own error against exact raytracing, both unmasked (the same series terms dominate inside and outside the convergence ring, so no mask is needed). | **passes** (created December 2026) — E ≤ max(2T, 0.025) on all 82 systems; tightest margin the `sies*` family (E ≈ 0.9·T, bound 2·T) |
 
 ## The shared resim dataset
 
@@ -123,6 +125,26 @@ the convergence ring is in general *not* centred in the frame.
   which the apparent position — and hence the convergence-ring
   criterion — is undefined (`maskedcompare` fails with a NaN ring
   centre).
+
++ `sampled-vs-raytrace/` and `sampled-vs-roulette/` (created December
+  2026) validate the `--sampled` backends — the lens potential
+  sampled on the raster with discrete Sobel gradients — against the
+  analytic model, superseding the cross-backend consistency checks
+  of `LegacyTest/SIS` and `LegacyTest/SIE` (the `ss`/`pss`/`fs`/`rs`
+  configurations of the v3.0 era).  Both tests run on the same
+  82-system dataset as `roulette-vs-raytrace/` and compare whole
+  rasters without a mask: the sampled lens is defined everywhere, and
+  in Roulette mode the same series terms dominate the sampled and
+  the plain images inside and outside the convergence ring alike.
+  The raytrace test needs only an absolute tolerance, since
+  Raytrace is exact up to the O(h²) discretisation error of the
+  sampling grid (observed maximum 5.8e-4 at `-Z 600`, bound 2.5e-3).
+  The roulette test needs the relative criterion
+  `E ≤ max(2T, 0.025)` with T measured against exact raytracing,
+  because the discretisation of the amplitudes perturbs the
+  highest-order series terms — the same terms that make the series'
+  own truncation error, which varies by two orders of magnitude
+  across the dataset.
 
 ```{admonition} AI caveat
 :class: warning
