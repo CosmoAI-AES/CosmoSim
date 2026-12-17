@@ -1,9 +1,14 @@
 #! /usr/bin/env python3
 # (C) 2022: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-Desktop application to run the CosmoSim simulator for
-gravitational lensing.
+"""!
+@brief Controller panes for the desktop application.
+
+Each pane collects the widgets for one group of parameters (lens,
+source, source position, or resolution) and pushes the values to the
+CosmoSim simulator object.
+
+@ingroup gui
 """
 
 from tkinter import *
@@ -14,16 +19,24 @@ from .Widgets import *
 from ..Dictionary import *
 
 class Controller(ttk.Frame):
-    """
-    Pane with widgets to control the various parameters for the simulation.
-    """
-    def getMaskModeVar(self): return self.lensFrame.getMaskModeVar()
-    def __init__(self,root,sim, *a, **kw):
-        """
-        Set up the pane.
+    """!
+    @brief Pane with widgets to control the various parameters for
+    the simulation.
 
-        :param root: parent widget
-        :param sim: CosmoSim object
+    It contains the lens, source, and position panes.
+    """
+    def getMaskModeVar(self): 
+        """!@brief The Tk variable for the mask mode check button."""
+        return self.lensFrame.getMaskModeVar()
+    def __init__(self,root,sim, *a, **kw):
+        """!
+        @brief Set up the pane.
+
+        @param root parent widget
+        @param sim CosmoSim object
+        @param a extra arguments passed to the ttk.Frame constructor
+        @param kw extra keyword arguments passed to the ttk.Frame
+        constructor
         """
         super().__init__(root, *a, **kw)
         self.sim = sim
@@ -35,15 +48,18 @@ class Controller(ttk.Frame):
         self.posPane.grid(column=2,row=1)
 
 class SourcePane(ttk.Frame):
-    """
-    The pane of widgets to set the source parameters.
+    """!
+    @brief The pane of widgets to set the source parameters.
     """
     def __init__(self,root,sim, *a, **kw):
-        """
-        Set up the pane for the lens controls.
+        """!
+        @brief Set up the pane for the source controls.
 
-        :param root: parent widget
-        :param sim: CosmoSim object
+        @param root parent widget
+        @param sim CosmoSim object
+        @param a extra arguments passed to the ttk.Frame constructor
+        @param kw extra keyword arguments passed to the ttk.Frame
+        constructor
         """
         super().__init__(root, *a, **kw)
         self.sim = sim 
@@ -94,6 +110,12 @@ class SourcePane(ttk.Frame):
         lightVar.trace_add( "write", self.push)
         self.push(runsim=False)
     def push(self,*a,runsim=True):
+        """!
+        @brief Push the source parameters to the simulator.
+
+        @param a trace callback arguments (ignored)
+        @param runsim also trigger a rerun of the simulator
+        """
         p = {
            "source": self.sourceVar.get(),
            "sigma":  self.sigmaSlider.get(),
@@ -108,15 +130,18 @@ class SourcePane(ttk.Frame):
         if runsim: self.sim.runSimulator()
 
 class ResolutionPane(ttk.Frame):
-    """
-    The pane of widgets to set the lens image resolution.
+    """!
+    @brief The pane of widgets to set the lens image resolution.
     """
     def __init__(self,root,sim, *a, **kw):
-        """
-        Set up the pane for the lens controls.
+        """!
+        @brief Set up the pane for the resolution controls.
 
-        :param root: parent widget
-        :param sim: CosmoSim object
+        @param root parent widget
+        @param sim CosmoSim object
+        @param a extra arguments passed to the ttk.Frame constructor
+        @param kw extra keyword arguments passed to the ttk.Frame
+        constructor
         """
         super().__init__(root, *a, **kw)
         self.sim = sim 
@@ -141,6 +166,12 @@ class ResolutionPane(ttk.Frame):
         self.bgSlider.var.trace_add( "write", self.push ) 
         self.push(runsim=False)
     def push(self,*a,runsim=True):
+        """!
+        @brief Push the image parameters to the simulator.
+
+        @param a trace callback arguments (ignored)
+        @param runsim also trigger a rerun of the simulator
+        """
         print( "[CosmoGUI] Push image resolution" )
         p = { "resolution" : self.resolutionSlider.get()
              , "bgcolour" : self.bgSlider.get()
@@ -151,15 +182,18 @@ class ResolutionPane(ttk.Frame):
         if runsim: self.sim.runSimulator()
 
 class LensPane(ttk.Frame):
-    """
-    The pane of widgets to set the lens parameters.
+    """!
+    @brief The pane of widgets to set the lens parameters.
     """
     def __init__(self,root,sim, *a, **kw):
-        """
-        Set up the pane for the lens controls.
+        """!
+        @brief Set up the pane for the lens controls.
 
-        :param root: parent widget
-        :param sim: CosmoSim object
+        @param root parent widget
+        @param sim CosmoSim object
+        @param a extra arguments passed to the ttk.Frame constructor
+        @param kw extra keyword arguments passed to the ttk.Frame
+        constructor
         """
         super().__init__(root, *a, **kw)
         self.sim = sim 
@@ -244,8 +278,15 @@ class LensPane(ttk.Frame):
             ,  self.sim.runSimulator() )
             )
     def getMaskModeVar(self):
+        """!@brief The Tk variable for the mask mode check button."""
         return self.maskModeVar
     def pushLens(self,*a,runsim=True):
+        """!
+        @brief Push the lens parameters to the simulator.
+
+        @param a trace callback arguments (ignored)
+        @param runsim also trigger a rerun of the simulator
+        """
         print( "[CosmoGUI] Push lens parameters" )
         self.sim.setLensParameters(
             { "einsteinradius" : self.einsteinSlider.get()
@@ -254,6 +295,13 @@ class LensPane(ttk.Frame):
              } )
         if runsim: self.sim.runSimulator()
     def push(self,*a,runsim=True):
+        """!
+        @brief Push the simulator parameters (number of terms and
+        mask mode) to the simulator.
+
+        @param a trace callback arguments (ignored)
+        @param runsim also trigger a rerun of the simulator
+        """
         print( "[CosmoGUI] Push lens parameters" )
         self.sim.setSimParameters(
             { "nterms" : self.ntermsSlider.get() 
@@ -261,15 +309,18 @@ class LensPane(ttk.Frame):
              } )
         if runsim: self.sim.runSimulator()
 class PosPane(ttk.Frame):
-    """
-    The pane of widgets to set the source position.
+    """!
+    @brief The pane of widgets to set the source position.
     """
     def __init__(self,root,sim, *a, **kw):
-        """
-        Set up the pane.
+        """!
+        @brief Set up the pane.
 
-        :param root: parent widget
-        :param sim: CosmoSim object
+        @param root parent widget
+        @param sim CosmoSim object
+        @param a extra arguments passed to the ttk.Frame constructor
+        @param kw extra keyword arguments passed to the ttk.Frame
+        constructor
         """
         super().__init__(root, *a, **kw)
         self.sim = sim 
@@ -298,7 +349,7 @@ class PosPane(ttk.Frame):
         self._xyUpdate = False
         self.sim.setXY( self.xVar.get(), self.yVar.get() )
     def polarUpdate(self,*a):
-        """
+        """!
         Event handler to update Cartesian co-ordinates when polar 
         co-ordinates change.
         """
@@ -313,7 +364,7 @@ class PosPane(ttk.Frame):
         self._polarUpdate = False
         self.push()
     def xyUpdate(self,*a):
-        """
+        """!
         Event handler to update polar co-ordinates when Cartesian 
         co-ordinates change.
         """
@@ -332,6 +383,8 @@ class PosPane(ttk.Frame):
         self._xyUpdate = False
         self.push()
     def push(self):
+        """!@brief Push the source position to the simulator and
+        trigger a rerun."""
         self.sim.setXY( self.xVar.get(), self.yVar.get() )
         self.sim.runSimulator()
 

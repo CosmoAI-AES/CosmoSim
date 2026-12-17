@@ -28,7 +28,8 @@ CREATE_SUBDIRS         = NO
 INPUT                  = include \
                          src/simlib \
                          src/CosmoSim \
-                         docs/doxygen/MainPage.md
+                         docs/doxygen/MainPage.md \
+                         docs/doxygen/Groups.md
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.h \
                          *.hpp \

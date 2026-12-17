@@ -1,5 +1,15 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 
+"""!
+@brief Simulation of a single image and extraction of image metadata.
+
+The SimImage class combines the factories from Generators with the
+GenericSim driver, and provides the metadata (including the roulette
+amplitudes) for the dataset output.
+
+@ingroup cli
+"""
+
 import cv2 as cv
 import sys
 import os
@@ -18,30 +28,57 @@ from .Simulator import GenericSim
 from .Arguments import Parameters
 
 class SimImage(GenericSim):
-    """
-    This class simulates a single image.
-    Once the simulation has been run, various kinds of image and metadata can be
-    retrieved from the object.
+    """!
+    @brief This class simulates a single image.
+
+    Once the simulation has been run, various kinds of image and
+    metadata can be retrieved from the object.
+
+    @param param the Parameters object with the simulation settings
     """
     def __init__(self,param,**kw):
-        """
-        In the present implementation, all the parameters must be passed as 
-        a `Parameters` object.  The settings cannot be updated in an exising
-        instance.
+        """!
+        @brief Construct and run the simulation.
+
+        In the present implementation, all the parameters must be
+        passed as a `Parameters` object.  The settings cannot be
+        updated in an existing instance.
         """
         super().__init__(param,**kw)
         if self.verbose: print( f"[SimImage] init (verbose={self.verbose}) ..." )
         self.initSim()
         self.runSim()
     def getXiOffset(self,centrepoint):
+        """!
+        @brief The reference point @f$\\nu@f$ relative to the given
+        centre point.
+
+        @param centrepoint the centre point as an (x, y) pair
+        @return the offset of the apparent position from
+        centrepoint
+        """
         nu = self.sim.getNu()
         a = np.array(nu)
         return ( a[0] - centrepoint[0], a[1] - centrepoint[1] )
 
     def getData(self,precision=None,fn=None,verbose=None):
-        """
-        Get the data generated from the simulation, particularly the roulette
-        amplitudes.  The return value is a pandas `Series` object.
+        """!
+        @brief Get the data generated from the simulation,
+        particularly the roulette amplitudes.
+
+        The amplitudes are anchored at the apparent position
+        (xireference mode, the default) or at the centre point,
+        depending on the `xireference` parameter.  With @a precision,
+        the amplitudes are re-evaluated from the amplitudes file with
+        RouletteParser in arbitrary precision, instead of using the
+        values from the lens.
+
+        @param precision optional number of digits for the
+        high-precision amplitude evaluation
+        @param fn optional amplitudes file for the high-precision
+        evaluation
+        @param verbose verbosity level for debug output
+        @return the metadata as a pandas `Series` object
         """
         if verbose is None: verbose = self.verbose
         sim = self.sim
@@ -118,8 +155,13 @@ class SimImage(GenericSim):
             print( r1 )
         return r1
     def initSim(self):
-        """
-        Initialise the simulator, using the settings from the `param` attribute.
+        """!
+        @brief Initialise the simulator, using the settings from the
+        `param` attribute.
+
+        The source, lens, and simulator are created by the factory
+        functions in Generators, and the source position is set from
+        the `x`/`y` or `x`/`phi` parameters.
         """
         param = self.param
         self.src = getSource(self.param,verbose=self.verbose)
@@ -136,13 +178,30 @@ class SimImage(GenericSim):
             self.sim.setPolar( param.get( "x" ), param.get( "phi" ) )
 
     def getAmplitudeFile(self):
+        """!
+        @brief Get the amplitudes file name from the parameters.
+
+        @return the value of the `lens.amplitudefile` parameter
+        @throws NotImplementedError if no amplitudes file is set
+        """
         fn = self.param.get( ( "lens", "amplitudefile" ) )
         if fn is None: 
             raise NotImplementedError( "Not implemented lookup of default amplitudes file." )
         return fn
     def getAlphaBetas(self,maxm=2,pt=None):
-        """
-        Get the roulette amplitudes for a given point in the source plane.
+        """!
+        @brief Get the roulette amplitudes for a given point in the
+        source plane.
+
+        The amplitudes are read from the cache of the lens (when no
+        point is given) or evaluated at the given point via the
+        Python-friendly lens methods.
+
+        @param maxm the highest order @f$m@f$ to include
+        @param pt optional point as an (x, y) pair; the cached
+        amplitudes are used when omitted
+        @return a pandas Series with the amplitudes as
+        `alpha[m][s]` and `beta[m][s]` fields
         """
         if self.verbose>1:
             print ( "[getAlphaBetas] pt=", pt, "in Planar Co-ordinates"  )
@@ -167,10 +226,25 @@ class SimImage(GenericSim):
                      convergenceRing=(64,64,255),
                      actualPosition=None,
                      centred=None,cropsize=None):
-        """
-        Get an image with annotations showing key points and the convergence ring.
-        This is incomplete and should be extended with addition annotations and
-        options.
+        """!
+        @brief Get an image with annotations showing key points and
+        the convergence ring.
+
+        The critical curve, the centre point, the offset of the
+        reference point, and the convergence ring can each be
+        drawn in a configurable colour; passing None for a colour
+        disables the corresponding annotation.
+
+        @param critical colour for the critical curve overlay
+        @param centrePoint colour for the centre point marker
+        @param xiOffset colour for the reference point offset marker
+        @param convergenceRing colour for the convergence ring
+        @param actualPosition colour for the actual source position
+        marker
+        @param centred not implemented; must be None
+        @param cropsize crop the annotated image to this size
+        @return the annotated image as a numpy array
+        @throws NotImplementedError if the centred option is used
         """
         if centred is not None:
             raise NotImplementedError("centred option for getAnnotated() is not implemented yet.")

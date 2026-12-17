@@ -1,9 +1,13 @@
 #! /usr/bin/env python3
 # (C) 2022: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-Desktop application to run the CosmoSim simulator for
-gravitational lensing.
+"""!
+@brief Main window of the desktop application.
+
+This module assembles the controller panes and the image panes into
+the main window, and starts the Tk main loop.
+
+@ingroup gui
 """
 
 from tkinter import *
@@ -15,14 +19,20 @@ from . import Controller as cont
 from . import View as view
 
 class Window(Tk):
-    """
-    The main application window.
+    """!
+    @brief The main application window.
+
+    @param sim the CosmoSim simulator object
     """
     def destroy(self):
+        """!@brief Terminate the simulator and the image pane before
+        destroying the window."""
         self.sim.close()
         self.imgPane.close()
         return super().destroy()
     def __init__(self,sim,*a,**kw):
+        """!@brief Set up the window with the controller panes, the
+        image pane, and the check buttons for the overlays."""
         super().__init__(*a,**kw)
         self.sim = sim
 

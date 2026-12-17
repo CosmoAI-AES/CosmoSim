@@ -3,6 +3,7 @@
 /**
  * \file cosmosim/Source.h
  * \brief Luminous sources observed through the gravitational lens.
+ * \ingroup simlib_core
  *
  * A Source draws its image into a square cv::Mat.  Concrete subclasses
  * implement different light distributions; several sources can be

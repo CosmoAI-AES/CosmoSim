@@ -1,8 +1,14 @@
 #! /usr/bin/env python3
 # (C) 2024: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Generate an image for given parameters.
+"""!
+@brief Generate images for given parameter sets.
+
+This module provides the drivers for bulk image generation used by
+the CosmoSim batch scripts: datagen() processes a whole dataset and
+makeSingle() a single parameter set.
+
+@ingroup python_package
 """
 
 import tomllib as tl
@@ -20,8 +26,15 @@ from .CLI.SimImage import SimImage
 import pandas as pd
 
 def makeSingle(param=None,outcols=None,verbose=0):
-    """Process a single parameter set, given either as a pandas row or
-    just as args parsed from the command line.
+    """!
+    @brief Process a single parameter set and save the simulated
+    image.
+
+    @param param the parameters; if None, a default Parameters
+    object is used
+    @param outcols columns to include in the metadata output
+    @param verbose verbosity level for debug output
+    @return the SimImage object holding the simulation results
     """
     if param is None: param = Parameters()
     if verbose: print( f"[makeSingle] verbose={verbose}" )
@@ -32,7 +45,20 @@ def makeSingle(param=None,outcols=None,verbose=0):
     return imsim
 
 def datagen(args,param=None):
+    """!
+    @brief Generate images for a whole dataset.
 
+    The dataset is either read from the CSV file given by
+    `args.csvfile`, or generated at random from the TOML file given
+    by `args.toml` (when `args.rnd` is set).  Optionally, the
+    metadata (including the roulette amplitudes) is written to the
+    CSV file given by `args.outfile`; with `args.mldata`, columns
+    redundant for machine learning are dropped from the output.
+
+    @param args the parsed command line arguments (CosmoParser)
+    @param param optional Parameters object providing defaults
+    @throws RuntimeError if no CSV file is given for batch mode
+    """
     if args.rnd:
         frame = datasetgen(args.toml,args.csvfile,verbose=args.verbose)
     elif not args.csvfile:

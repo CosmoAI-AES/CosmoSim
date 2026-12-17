@@ -1,14 +1,19 @@
 #! /usr/bin/env python3
 # (C) 2023: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Generate the 50.txt file containing expressions for alpha and beta
-for the SIS model in Roulettes.
+"""!
+@brief Generate a file containing symbolic expressions for alpha and
+beta for the SIS model in Roulettes.
 
 Usage: `python3 Amplitudes_gen.py [n [nproc]]`
 
 - `n` is the maximum number of terms
 - `nproc` is the number of threads
+
+The recursion computes the amplitudes from the zeroth order
+derivatives of the lensing potential, using one process per order.
+
+@ingroup roulettes
 """
 
 import multiprocessing as mp
@@ -21,9 +26,21 @@ from .libamplitudes import *
 from sympy import symbols, sqrt, diff, sin, cos, asin, atan2, asinh, Rational
 
 def func(n, m, s, alpha, beta, x, y, rdict):
-    """
-    Generate the amplitudes for one fixed sum $m+s$.
-    This is done by recursion on s and m.
+    """!
+    @brief Generate the amplitudes for one fixed sum @f$m+s@f$.
+
+    This is done by recursion on s and m.  The worker walks the
+    anti-diagonal, computing each @f$(m,s)@f$ pair from the preceding
+    one, and stores the results in `rdict`.
+
+    @param n the maximum order
+    @param m the order of the seed pair
+    @param s the second index of the seed pair
+    @param alpha the alpha amplitude of the seed pair
+    @param beta the beta amplitude of the seed pair
+    @param x the x symbol
+    @param y the y symbol
+    @param rdict shared dict receiving the results
     """
     print(f'm: {m} s: {s}')# alpha: {alpha} beta: {beta}')
     while s > 0 and m < n:
@@ -46,6 +63,22 @@ def func(n, m, s, alpha, beta, x, y, rdict):
 
 
 def main(lens="SIS",n=50,nproc=None,fn=None):
+    """!
+    @brief Generate the amplitudes up to order @a n for the given
+    lens model.
+
+    The base cases of the recursion are computed in the main
+    process, and one worker process is spawned per order to walk the
+    anti-diagonals.  The results are collected in a shared
+    (manager) dict.
+
+    @param lens the lens model (`SIS` by default)
+    @param n the maximum order (number of terms)
+    @param nproc the number of worker processes; defaults to n
+    @param fn unused in the present implementation; the file name is
+    generated from n by the caller
+    @return the dict of (m, s) -> (alpha, beta) pairs
+    """
 
     global num_processes
 

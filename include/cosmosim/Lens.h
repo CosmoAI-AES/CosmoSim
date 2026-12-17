@@ -15,6 +15,7 @@ using namespace SymEngine;
 /**
  * \file cosmosim/Lens.h
  * \brief Gravitational lens models for the Roulettes framework.
+ * \ingroup simlib_core
  *
  * This header declares the lens hierarchy of the C++ core.  A lens is
  * described by its lensing potential \f$\psi(\xi)\f$, and, for the

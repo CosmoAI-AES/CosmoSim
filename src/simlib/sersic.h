@@ -3,6 +3,7 @@
 /**
  * \file simlib/sersic.h
  * \brief Sersic light profile used when drawing sources.
+ * \ingroup simlib_core
  */
 
 #include <cmath>

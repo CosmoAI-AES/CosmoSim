@@ -1,5 +1,36 @@
 /* (C) 2026: Hans Georg Schaathun <georg@schaathun.net> */
 
+/**
+ * \file CosmoSim/bindings.cpp
+ * \brief pybind11 bindings exposing the C++ core to Python as the
+ * `CosmoSimPy` module.
+ * \ingroup pybindings
+ *
+ * The module exposes the class hierarchies of the C++ core
+ * (simlib_core):
+ *
+ * - the lens models: Lens, SampledLens, SampledPsiFunctionLens,
+ *   PsiFunctionLens, SIS, SIE, PointMass, ClusterLens, and the
+ *   Amplitudes class holding the Roulette amplitudes loaded from
+ *   file;
+ * - the light sources: Source, SphericalSource, EllipsoidSource,
+ *   SourceConstellation, TriangleSource, and ImageSource;
+ * - the simulation models: SimulatorModel, RouletteModel,
+ *   RouletteRegenerator, and RaytraceModel;
+ * - the model selection enumerations SourceSpec, PsiSpec, ModelSpec,
+ *   and LightProfileSpec, mirroring the C++ enums declared here.
+ *
+ * Images are passed between C++ and Python as cv::Mat objects,
+ * exposed through the buffer protocol as `Image`; wrap them as
+ * `np.array(im, copy=False)` to obtain a numpy view.  Plane points
+ * are exposed as `Point` (cv::Point2d) buffers of two doubles.
+ *
+ * The Python docstrings given in the pybind11 registrations below
+ * are visible through `help()` in Python; the underlying C++ methods
+ * are documented in the headers (cosmosim/Lens.h, cosmosim/Source.h,
+ * cosmosim/Simulator.h, cosmosim/Roulette.h).
+ */
+
 #include "cosmosim/Roulette.h"
 #include "cosmosim/Simulator.h"
 #include "cosmosim/Source.h"
@@ -24,7 +55,8 @@ enum ModelSpec { CSIM_MODEL_RAYTRACE,      /**< RaytraceModel */
                   CSIM_MODEL_ROULETTE,    /**< RouletteModel */
                   CSIM_MODEL_ROULETTE_REGEN, /**< RouletteRegenerator */
                   CSIM_NOMODEL } ;        /**< No model selected */
-/** \brief Lens model specification used by the Python bindings. */
+/** \brief Lens model specification used by the Python bindings.
+ * Python-facing mirror of this enum: `CosmoSimPy.PsiSpec`. */
 enum PsiSpec    { CSIM_PSI_SIS,      /**< Singular isothermal sphere (SIS) */
                   CSIM_PSI_SIE,     /**< Singular isothermal ellipsoid (SIE) */
                   CSIM_PSI_CLUSTER, /**< ClusterLens */
@@ -33,156 +65,314 @@ enum PsiSpec    { CSIM_PSI_SIS,      /**< Singular isothermal sphere (SIS) */
 namespace py = pybind11;
 
 PYBIND11_MODULE(CosmoSimPy, m) {
-    m.doc() = "Wrapper for the CosmoSim simulator" ;
+    m.doc() = "Wrapper for the CosmoSim simulator.\n\n"
+        "Exposes the lens models (SIS, SIE, PointMass, ClusterLens, ...),\n"
+        "the light sources (SphericalSource, EllipsoidSource, ...), and the\n"
+        "simulation models (RaytraceModel, RouletteModel, RouletteRegenerator)\n"
+        "of the C++ core library.\n\n"
+        "Images are returned as Image (cv::Mat) buffer objects; use\n"
+        "np.array(im, copy=False) to view them as numpy arrays.\n"
+        "See the CosmoSim documentation for details." ;
 
-    m.def("getDebug", []() { return debug ; });
+    m.def("getDebug", []() { return debug ; },
+          "Get the global debug level (0 disables debug output).");
     m.def("setDebug", [](int val) { 
 	  if (DEBUG) std::cout << "[setDebug] " << val << std::endl ;
-	  debug  = val; });
+	  debug  = val; },
+          "Set the global debug level (0 disables debug output).");
 
-    py::class_<Source>(m, "Source")
+    py::class_<Source>(m, "Source",
+            "Base class for the light sources.\n\n"
+            "Constructor: (size) draws into a size x size image; "
+            "the default size is 512.")
         .def(py::init<int>())
-        .def("getImage", &Source::getImage)
+        .def("getImage", &Source::getImage,
+             "Draw (if needed) and return the source image.")
         ;
-    py::class_<SphericalSource,Source>(m, "SphericalSource")
+    py::class_<SphericalSource,Source>(m, "SphericalSource",
+            "Circularally symmetric source with a Gaussian or Sersic "
+            "light profile.\n\n"
+            "Constructor: (size, sigma, n_sersic, luminosity, lightprofile).")
         .def(py::init<int,double,double,double,LightProfileSpec>())
         ;
-    py::class_<EllipsoidSource,Source>(m, "EllipsoidSource")
+    py::class_<EllipsoidSource,Source>(m, "EllipsoidSource",
+            "Elliptical source with a Gaussian or Sersic light profile.\n\n"
+            "Constructor: (size, sigma1, sigma2, theta, lightprofile) "
+            "or (..., luminosity, n_sersic).")
         .def(py::init<int,double,double,double,LightProfileSpec>())
         .def(py::init<int,double,double,double,LightProfileSpec,double,double>())
         ;
-    py::class_<SourceConstellation,Source>(m, "SourceConstellation")
+    py::class_<SourceConstellation,Source>(m, "SourceConstellation",
+            "Composite source superposing up to 50 member sources.\n\n"
+            "Constructor: (size); members are added with "
+            "addSource(source, xshift, yshift).")
         .def(py::init<int>())
-        .def("addSource", &SourceConstellation::addSource)
+        .def("addSource", &SourceConstellation::addSource,
+             "Add a member source at the given offset from the centre.")
         ;
-    py::class_<TriangleSource,Source>(m, "TriangleSource")
+    py::class_<TriangleSource,Source>(m, "TriangleSource",
+            "Triangular source, mainly for debugging and testing.\n\n"
+            "Constructor: (size, sigma, theta).")
         .def(py::init<int,double,double>())
         ;
-    py::class_<ImageSource,Source>(m, "ImageSource")
+    py::class_<ImageSource,Source>(m, "ImageSource",
+            "Source using an arbitrary image file.\n\n"
+            "Constructor: (size, filename).")
         .def(py::init<int,std::string>())
         ;
-    py::class_<Lens>(m, "Lens")
+    py::class_<Lens>(m, "Lens",
+            "Abstract base class for gravitational lens models.\n\n"
+            "The lens is described by its lensing potential psi and, "
+            "for the Roulettes framework, by the Roulette amplitudes "
+            "alpha(m,s) and beta(m,s).")
         .def(py::init<>())
-        .def("calculateAlphaBeta", &Lens::calculateAlphaBeta)
-        .def("getAlphaXi", &Lens::getAlphaXi)
-        .def("getBetaXi", &Lens::getBetaXi)
-        .def("getXi", &Lens::getXi)
-        .def("psiValue", &Lens::psiValue)
-        .def("psiXvalue", &Lens::psiXvalue)
-        .def("psiYvalue", &Lens::psiYvalue)
-        .def("criticalXi", &Lens::criticalXi)
-        .def("caustic", &Lens::caustic)
-        .def("getAlphaPy", &Lens::getAlphaPy)
-        .def("getBetaPy", &Lens::getBetaPy)
+        .def("calculateAlphaBeta", &Lens::calculateAlphaBeta,
+             "Calculate and cache Roulette amplitudes up to the given order "
+             "for the given lens-plane point.")
+        .def("getAlphaXi", &Lens::getAlphaXi,
+             "Get the cached amplitude alpha(m,s) from the most recent "
+             "calculateAlphaBeta() call.")
+        .def("getBetaXi", &Lens::getBetaXi,
+             "Get the cached amplitude beta(m,s) from the most recent "
+             "calculateAlphaBeta() call.")
+        .def("getXi", &Lens::getXi,
+             "Solve the lens equation for the given source-plane position.")
+        .def("psiValue", &Lens::psiValue,
+             "Evaluate the lensing potential psi(x, y).")
+        .def("psiXvalue", &Lens::psiXvalue,
+             "Evaluate d(psi)/dx, the x-component of the deflection.")
+        .def("psiYvalue", &Lens::psiYvalue,
+             "Evaluate d(psi)/dy, the y-component of the deflection.")
+        .def("criticalXi", &Lens::criticalXi,
+             "Radius of the critical curve in the given direction (radians).")
+        .def("caustic", &Lens::caustic,
+             "Caustic point in the source plane for the given direction "
+             "(radians).")
+        .def("getAlphaPy", &Lens::getAlphaPy,
+             "Evaluate the Roulette amplitude alpha(m,s) at (x, y).")
+        .def("getBetaPy", &Lens::getBetaPy,
+             "Evaluate the Roulette amplitude beta(m,s) at (x, y).")
         ;
-    py::class_<SampledLens,Lens>(m, "SampledLens") ;
-    py::class_<SampledPsiFunctionLens,SampledLens,Lens>(m, "SampledPsiFunctionLens") 
+    py::class_<SampledLens,Lens>(m, "SampledLens",
+            "Lens model with a sampled (tabulated) lensing potential.\n\n"
+            "Derivatives and Roulette amplitudes are computed by "
+            "numerical differentiation of the sampled potential.") ;
+    py::class_<SampledPsiFunctionLens,SampledLens,Lens>(m, "SampledPsiFunctionLens",
+            "Sampled version of a PsiFunctionLens.\n\n"
+            "Wraps the analytical lens and samples its potential on a "
+            "grid.\nConstructor: (lens[, size]), default size 400.")
         .def(py::init<PsiFunctionLens *>())
         .def(py::init<PsiFunctionLens *,int>())
-        .def("criticalXi", &SampledPsiFunctionLens::criticalXi) ;
-    py::class_<PsiFunctionLens,Lens>(m, "PsiFunctionLens")
+        .def("criticalXi", &SampledPsiFunctionLens::criticalXi,
+             "Radius of the critical curve computed from the sampled "
+             "potential.") ;
+    py::class_<PsiFunctionLens,Lens>(m, "PsiFunctionLens",
+            "Lens model combining an analytical potential with Roulette "
+            "amplitudes loaded from file.\n\n"
+            "The geometry is set with setEinsteinR(), setOrientation(), "
+            "and setRatio().")
         .def(py::init<>())
-        .def("calculateAlphaBeta", &PsiFunctionLens::calculateAlphaBeta)
-        .def("getAlphaXi", &PsiFunctionLens::getAlphaXi)
-        .def("getBetaXi", &PsiFunctionLens::getBetaXi)
-        .def("getAlpha", &PsiFunctionLens::getAlpha)
-        .def("getBeta", &PsiFunctionLens::getBeta)
-        .def("setEinsteinR", &PsiFunctionLens::setEinsteinR)
-        .def("setOrientation", &PsiFunctionLens::setOrientation)
-        .def("setRatio", &PsiFunctionLens::setRatio)
-        .def("setFile", &PsiFunctionLens::setFile)
-        .def("setAmplitudes", &PsiFunctionLens::setAmplitudes)
-        .def("getEinsteinR", &PsiFunctionLens::getEinsteinR)
+        .def("calculateAlphaBeta", &PsiFunctionLens::calculateAlphaBeta,
+             "Calculate and cache Roulette amplitudes up to the given order "
+             "for the given lens-plane point.")
+        .def("getAlphaXi", &PsiFunctionLens::getAlphaXi,
+             "Get the cached amplitude alpha(m,s).")
+        .def("getBetaXi", &PsiFunctionLens::getBetaXi,
+             "Get the cached amplitude beta(m,s).")
+        .def("getAlpha", &PsiFunctionLens::getAlpha,
+             "Evaluate the Roulette amplitude alpha(m,s) at the given "
+             "lens-plane point, using the loaded amplitude file.")
+        .def("getBeta", &PsiFunctionLens::getBeta,
+             "Evaluate the Roulette amplitude beta(m,s) at the given "
+             "lens-plane point, using the loaded amplitude file.")
+        .def("setEinsteinR", &PsiFunctionLens::setEinsteinR,
+             "Set the Einstein radius.")
+        .def("setOrientation", &PsiFunctionLens::setOrientation,
+             "Set the orientation angle in degrees.")
+        .def("setRatio", &PsiFunctionLens::setRatio,
+             "Set the ellipse ratio; must be in the open interval (0,1).")
+        .def("setFile", &PsiFunctionLens::setFile,
+             "Load Roulette amplitudes from the given file.")
+        .def("setAmplitudes", &PsiFunctionLens::setAmplitudes,
+             "Use the given Amplitudes object (not owned by the lens).")
+        .def("getEinsteinR", &PsiFunctionLens::getEinsteinR,
+             "Get the Einstein radius.")
         ;
-    py::class_<SIS,PsiFunctionLens>(m, "SIS")
+    py::class_<SIS,PsiFunctionLens>(m, "SIS",
+            "Singular isothermal sphere lens.\n\n"
+            "The potential is proportional to r, giving a constant "
+            "deflection everywhere.")
         .def(py::init<>())
-        .def("psiValue", &SIS::psiValue)
-        .def("psiXvalue", &SIS::psiXvalue)
-        .def("psiYvalue", &SIS::psiYvalue)
-        .def("getXi", &SIS::getXi)
-        .def("criticalXi", &SIS::criticalXi)
+        .def("psiValue", &SIS::psiValue,
+             "Evaluate the lensing potential psi(x, y) of the SIS.")
+        .def("psiXvalue", &SIS::psiXvalue,
+             "Evaluate d(psi)/dx for the SIS.")
+        .def("psiYvalue", &SIS::psiYvalue,
+             "Evaluate d(psi)/dy for the SIS.")
+        .def("getXi", &SIS::getXi,
+             "Solve the lens equation for the given source-plane position.")
+        .def("criticalXi", &SIS::criticalXi,
+             "Radius of the critical curve in the given direction.")
         ;
-    py::class_<SIE,PsiFunctionLens>(m, "SIE")
+    py::class_<SIE,PsiFunctionLens>(m, "SIE",
+            "Singular isothermal ellipsoid lens.\n\n"
+            "The elliptical generalisation of the SIS; the ellipse ratio "
+            "and orientation are set with setRatio() and setOrientation().")
         .def(py::init<>())
-        .def("psiValue", &SIE::psiValue)
-        .def("psiXvalue", &SIE::psiXvalue)
-        .def("psiYvalue", &SIE::psiYvalue)
-        .def("getXi", &SIE::getXi)
-        .def("criticalXi", &SIE::criticalXi)
+        .def("psiValue", &SIE::psiValue,
+             "Evaluate the lensing potential psi(x, y) of the SIE.")
+        .def("psiXvalue", &SIE::psiXvalue,
+             "Evaluate d(psi)/dx for the SIE.")
+        .def("psiYvalue", &SIE::psiYvalue,
+             "Evaluate d(psi)/dy for the SIE.")
+        .def("getXi", &SIE::getXi,
+             "Solve the lens equation for the given source-plane position.")
+        .def("criticalXi", &SIE::criticalXi,
+             "Radius of the critical curve in the given direction.")
         ;
-    py::class_<PointMass,PsiFunctionLens>(m, "PointMass")
+    py::class_<PointMass,PsiFunctionLens>(m, "PointMass",
+            "Point-mass lens.\n\n"
+            "The potential is proportional to ln(r) and the lens "
+            "equation has a closed-form solution.")
         .def(py::init<>())
-        .def("psiValue", &PointMass::psiValue)
-        .def("psiXvalue", &PointMass::psiXvalue)
-        .def("psiYvalue", &PointMass::psiYvalue)
-        .def("getXi", &PointMass::getXi)
+        .def("psiValue", &PointMass::psiValue,
+             "Evaluate the lensing potential psi(x, y) of the point mass.")
+        .def("psiXvalue", &PointMass::psiXvalue,
+             "Evaluate d(psi)/dx for the point mass.")
+        .def("psiYvalue", &PointMass::psiYvalue,
+             "Evaluate d(psi)/dy for the point mass.")
+        .def("getXi", &PointMass::getXi,
+             "Closed-form solution of the lens equation for the given "
+             "source-plane position.")
         ;
-    py::class_<ClusterLens,PsiFunctionLens>(m, "ClusterLens")
+    py::class_<ClusterLens,PsiFunctionLens>(m, "ClusterLens",
+            "Cluster of several lenses superposed on the lens plane.\n\n"
+            "Up to 50 component lenses are added with "
+            "addLens(lens, xshift, yshift); the potential is the sum "
+            "of the component potentials.")
         .def(py::init<>())
-        .def("addLens", &ClusterLens::addLens)
-        .def("calculateAlphaBeta", &ClusterLens::calculateAlphaBeta)
-        .def("psiValue", &ClusterLens::psiValue)
-        .def("psiXvalue", &ClusterLens::psiXvalue)
-        .def("psiYvalue", &ClusterLens::psiYvalue)
+        .def("addLens", &ClusterLens::addLens,
+             "Add a component lens at the given offset in the lens plane.")
+        .def("calculateAlphaBeta", &ClusterLens::calculateAlphaBeta,
+             "Calculate and cache the cluster Roulette amplitudes, "
+             "summing over the components.")
+        .def("psiValue", &ClusterLens::psiValue,
+             "Evaluate the cluster potential psi(x, y).")
+        .def("psiXvalue", &ClusterLens::psiXvalue,
+             "Evaluate d(psi)/dx for the cluster.")
+        .def("psiYvalue", &ClusterLens::psiYvalue,
+             "Evaluate d(psi)/dy for the cluster.")
         ;
 
-    py::class_<Amplitudes>(m, "Amplitudes")
+    py::class_<Amplitudes>(m, "Amplitudes",
+            "Roulette amplitudes alpha and beta loaded from file.\n\n"
+            "Constructor: (filename); the file has one m:s:alpha:beta "
+            "line per index pair, with SymEngine expressions in the "
+            "variables x, y, g, f, and p.")
         .def(py::init<std::string>()) ;
-    py::class_<SimulatorModel>(m, "SimulatorModel")
+    py::class_<SimulatorModel>(m, "SimulatorModel",
+            "Base class for the simulation models.\n\n"
+            "Combines a Source and a Lens and produces the "
+            "gravitationally distorted image.")
         .def(py::init<>())
-        .def("update", py::overload_cast<>(&SimulatorModel::update))
-        .def("setSource", &SimulatorModel::setSource)
-        .def("setXY", &SimulatorModel::setXY)
-        .def("setPolar", &SimulatorModel::setPolar)
-        .def("setNterms", &SimulatorModel::setNterms)
-        .def("setMaskMode", &SimulatorModel::setMaskMode)
-        .def("setBGColour", &SimulatorModel::setBGColour)
-        .def("setMaskRadius", &SimulatorModel::setMaskRadius)
-        .def("getActual", &SimulatorModel::getActual)
-        .def("getDistorted", &SimulatorModel::getDistorted) 
-        .def("getRelativeEta", &SimulatorModel::getRelativeEtaPy)
-        .def("getOffset", &SimulatorModel::getOffset)
-        .def("getEta", &SimulatorModel::getEta)
-        .def("getNu", &SimulatorModel::getNu)
-        .def("getCritical", &SimulatorModel::getCritical) 
-        .def("drawCritical", &SimulatorModel::drawCritical) 
-        .def("drawCaustics", &SimulatorModel::drawCaustics) 
-        .def("setLens", &SimulatorModel::setLens) ;
-    py::class_<RouletteModel,SimulatorModel>(m, "RouletteModel")
+        .def("update", py::overload_cast<>(&SimulatorModel::update),
+             "Recalculate the distorted image from the current state.")
+        .def("setSource", &SimulatorModel::setSource,
+             "Set the light source.")
+        .def("setXY", &SimulatorModel::setXY,
+             "Set the actual source position using Cartesian coordinates.")
+        .def("setPolar", &SimulatorModel::setPolar,
+             "Set the actual source position using polar coordinates "
+             "(angle in degrees).")
+        .def("setNterms", &SimulatorModel::setNterms,
+             "Set the highest Roulette order used in the expansion.")
+        .def("setMaskMode", &SimulatorModel::setMaskMode,
+             "Enable/disable masking outside the mask radius.")
+        .def("setBGColour", &SimulatorModel::setBGColour,
+             "Set the background greyscale value used outside the mask.")
+        .def("setMaskRadius", &SimulatorModel::setMaskRadius,
+             "Set the mask radius.")
+        .def("getActual", &SimulatorModel::getActual,
+             "Get the actual (undistorted) source image.")
+        .def("getDistorted", &SimulatorModel::getDistorted,
+             "Get the gravitationally distorted (lensed) image.")
+        .def("getRelativeEta", &SimulatorModel::getRelativeEtaPy,
+             "Get the source position relative to the given lens-plane "
+             "point, as a Point.")
+        .def("getOffset", &SimulatorModel::getOffset,
+             "Get the offset in the source plane resulting from moving "
+             "the reference point.")
+        .def("getEta", &SimulatorModel::getEta,
+             "Get the actual source position in the source plane.")
+        .def("getNu", &SimulatorModel::getNu,
+             "Get the reference (apparent) position in the source plane.")
+        .def("getCritical", &SimulatorModel::getCritical,
+             "Get an image highlighting the critical curve of the lens.")
+        .def("drawCritical", &SimulatorModel::drawCritical,
+             "Draw the critical curve on the given image.")
+        .def("drawCaustics", &SimulatorModel::drawCaustics,
+             "Draw the caustics on the given image.")
+        .def("setLens", &SimulatorModel::setLens,
+             "Set the gravitational lens model.") ;
+    py::class_<RouletteModel,SimulatorModel>(m, "RouletteModel",
+            "Simulation model using the Roulettes approximation.\n\n"
+            "The distorted image is computed from the Roulette "
+            "amplitudes of the lens up to the order set with "
+            "setNterms().")
         .def(py::init<>())
-        .def("setLens", &RouletteModel::setLens) ;
-    py::class_<RouletteRegenerator,RouletteModel>(m, "RouletteRegenerator")
+        .def("setLens", &RouletteModel::setLens,
+             "Set the lens providing the Roulette amplitudes.") ;
+    py::class_<RouletteRegenerator,RouletteModel>(m, "RouletteRegenerator",
+            "Roulette model regenerating an image from externally "
+            "given amplitudes.\n\n"
+            "The amplitudes are set with setAlphaXi() and setBetaXi(), "
+            "and the reference point with setCentrePy().")
         .def(py::init<>())
-        .def("setNu", &RouletteRegenerator::setNuPy)
-        .def("setCentrePy", &RouletteRegenerator::setCentrePy)
-        .def("setAlphaXi", &RouletteRegenerator::setAlphaXi)
-        .def("setBetaXi", &RouletteRegenerator::setBetaXi) ;
+        .def("setNu", &RouletteRegenerator::setNuPy,
+             "Set the reference point nu at (x, y).")
+        .def("setCentrePy", &RouletteRegenerator::setCentrePy,
+             "Set the centre at (x, y) and the source at the origin.")
+        .def("setAlphaXi", &RouletteRegenerator::setAlphaXi,
+             "Set the amplitude alpha(m,s) to the given value.")
+        .def("setBetaXi", &RouletteRegenerator::setBetaXi,
+             "Set the amplitude beta(m,s) to the given value.") ;
 
-    py::class_<RaytraceModel,SimulatorModel>(m, "RaytraceModel")
+    py::class_<RaytraceModel,SimulatorModel>(m, "RaytraceModel",
+            "Simulation model based on exact ray tracing.\n\n"
+            "Every pixel is traced back through the lens equation, "
+            "as opposed to the Roulettes approximation.")
         .def(py::init<>()) ;
 
-    pybind11::enum_<PsiSpec>(m, "PsiSpec") 
+    pybind11::enum_<PsiSpec>(m, "PsiSpec",
+            "Lens model selection: SIE, SIS, Cluster, PM, NoPsi.")
        .value( "SIE", CSIM_PSI_SIE )
        .value( "SIS", CSIM_PSI_SIS )
        .value( "Cluster", CSIM_PSI_CLUSTER )
-       .value( "PM", CSIM_PSI_PM ) 
+       .value( "PM", CSIM_PSI_PM )
        .value( "NoPsi", CSIM_NOPSI ) ;
-    pybind11::enum_<SourceSpec>(m, "SourceSpec") 
+    pybind11::enum_<SourceSpec>(m, "SourceSpec",
+            "Source model selection: Sphere, Ellipse, Image, Triangle.")
        .value( "Sphere", CSIM_SOURCE_SPHERE )
        .value( "Ellipse", CSIM_SOURCE_ELLIPSE )
        .value( "Image", CSIM_SOURCE_IMAGE )
        .value( "Triangle", CSIM_SOURCE_TRIANGLE ) ;
-    pybind11::enum_<ModelSpec>(m, "ModelSpec") 
+    pybind11::enum_<ModelSpec>(m, "ModelSpec",
+            "Simulation model selection: Raytrace, Roulette, "
+            "RouletteRegenerator, NoModel.")
        .value( "Raytrace", CSIM_MODEL_RAYTRACE )
        .value( "Roulette", CSIM_MODEL_ROULETTE  )
        .value( "RouletteRegenerator", CSIM_MODEL_ROULETTE_REGEN  )
        .value( "NoModel", CSIM_NOMODEL  )  ;
-    pybind11::enum_<LightProfileSpec>(m, "LightProfileSpec") 
+    pybind11::enum_<LightProfileSpec>(m, "LightProfileSpec",
+            "Light profile selection: Gaussian or Sersic.")
        .value( "Gaussian", CSIM_LIGHT_GAUSSIAN )
        .value( "Sersic", CSIM_LIGHT_SERSIC );
 
     // cv::Mat binding from https://alexsm.com/pybind11-buffer-protocol-opencv-to-numpy/
-    pybind11::class_<cv::Mat>(m, "Image", pybind11::buffer_protocol())
+    pybind11::class_<cv::Mat>(m, "Image", pybind11::buffer_protocol(),
+            "OpenCV image (cv::Mat) exposed as a numpy-compatible buffer.\n\n"
+            "Wrap with np.array(im, copy=False) to view the image as a "
+            "numpy array.")
         .def_buffer([](cv::Mat& im) -> pybind11::buffer_info {
               int t = im.type() ;
               if ( (t&CV_64F) == CV_64F ) {
@@ -229,7 +419,10 @@ PYBIND11_MODULE(CosmoSimPy, m) {
     // Note.  The cv::Mat object returned needs to by wrapped in python:
     // `np.array(im, copy=False)` where `im` is the `Mat` object.
 
-    pybind11::class_<cv::Point2d>(m, "Point", pybind11::buffer_protocol())
+    pybind11::class_<cv::Point2d>(m, "Point", pybind11::buffer_protocol(),
+            "Point in the plane (cv::Point2d), exposed as a buffer of "
+            "two doubles.\n\nWrap with np.array(pt) to get the (x, y) "
+            "coordinates.")
         .def(py::init<>())
         .def_buffer([](cv::Point2d& pt) -> pybind11::buffer_info {
                 return pybind11::buffer_info(

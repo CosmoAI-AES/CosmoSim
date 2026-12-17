@@ -1,12 +1,22 @@
 #! /usr/bin/env python3
 # (C) 2024: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Symbolically differentiate the lens potential of the SIE lens.
-This is the legacy implementation, used until v3.3.
+"""!
+@brief Symbolically differentiate the lens potential of the SIE lens.
+
+This is the legacy implementation, used until v3.3.  The
+computation is organised in three stages of worker processes:
+
+1. firstworker() differentiates the potential recursively
+   (Theorem 2 of the Roulettes framework);
+2. secondworker() rotates the derivatives into the lens frame;
+3. thirdworker() combines the derivatives into the amplitudes
+   @f$\\alpha_{m,s}@f$ and @f$\\beta_{m,s}@f$ (Theorem 4).
 
 - `n` is the maximum number of terms
 - `nproc` is the number of threads
+
+@ingroup roulettes
 """
 
 import multiprocessing as mp
@@ -21,10 +31,19 @@ from .libamplitudes import *
 from sympy import symbols, diff, sin, cos, asin, atan2, asinh, binomial
 
 def firstworker(q,resDict,maxm=6):
-    """
-    Computes the next partial derivatives of psi.
+    """!
+    @brief Computes the next partial derivatives of psi.
+
     The function takes the order to be computed from the queue `q`,
     and submits new jobs for the subsequent order if required.
+
+    This is stage one of the pipeline, implementing the recursion of
+    Theorem 2: jobs carry tuples (i, j, psi, x, y) and the worker
+    differentiates with respect to x (i > 0) or y (i = 0).
+
+    @param q the job queue
+    @param resDict shared dict receiving the derivatives
+    @param maxm the maximum order to compute
     """
     print ( os.getpid(),"working" )
     while True:
@@ -46,6 +65,19 @@ def firstworker(q,resDict,maxm=6):
         # empty if the current job should spawn new ones. 
     print ( "I.", os.getpid(),"returning" )
 def secondworker(q,psidiff,diff1,vars):
+    """!
+    @brief Stage two of the pipeline: rotate the derivatives into
+    the lens frame.
+
+    Jobs are (m, n) index pairs; each derivative is rewritten in the
+    rotated coordinates using the binomial expansion, and stored in
+    `psidiff`.
+
+    @param q the job queue of (m, n) pairs
+    @param psidiff shared dict receiving the rotated derivatives
+    @param diff1 the unrotated derivatives from firstworker()
+    @param vars the (x, y) symbols
+    """
     print ( "secondworker", os.getpid(),"working" )
     cont = True
     theta = symbols("p",real=True)
@@ -74,6 +106,15 @@ def secondworker(q,psidiff,diff1,vars):
         cont = False
     print ( "II.", os.getpid(),"returning" )
 def cworker(q,psidiff,diff1,vars):
+    """!
+    @brief Circular variant of secondworker(), for the symmetric
+    (circular) lens.
+
+    @param q the job queue of (m, n) pairs
+    @param psidiff shared dict receiving the derivatives
+    @param diff1 the derivatives from firstworker()
+    @param vars the (x, y) symbols
+    """
     print ( "cworker", os.getpid(),"working" )
     cont = True
     x,y = vars
@@ -98,6 +139,19 @@ def cworker(q,psidiff,diff1,vars):
     print ( "II. (circular)", os.getpid(),"returning" )
 
 def thirdworker(q,ampdict,indict, var=[] ):
+    """!
+    @brief Stage three of the pipeline: compute the amplitudes
+    @f$\\alpha_{m,s}@f$ and @f$\\beta_{m,s}@f$ from the rotated
+    derivatives (Theorem 4).
+
+    Jobs are (m, s) index pairs; the results are collected in
+    `ampdict`.
+
+    @param q the job queue of (m, s) pairs
+    @param ampdict shared dict receiving the amplitudes
+    @param indict the rotated derivatives from secondworker()
+    @param var the symbols to collect the terms by
+    """
     print ( os.getpid(),"working" )
     cont = True
     while cont:
@@ -128,6 +182,16 @@ def thirdworker(q,ampdict,indict, var=[] ):
     sys.stdout.flush()
 
 class RouletteManager():
+    """!
+    @brief Manages the three-stage pipeline of worker processes
+    generating the Roulette amplitudes for a lens.
+
+    @param psivec optional zeroth order data; the SIE potential is
+    used when omitted
+    @param secondworker the stage two worker (circular lenses use
+    cworker instead)
+    @param thirdworker the stage three worker
+    """
     def __init__(self,psivec=None,secondworker=secondworker,thirdworker=thirdworker):
        self.mgr = mp.Manager()      
        if psivec == None:
@@ -138,7 +202,14 @@ class RouletteManager():
        self.thirdworker = thirdworker
 
     def getDict(self,n=50,nproc=None):
+        """!
+        @brief Stage one: compute the partial derivatives of the
+        potential recursively.
 
+        @param n the maximum order
+        @param nproc the number of worker processes
+        @return a shared dict of (i, j) -> derivative
+        """
         q = mp.JoinableQueue()  # Input queue.  It is joinable to control completion.
         resDict = self.mgr.dict()     # Output data structure
 
@@ -163,6 +234,14 @@ class RouletteManager():
         sys.stdout.flush()
         return resDict, x, y
     def getDiff(self,n,nproc):
+        """!
+        @brief Stage two: rotate the derivatives into the lens
+        frame.
+
+        @param n the maximum order
+        @param nproc the number of worker processes
+        @return a shared dict of (m, n) -> rotated derivative
+        """
         q = mp.Queue()          # Input queue
         psidiff = self.mgr.dict()     # Output data structure
 
@@ -180,6 +259,13 @@ class RouletteManager():
         sys.stdout.flush()
         return psidiff
     def getAmplitudes(self,n,nproc):
+        """!
+        @brief Run all three stages and return the amplitudes.
+
+        @param n the maximum order
+        @param nproc the number of worker processes
+        @return a shared dict of (m, s) -> (alpha, beta) pairs
+        """
 
         start = time.time()
         self.getDict(n,nproc)
@@ -209,6 +295,15 @@ class RouletteManager():
 
 
 def main(f=thirdworker):
+    """!
+    @brief The entry point of the SIE amplitudes generator.
+
+    Parses the command line, runs the RouletteManager pipeline, and
+    writes the amplitudes to the output file (`--output`) and/or a
+    LaTeX document (`--tex`).
+
+    @param f the stage three worker to use
+    """
     parser = argparse.ArgumentParser(description='Generate roulette amplitude formulæ for CosmoSim.')
     parser.add_argument('n', metavar='N', type=int, nargs="?", default=50,
                     help='Max m (number of terms)')

@@ -1,10 +1,13 @@
 # (C) 26: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-Fanctions to create lenses, sources, and simulators.
+"""!
+@brief Factory functions to create lenses, sources, and simulators.
+
 + `getSimulator`
 + `getLens`
 + `getSource`
+
+@ingroup cli
 """
 
 from .. import CosmoSimPy as cs
@@ -17,11 +20,20 @@ import os, sys
 
 
 def getSimulator(param,lens=None,source=None,verbose=1):
-    """Factory function to create a back end simulator according
-    to the paramters object provided.
+    """!
+    @brief Factory function to create a back end simulator according
+    to the parameters object provided.
+
     The lens must be given to instantiate closed form point mass
-    simulators, but is otherwise optional.
-    The source is optional.
+    simulators, but is otherwise optional.  The source is optional.
+
+    @param param the Parameters object; the `simulator.model` key
+    selects the model (`Raytrace` or `Roulette`)
+    @param lens optional lens object to attach to the simulator
+    @param source optional source object to attach to the simulator
+    @param verbose verbosity level for debug output
+    @return the simulator object (RaytraceModel or RouletteModel)
+    @throws RuntimeError if no or an unknown model is specified
     """
     model = param.get( ( "simulator", "model" ), None )
     if model is None:
@@ -48,9 +60,19 @@ def getSimulator(param,lens=None,source=None,verbose=1):
     return sim
 
 def makeSourceConstellation(src,size,verbose=1):
-    """
-    Factory function to create a Source Constellation comprising several
-    galaxies.  This is an auxiliary for `getSource`.
+    """!
+    @brief Factory function to create a Source Constellation
+    comprising several galaxies.
+
+    This is an auxiliary for `getSource`.  The specification string
+    `src` is a semicolon-separated list of member sources, each a
+    slash-separated list `mode/x/y/sigma[/.../n_sersic/luminosity]`.
+
+    @param src the constellation specification string
+    @param size the image size
+    @param verbose verbosity level for debug output
+    @return the SourceConstellation object
+    @throws Exception if a member source has an unknown mode
     """
 
     ss = src.split(";")
@@ -86,6 +108,22 @@ def makeSourceConstellation(src,size,verbose=1):
     return constellation
 
 def getLens(param,verbose=1):
+    """!
+    @brief Factory function to create a lens object from the
+    parameters.
+
+    The lens mode is taken from the `lens.mode` key and looked up in
+    lensDict; a cluster lens is built from the `lens.cluster`
+    specification string.  Roulette amplitudes are loaded from the
+    `lens.amplitudefile` if given, and from the default files
+    (AmplitudeManager) otherwise.  If `simulator.sampled` is set,
+    the lens is wrapped in a SampledPsiFunctionLens.
+
+    @param param the Parameters object
+    @param verbose verbosity level for debug output
+    @return the lens object
+    @throws RuntimeError if no or an unknown lens is specified
+    """
     lensmode = param.get( ( "lens", "mode" ), None )
     cluster = param.get( ( "lens", "cluster" ), None )
     fn = param.get( ( "lens", "amplitudefile" ) )
@@ -131,9 +169,19 @@ def getLens(param,verbose=1):
 
 class ClusterLens(cs.ClusterLens):
     def __init__(self,s,fn=None,verbose=1):
-        """
-        Factory function to create a cluster lens.
-        This is an auxiliary for `getLens()`.
+        """!
+        @brief Factory function to create a cluster lens.
+
+        This is an auxiliary for `getLens()`.  The specification
+        string `s` is a semicolon-separated list of constituent
+        lenses, each a slash-separated list
+        `mode/x/y/einsteinradius[/ellipseratio/orientation]`.
+
+        @param s the cluster specification string
+        @param fn optional amplitude file shared by the components
+        @param verbose verbosity level for debug output
+        @throws Exception if a component lens has too few parameters
+        or an unsupported type
         """
         super().__init__()
         self.verbose = verbose
@@ -181,20 +229,31 @@ class ClusterLens(cs.ClusterLens):
                 print( "[ClusterLens] component lens instantiated" )
                 print( "[ClusterLens]", lensparam  )
     def addLens(self,l,x,y):
+        """!@brief Add a component lens at the given offset, keeping a
+        Python reference to it to prevent garbage collection.
+
+        @param l the component lens
+        @param x horizontal offset in the lens plane
+        @param y vertical offset in the lens plane
+        """
         super().addLens( l, x, y )
         self.lenslist.append( l )
         if self.verbose > 1:
             print( "[ClusterLens] addLens", (x,y), l )
 
 class RouletteRegenerator(cs.RouletteRegenerator):
-    """
-    The roulette regenerator simulates gravitational lenses based
-    on pre-computed roulette amplitudes.
+    """!
+    @brief The roulette regenerator simulates gravitational lenses
+    based on pre-computed roulette amplitudes.
 
     This class is a wrapper around the corresponding C++ class.
 
     The parameter `xi` is the reference point for the roulette formalism,
     and controls where the distorted image is drawn.
+
+    @param xi optional reference point, given as an (x, y) pair;
+    sets the reference position nu when given
+    @param verbose verbosity level for debug output
     """
     def __init__(self,*a,xi=None,verbose=1,**kw):
         super().__init__(*a,**kw)
@@ -203,6 +262,13 @@ class RouletteRegenerator(cs.RouletteRegenerator):
         self.verbose = verbose
         self.bgcolour = 0
     def makeSource(self,param):
+        """!
+        @brief Build a source from the parameters and attach it to
+        the regenerator.
+
+        @param param the Parameters object; `imagesize` must be set
+        @throws Exception if no image size is specified
+        """
         if param.get( "imagesize" ) is None:
             raise Exception( "Image size not specified" )
         self._src = makeSource(param,verbose=self.verbose)
@@ -211,11 +277,27 @@ class RouletteRegenerator(cs.RouletteRegenerator):
             print( "RouletteRegenerator.makeSource() returns" )
 
 class SourceConstellation(cs.SourceConstellation):
+    """!
+    @brief Python wrapper for the C++ SourceConstellation.
+
+    The wrapper keeps a list of the member sources, so that they are
+    not garbage collected while the constellation is in use.
+
+    @param size the image size
+    @param verbose verbosity level for debug output
+    """
     def __init__(self,size,verbose=1):
         self._sources = []
         self.verbose = 1
         if verbose: print( "SourceConstellation.__init__" )
         super().__init__(size)
     def addSource(self,src,*a):
+        """!@brief Add a member source, keeping a Python reference to
+        it to prevent garbage collection.
+
+        @param src the member source
+        @param a the (xshift, yshift) offset, forwarded to the C++
+        method
+        """
         self._sources.append(src)
         return super().addSource(src,*a)

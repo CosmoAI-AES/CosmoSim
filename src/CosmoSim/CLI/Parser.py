@@ -1,11 +1,13 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-Evaluate roulette amplitudes using `sympy` in python.
+"""!
+@brief Evaluate roulette amplitudes using `sympy` in python.
 
-This module has been created for debugging, to validate calculations made in
-C++.  It seems to be easier to compute with arbitrary precision in python/sympy
-than in C++/symengine.
+This module has been created for debugging, to validate calculations
+made in C++.  It seems to be easier to compute with arbitrary
+precision in python/sympy than in C++/symengine.
+
+@ingroup cli
 """
 
 import sympy
@@ -16,18 +18,38 @@ import pandas as pd
 from .SimImage import getMS
 
 def eval1(expr,x,y,g,precision=64):
-    """
-    Evaluate the expression `expr` substituting for `x`, `y`, and `g` in 
-    high precision.
+    """!
+    @brief Evaluate the expression `expr` substituting for `x`, `y`,
+    and `g` in high precision.
 
     This is a sketch.
+
+    @param expr the sympy expression in the symbols x, y, g
+    @param x the x-coordinate (lens plane)
+    @param y the y-coordinate (lens plane)
+    @param g the Einstein radius
+    @param precision the number of digits used in the evaluation
+    @return the value of the expression as a sympy Float
     """
     x0,y0,g0 = sympy.symbols("x,y,g")
     return expr.evalf( precision, subs={ x0: x, y0: y, g0: g } )
 
 
 class RouletteParser:
-    """ Parse, manage, and evaluate algebraic expressions for roulette amplitudes.
+    """!
+    @brief Parse, manage, and evaluate algebraic expressions for
+    roulette amplitudes.
+
+    The amplitudes file has one line per index pair, with four
+    colon-separated fields `m:s:alpha:beta`, where alpha and beta are
+    sympy expressions in the variables `x`, `y`, and `g`.
+
+    @param fn path of the amplitudes file
+    @param g the Einstein radius used by getAlphaBetas() when no
+    radius is given
+    @param precision the number of digits used in the evaluations
+    @param verbose verbosity level for debug output
+    @throws RuntimeError on a parse error in the amplitudes file
     """
     def __init__(self,fn,g=None,precision=64,verbose=1):
         self.verbose = verbose
@@ -53,14 +75,24 @@ class RouletteParser:
             self.alpha[(m,s)] = a
             self.beta[(m,s)] = b
     def getAlpha(self,x,y,g,m,s):
-         """get `alpha[m][s]` for Einstein radius `g` at the point (`x`,`y`). """
+         """!@brief Get `alpha[m][s]` for Einstein radius `g` at the point
+         (`x`,`y`)."""
          return eval1(self.alpha[(m,s)],x,y,g,precision=self.precision)
     def getBeta(self,x,y,g,m,s):
-         """get `beta[m][s]` for Einstein radius `g` at the point (`x`,`y`). """
+         """!@brief Get `beta[m][s]` for Einstein radius `g` at the point
+         (`x`,`y`)."""
          return eval1(self.beta[(m,s)],x,y,g,precision=self.precision)
     def getAlphaBetas(self,pt,g=None,maxm=5):
-        """
-        Get the roulette amplitudes for a given point in the source plane.
+        """!
+        @brief Get the roulette amplitudes for a given point in the
+        source plane.
+
+        @param pt the point as an (x, y) pair
+        @param g the Einstein radius; defaults to the radius given to
+        the constructor
+        @param maxm the highest order @f$m@f$ to include
+        @return a pandas Series with the amplitudes as
+        `alpha[m][s]` and `beta[m][s]` fields
         """
         if self.verbose>1:
             print ( "[getAlphaBetas] pt=", pt, "in Planar Co-ordinates"  )

@@ -1,5 +1,19 @@
 # (C) 2026: Hans Georg Schaathun <georg+professor@schaathun.net> 
 
+"""!
+@brief Fast computation of the SIE potential derivatives as
+exponent/coefficient tables.
+
+Instead of symbolic expressions, each derivative is represented as
+a list of terms, where every term is a pair (coefficient, exponent
+vector) over the eight base quantities
+@f$(x, y, x', y', f, f', R, R')@f$.  The tables feed
+fastsie.symdiff(), which assembles the symbolic expressions from
+them.
+
+@ingroup roulettes
+"""
+
 import numpy as np
 from scipy.special import factorial
 
@@ -8,6 +22,14 @@ from scipy.special import factorial
 # Defines a function which removes zero terms within the components.
 # One component is one part in the sum for g(xi), shown at (24) in the documentation. 
 def zero_term_remove(exponents_inter,coefficients_inter):
+    """!
+    @brief Remove the terms with zero coefficient from a
+    component table.
+
+    @param exponents_inter the exponent vectors
+    @param coefficients_inter the coefficients
+    @return the compacted (exponents, coefficients) pair
+    """
     width=8
     s=0
     for i in range(len(coefficients_inter)):
@@ -24,8 +46,8 @@ def zero_term_remove(exponents_inter,coefficients_inter):
     return exponents,coefficients
 
 def sum_components(exponents_inter1,coefficients_inter1,width):
-    """
-    Sums components which have the same exponents
+    """!
+    @brief Sums components which have the same exponents.
     """
     exponents_inter2=np.zeros((len(coefficients_inter1),width))
     coefficients_inter2=np.zeros(len(coefficients_inter1))
@@ -52,8 +74,13 @@ def sum_components(exponents_inter1,coefficients_inter1,width):
 # The next three function combined uses relations between the elements with the components (x,y,x_prime,y_prime,f,f_prime,R,R_prime).
 # It can only compare two components. Allowing for more would further simplify the final g(xi)-functions.
 def match_case_formula(mode):
-    """
-    match_case_formula lists the possible convertions
+    """!
+    @brief Lists the possible conversions.
+
+    Each mode returns three exponent vectors and three signs
+    encoding an identity of the form
+    @f$x_1 + x_2 = x_3@f$ between the base quantities, used to
+    combine two components into one.
     """
     match mode:
         case 0:
@@ -79,8 +106,12 @@ def match_case_formula(mode):
             return "ERROR"
 
 def match_case_arangment(arangment,x01,x02,x03,sign01,sign02,sign03):
-    """
-    match_case_arangment lists the possible arrangements of the convertions
+    """!
+    @brief Lists the possible arrangements of the conversions.
+
+    Given the identity @f$x+y=z@f$ of a match case, the arrangement
+    selects which of the three quantities are given and which one
+    is eliminated.
     """
     match arangment:
         case 0:
@@ -106,8 +137,11 @@ def match_case_arangment(arangment,x01,x02,x03,sign01,sign02,sign03):
             return "ERROR"
 
 def formula_simplification(exponents_inter1,coefficients_inter1,width,mode,arangment):
-    """
-    formula_simplification is responsible for the actual simplififaction
+    """!
+    @brief Performs the actual simplification.
+
+    Components matching the identity selected by @a mode and
+    @a arangment are merged into one term.
     """
     exponents_inter2=np.zeros((len(coefficients_inter1),width))
     coefficients_inter2=np.zeros(len(coefficients_inter1))
@@ -140,8 +174,12 @@ def formula_simplification(exponents_inter1,coefficients_inter1,width,mode,arang
     return zero_term_remove(exponents_inter2,coefficients_inter2)
 
 def optimize_function(exponents_inter,coefficients_inter):
-    """
-    Combines the functions in this block to preform the overall simplififaction
+    """!
+    @brief Combines the functions in this block to perform the
+    overall simplification.
+
+    Zero terms are removed and matching components are merged,
+    repeatedly, until no further simplification is possible.
     """
     width=8
     # Components with coefficients of 0 are removed
@@ -161,9 +199,12 @@ def optimize_function(exponents_inter,coefficients_inter):
 
 
 def der_1( ls, d ):
-    """
-    Does the g(xi) to g'(xi) convertion shown in (22) in the documentation
-    Spesifically, the derivative of g multiplied by R^2
+    """!
+    @brief Does the g(xi) to g'(xi) conversion shown in (22) in the
+    documentation.
+
+    Specifically, the derivative of g multiplied by R^2, for
+    differentiation with respect to x.
     """
 
     rs = []
@@ -189,9 +230,12 @@ def der_1( ls, d ):
     return optimize_function(exp1,cof1)
 
 def der_2( ls, d ):
-    """
-    Does the g(xi) to g'(xi) convertion shown in (23) in the documentation.
-    Spesifically, the derivative of g multiplied by R^2
+    """!
+    @brief Does the g(xi) to g'(xi) conversion shown in (23) in the
+    documentation.
+
+    Specifically, the derivative of g multiplied by R^2, for
+    differentiation with respect to y.
     """
     rs = []
     for cof,exp in ls:
@@ -216,9 +260,15 @@ def der_2( ls, d ):
 
 
 def find_exp_cof( order=10 ):
-    """
-    Compute the SIE derivatives up to the given order.
-    This depends on der_1() and der_2() to compute the different g()-functions.
+    """!
+    @brief Compute the SIE derivatives up to the given order.
+
+    This depends on der_1() and der_2() to compute the different
+    g()-functions.  The result is a dict of (i, j) -> term lists,
+    keyed by the derivative orders.
+
+    @param order the highest derivative order to compute
+    @return the table of derivative terms
     """
 
     dd = { (2,0) : [ (  1, np.array( [0,2,0,0,0,0,0,0] ) ) ],

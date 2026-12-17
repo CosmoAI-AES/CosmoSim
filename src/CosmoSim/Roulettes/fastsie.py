@@ -1,11 +1,19 @@
 #! /usr/bin/env python3
 # (C) 2024: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Symbolically differentiate the lens potential of the SIE lens.
+"""!
+@brief Fast generation of the SIE Roulette amplitudes.
+
+Instead of differentiating the lensing potential symbolically at
+every step, the derivatives are obtained from the precomputed
+exponent/coefficient tables of sie2026.find_exp_cof() and assembled
+by symdiff(); only the first order derivatives are evaluated
+directly from the potential.
 
 - `n` is the maximum number of terms
 - `nproc` is the number of threads
+
+@ingroup roulettes
 """
 
 import multiprocessing as mp
@@ -23,6 +31,17 @@ from .sie import thirdworker, RouletteManager
 from .sie2026 import find_exp_cof
 
 def symdiff( dd ):
+    """!
+    @brief Assemble the derivatives of the SIE potential from the
+    exponent/coefficient tables.
+
+    The higher order derivatives are computed from the tables
+    @a dd using Theorem 3; the first order derivatives are
+    evaluated directly from the potential using Theorem 1.
+
+    @param dd the tables from sie2026.find_exp_cof()
+    @return a dict of (i, j) -> derivative expression
+    """
     x, y = sympy.symbols( "x y", real=True )
     f = sympy.symbols("f", positive=True, real=True)
     g = sympy.symbols( "g", positive=True, real=True )
@@ -54,6 +73,15 @@ def symdiff( dd ):
 
 
 class FastRoulette(RouletteManager):
+    """!
+    @brief RouletteManager variant for the fast SIE generator.
+
+    The derivative stage is replaced by the table-based symdiff()
+    computation, bypassing the slow symbolic recursion of the
+    legacy generator.
+
+    @param thirdworker the stage three worker to use
+    """
     def __init__(self,thirdworker=thirdworker):
        self.mgr = mp.Manager()      
        self.psivec = psiSIE()
@@ -61,8 +89,16 @@ class FastRoulette(RouletteManager):
        self.vars = sympy.symbols( "x y", real=True )
 
     def getDict(self,n=50,nproc=None):
+        """!@brief Not used by the fast generator."""
         pass
     def getDiff(self,n,nproc):
+        """!
+        @brief Compute the derivatives from the precomputed tables.
+
+        @param n the maximum order
+        @param nproc the number of worker processes (unused)
+        @return a dict of (i, j) -> derivative expression
+        """
         dd = find_exp_cof( order=n+1 )
         self.psidiff = symdiff( dd )
 

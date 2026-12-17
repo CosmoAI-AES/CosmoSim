@@ -1,7 +1,13 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-Factory functions for source objects.
+"""!
+@brief Factory functions for source objects.
+
+The factory getSource() builds the source model selected by the
+`source` parameter, using the model identifier dictionaries from
+Dictionary.
+
+@ingroup python_package
 """
 
 from . import CosmoSimPy as cs
@@ -11,18 +17,31 @@ import os
 
 
 def getSourceFileName():
-    """
-    Get the filename for an image source.
+    """!
+    @brief Get the file name of the built-in image source.
+
+    @return the absolute path of the `einstein.png` image shipped
+    with the package
     """
     dir = os.path.dirname(os.path.abspath(__file__))
     return( os.path.join( dir, f"einstein.png" ) )
 
 def getSource(param,verbose=1):
-    """
-    Factory function to create a Source object given the parameter list.
+    """!
+    @brief Factory function to create a Source object given the
+    parameter list.
 
-    The argument `param` can be either a flat dict or CSV row or a
-    `Parameters` object.
+    The source model is selected by the `source` parameter, looked up
+    in sourceDict; the light profile (`lightprofile`) is looked up in
+    lightProfileDict.  If the source string contains a slash, it is
+    interpreted as a source constellation specification and built by
+    makeSourceConstellation() instead.
+
+    @param param the parameters, either a flat dict, a CSV row, or a
+    Parameters object
+    @param verbose verbosity level for debug output
+    @return a CosmoSimPy source object
+    @throws Exception if the source model is unknown
     """
     size = int( param.get( "imagesize" ) )
     src = param.get("source")
@@ -68,9 +87,19 @@ def getSource(param,verbose=1):
     return r 
 
 class SphericalSource(cs.SphericalSource):
-    """Spherical source model.
+    """!
+    @brief Python wrapper for the C++ SphericalSource.
+
     This is a wrapper around the C++ class to provide default
     arguments to the constructor.
+
+    @param size image size (the image is size x size pixels)
+    @param sigma standard deviation (Gaussian) or effective radius
+    (Sersic) of the light profile
+    @param idx Sersic index (default 0)
+    @param lum total luminosity (default 0)
+    @param ltprf the light profile to use
+    @param verbose verbosity level for debug output
     """
     def __init__( self, size, sigma, idx=0, lum=0,
                  ltprf=LightProfileSpec.Gaussian,

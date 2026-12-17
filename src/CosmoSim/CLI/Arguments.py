@@ -1,7 +1,8 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-This defines the `ArgumentParser` for the CosmoSim scripts.
+"""!
+@brief This defines the `ArgumentParser` for the CosmoSim scripts.
+
 Several scripts use the same arguments, and thus share this module.
 
 The argument list is not complete.  For ease of maintenance, we should
@@ -12,6 +13,8 @@ files instead.
 structure of the TOML config files.  The key is the parameter
 name used in CSV and on the command line, while the value is
 the key used in TOML and nested `dict`s.
+
+@ingroup cli
 """
 
 import argparse
@@ -19,9 +22,9 @@ from cascadict import CascaDict
 from copy import deepcopy
 
 class Parameters:
-    """
-    The Parameters class wraps the commandline arguments as well as a CSV 
-    row as a dict-like object.
+    """!
+    @brief The Parameters class wraps the commandline arguments as
+    well as a CSV row as a dict-like object.
 
     The constructor can take either an `ArgumentParser` object (`args`) 
     as well as a nested `dict` (`cfg`) as given by a TOML file.  
@@ -32,8 +35,13 @@ class Parameters:
     the `args` argument, in addition to a TOML file if available.
     For API use, one should normally use the `cfg` argument.
 
-    To add a row from the dataset, use the `serRow()` method.  Values
+    To add a row from the dataset, use the `setRow()` method.  Values
     from the row will always override other parameters.
+
+    @param fileconfig nested dict with defaults from a TOML file
+    @param cliconfig nested dict with configuration from the command
+    line (from CosmoParser.getConfig())
+    @param verbosity default verbosity level for the object
     """
     def __init__(self,fileconfig=None,cliconfig=None,verbosity=0):
 
@@ -49,12 +57,25 @@ class Parameters:
         self._base = cfg
         self.reset()
     def copy(self):
+        """!@brief Return a deep copy of the object."""
         return deepcopy(self)
     def reset(self):
+        """!@brief Discard the current dataset row, reverting to the
+        base configuration."""
         self.config = self._base.cascade( {})
     def __str__(self): 
         return self.config.__str__()
     def setRow(self,row,verbose=None):
+        """!
+        @brief Set the current dataset row.
+
+        The parameters in the row take precedence over the file and
+        command line configuration.  The row remains active until
+        reset() or another setRow() call.
+
+        @param row the dataset row as a pandas Series (or dict)
+        @param verbose override the verbosity for this call
+        """
         if verbose is None:
             verbose = self.verbosity
         if self.verbosity > 1: print( row )
@@ -63,6 +84,19 @@ class Parameters:
         if verbose: print( c )
         self.config = self._base.cascade( c )
     def get(self,key,default=None,verbose=0):
+        """!
+        @brief Look up a parameter.
+
+        String keys are looked up in paramap and resolved to the
+        corresponding nested key; tuple keys are resolved as paths in
+        the configuration cascade.
+
+        @param key a parameter name (string) or a key path (tuple)
+        @param default value to return if the key is not set
+        @param verbose print the lookup if verbose
+        @return the parameter value, or default if not set
+        @throws Exception if the key is neither a string nor a tuple
+        """
         if isinstance( key, str ):
             return self.get( paramap[key], default, verbose )
         elif isinstance( key, tuple ):
@@ -82,6 +116,10 @@ class Parameters:
     def __setitem__(self,key,v):
         self._row[key] = v
 
+## The default configuration skeleton.
+#
+#  Every configuration cascade is built on this nested dict, so that
+#  all the standard parameters have defined defaults.
 skel = { "simulator" : { "imagesize": 512, "model" : "Raytrace" }
         , "source" : { "sigma" : 10, "sigma2" : 20, "theta" : 45 }
         , "lens" : { "mode" : "SIS", "einsteinradius" : 20, "ellipseratio" : 0.6, 
@@ -91,6 +129,11 @@ skel = { "simulator" : { "imagesize": 512, "model" : "Raytrace" }
          , "management" : { "maxcount" : None ,"filename" : "test.png" },
          }
 
+## Mapping from flat parameter names to nested configuration keys.
+#
+#  The key is the parameter name used in CSV files and on the command
+#  line; the value is the (nested) key used in TOML configuration files
+#  and in the Parameters cascade.
 paramap = {
         "lens" : ( "lens", "mode" ),
         "model" : ( "simulator", "model" ),
@@ -138,6 +181,18 @@ paramap = {
         }
 
 def getConfig( data, verbose=0 ):
+      """!
+      @brief Convert a flat dict (or dataset row) of parameters to the
+      nested configuration structure.
+
+      Parameters named in paramap are placed at their nested keys; a
+      `filename` is inferred from the row name if present.  Keys not
+      in paramap are dropped (with a debug message if verbose).
+
+      @param data the flat dict or pandas row
+      @param verbose print the mapping if verbose
+      @return the nested configuration dict
+      """
       cfg = skel.copy()
       if verbose: print( "[getConfig]", data )
       flat = dict(data)
@@ -163,19 +218,28 @@ def getConfig( data, verbose=0 ):
               if verbose: print( f"[getConfig] {k} -> not found ({flat[k]})" )
       return cfg
 class CosmoParser(argparse.ArgumentParser):
-  """Argument Parser for CosmoSim.
+  """!@brief Argument Parser for CosmoSim.
+
   The class provides standardised CLI options for many scripts
-  in the CosmoSim suite.  
+  in the CosmoSim suite.  The options cover model selection, model
+  parameters, output configuration, and dataset handling; see the
+  option help texts for the full list.
   """
   def getArgs(self,*a,**kw):
-      """Parse the arguments and return the resulting `args` object.
+      """!@brief Parse the arguments and return the resulting `args` object.
+
+      The arguments are only parsed once; later calls return the
+      same object.
       """
       if not hasattr(self,"_args"):
           self._args = super().parse_args(*a,**kw)
       return self._args
   def getConfig(self,*a,verbose=0,**kw):
-      """Return the configuration as a nested `dict` structure.
-      The arguments are parsed if required.
+      """!@brief Return the configuration as a nested `dict` structure.
+
+      The arguments are parsed if required, and the flat argument
+      values are mapped onto the nested structure by getConfig().
+      Arguments with value None are dropped.
       """
       if not hasattr(self,"_args"):
           self._args = super().parse_args(*a,**kw)

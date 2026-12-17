@@ -4,6 +4,7 @@
  * \file simlib/simaux.h
  * \brief Auxiliary routines for image coordinates and numerical
  * differentiation (internal to the simlib library).
+ * \ingroup simlib_core
  */
 
 #include "cosmosim/Simulator.h"

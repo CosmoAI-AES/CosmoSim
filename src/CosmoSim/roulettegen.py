@@ -1,8 +1,14 @@
 #! /usr/bin/env python3
 # (C) 2023,2026: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Generate an image for given parameters.
+"""!
+@brief Generate images from stored roulette amplitudes.
+
+This module drives the resimulation of images from a dataset of
+roulette amplitudes (a CSV file with `alpha[m][s]` and `beta[m][s]`
+columns), using the Resim driver.
+
+@ingroup python_package
 """
 
 import sys
@@ -15,10 +21,16 @@ from .CosmoSimPy import RouletteRegenerator
 from .CLI.Resim import Resim
 
 def processResim(frame,param,maxcount=None,verbose=0):
-    """
-    Bulk simulation from a dataset.
+    """!
+    @brief Bulk simulation from a dataset.
+
     The `frame` is normally a pandas DataFrame, with a row for
     each lensing system.
+
+    @param frame the dataset as a pandas DataFrame
+    @param param the Parameters object providing global settings
+    @param maxcount optional limit on the number of rows to process
+    @param verbose verbosity level for debug output
     """
     count = 1
     print( "[processResim]", verbose )
@@ -38,9 +50,16 @@ def processResim(frame,param,maxcount=None,verbose=0):
 
 
 def rgen(args,param):
-    """
-    This is the main procedure of the script, simulating a dataset of
-    roulette amplitudes based on a CLI args argument.
+    """!
+    @brief This is the main procedure of the script, simulating a
+    dataset of roulette amplitudes based on a CLI args argument.
+
+    The CSV file is taken from `args.roulette`; the maximum number of
+    images can be limited with the `management.maxcount` parameter.
+
+    @param args the parsed command line arguments (CosmoParser)
+    @param param the Parameters object providing global settings
+    @throws Exception if no CSV file is given
     """
     verbose = args.verbose
     if args.roulette:

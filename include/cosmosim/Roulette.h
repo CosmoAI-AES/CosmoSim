@@ -14,8 +14,9 @@ using namespace SymEngine;
 /**
  * \file cosmosim/Roulette.h
  * \brief Simulation models based on the Roulettes framework.
+ * \ingroup simlib_core
  *
- * The Rouettes framework (Chris Clarkson) expands the gravitational
+ * The Roulettes framework (Chris Clarkson) expands the gravitational
  * distortion of the image in Roulettes polynomials, with coefficients
  * (amplitudes) \f$\alpha_{m,s}\f$ and \f$\beta_{m,s}\f$ determined by
  * the lens.  RouletteModel simulates the lensed image from these
@@ -62,7 +63,7 @@ protected:
  * Instead of calculating the amplitudes from a lens potential, the
  * Roulette amplitudes are set directly with setAlphaXi() and
  * setBetaXi(), and the image is regenerated around a centre given with
- * setCentre().  This is used to test the Rouettes framework itself,
+ * setCentre().  This is used to test the Roulettes framework itself,
  * and to regenerate images from stored amplitude tables.
  */
 class RouletteRegenerator : public RouletteModel { 

@@ -1,12 +1,16 @@
 #! /usr/bin/env python3
 # (C) 2023-24: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Manager for Amplitudes objects holding the symbolic formulas for
-roulette amplitudes loaded from text files.
+"""!
+@brief Manager for Amplitudes objects holding the symbolic formulas
+for roulette amplitudes loaded from text files.
 
 This module exists to make sure that each file is loaded only once,
-so that the suspected memory leak in symengine is minimised.
+so that the suspected memory leak in symengine is minimised.  The
+default amplitude files shipped with the package are also resolved
+here (pm50.txt, sis50.txt, and sie10.txt).
+
+@ingroup python_package
 """
 
 from .CosmoSimPy import Amplitudes
@@ -16,26 +20,36 @@ import os
 _amp = {}
 
 def getPathFN(fn):
-    """
-    Get the absolute path name for file given relative to the location of
-    the referencing file.
+    """!
+    @brief Get the absolute path name for a file given relative to
+    the location of this module.
+
+    @param fn file name relative to the package directory
+    @return the absolute path
     """
     dir = os.path.dirname(os.path.abspath(__file__))
     return  os.path.join( dir, fn )
 
 def getPointMassAmplitudes():
-    """Get the default Amplitudes object for PointMass."""
+    """!@brief Get the default Amplitudes object for PointMass (pm50.txt)."""
     return getAmplitudes( getPathFN( "pm50.txt" ) )
 
 def getSISAmplitudes():
-    """Get the default Amplitudes object for SIS."""
+    """!@brief Get the default Amplitudes object for SIS (sis50.txt)."""
     return getAmplitudes( getPathFN( "sis50.txt" ) )
 
 def getSIEAmplitudes():
-    """Get the default Amplitudes object for SIE."""
+    """!@brief Get the default Amplitudes object for SIE (sie10.txt)."""
     return getAmplitudes( getPathFN( "sie10.txt" ) )
 
 def getAmplitudesByMode( mode ):
+    """!
+    @brief Get the default Amplitudes object for the given lens mode.
+
+    @param mode the lens mode (PsiSpec value)
+    @return the shared Amplitudes object for the mode
+    @throws RuntimeError if the mode has no default amplitude file
+    """
     if mode == PsiSpec.PM:
         return getPointMassAmplitudes()
     elif mode == PsiSpec.SIS:
@@ -46,7 +60,15 @@ def getAmplitudesByMode( mode ):
         raise RuntimeError( "[getAmplitudesByMode] No such lens model" )
 
 def getAmplitudes(filename):
-    """Get an Amplitudes object created from the given file."""
+    """!
+    @brief Get an Amplitudes object created from the given file.
+
+    The object is cached, so that each file is loaded and compiled
+    only once per process.
+
+    @param filename path of the amplitude file
+    @return the (cached) Amplitudes object
+    """
     if not filename in _amp:
         _amp[filename] = Amplitudes(filename)
     return _amp[filename]

@@ -1,5 +1,14 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 
+"""!
+@brief Resimulation of images from stored roulette amplitudes.
+
+The Resim class drives the RouletteRegenerator to rebuild images
+from the amplitude columns of a dataset.
+
+@ingroup cli
+"""
+
 import numpy as np
 import pandas as pd
 
@@ -11,14 +20,24 @@ from ..RouletteAmplitudes import RouletteAmplitudes
 from .Generators import RouletteRegenerator, getSource
 
 class Resim(GenericSim):
-    """
-    Infrastructure to resimulate from roulette amplitudes.
+    """!
+    @brief Infrastructure to resimulate from roulette amplitudes.
 
     The class sets up the infrastructure, and provides the methods to
-    run the simulator for each iaage on a CSV file.
+    run the simulator for each image on a CSV file.
+
+    @param row the dataset row with the amplitude columns
+    @param param the Parameters object providing global settings
     """
     def __init__(self,row,param=None,**kw):
-        """
+        """!
+        @brief Build the resimulator for one dataset row.
+
+        The draw mode (from the `resimulation.drawmode` parameter)
+        selects where the image is anchored: the stored reference
+        point (`xi`, the default in xireference mode), the centre of
+        the image (`centre`), or the origin (`origin`).
+
         Note that `args` overrides Boolean parameters.
         """
         if param is None:
@@ -55,8 +74,15 @@ class Resim(GenericSim):
         elif drawmode == "origin":
             self.image = translateImage( im, (-row["xiX"],-row["xiY"]) )
     def initSim(self):
-        """
-        Initialise the simulator with the given data row.
+        """!
+        @brief Initialise the simulator with the given data row.
+
+        The stored amplitudes are transferred to the regenerator, and
+        the source is built from the parameters.  The centre point is
+        the origin in xireference mode, or the stored
+        `offsetX`/`offsetY` otherwise.
+        @throws RuntimeError if the offsetX/offsetY columns are
+        missing in no-xireference mode
         """
         param = self.param
         row = self.row
@@ -100,11 +126,16 @@ class Resim(GenericSim):
         self.sim.setSource( self.src )
 
     def loadData( self, row ):
-        """
-        Load data as a row from the dataset.
+        """!
+        @brief Load data as a row from the dataset.
 
-        The `Parameters` class does not support roulette amplitudes, and hence
-        they are handled separately.
+        The `Parameters` class does not support roulette amplitudes,
+        and hence they are handled separately.  The number of terms is
+        deduced from the amplitude columns unless given explicitly in
+        the parameters.
+
+        @param row the dataset row as a pandas Series
+        @throws RuntimeError if the row is not a pandas Series
         """
         if self.verbose>2: print( "[loadData]" )
         if not isinstance(row,pd.Series):

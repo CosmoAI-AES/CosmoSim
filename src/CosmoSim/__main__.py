@@ -1,8 +1,13 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
+"""!
+@brief Entry point for the bulk generation script.
+
 The CosmoSim script generates synthetic images of gravitational
-lensing systems in bulk.
+lensing systems in bulk, driven by CSV datasets or TOML
+configuration files.  It is run as `python -m CosmoSim`.
+
+@ingroup python_package
 """
 
 
@@ -15,7 +20,17 @@ from .datagen import datagen,makeSingle
 from .CLI.Arguments import CosmoParser,Parameters
 
 def main(args,cfg):
-    
+    """!
+    @brief Run the requested batch job.
+
+    The mode is selected by the parsed command line arguments: a
+    roulette resimulation dataset (`args.roulette`), a CSV dataset or
+    a random dataset (`args.rnd`/`args.csvfile`), or a single image
+    from the configuration otherwise.
+
+    @param args the parsed command line arguments (CosmoParser)
+    @param cfg the configuration as a nested dict
+    """
     if args.toml:
         with open(args.toml, 'rb') as f:
             toml = tl.load(f)

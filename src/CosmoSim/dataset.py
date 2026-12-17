@@ -1,12 +1,20 @@
 #! /usr/bin/env python3
 # (C) 2025: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Generate random sets of lens/source parameters.
-The module can be run as a script, taking a TOML file as input
-and producing a CSV file as output.
-Alternatively, the datasetgen() function can be imported and
-used from other modules.
+"""!
+@brief Generate random sets of lens/source parameters.
+
+The module can be run as a script, taking a TOML file as input and
+producing a CSV file as output.  Alternatively, the datasetgen()
+function can be imported and used from other modules.
+
+The TOML file defines the distributions from which the parameters are
+drawn, in the sections `simulator`, `position`, `source`, and `lens`.
+Each parameter accepts fixed values (`key`) as well as ranges
+(`key-min`, `key-max`) and, for the exponential distribution, a rate
+(`key-lambda`).
+
+@ingroup python_package
 """
 
 import numpy as np
@@ -21,41 +29,103 @@ from . import Parameters
 from .Dictionary import *
 from .CLI.Generators import getLens
 
-def isnumeric(x): return isinstance(x, numbers.Number )
+def isnumeric(x):
+    """!@brief Test whether the argument is a number."""
+    return isinstance(x, numbers.Number )
 def fromPolar(R,phi): 
-        x = R*np.cos(np.pi*phi/180)
-        y = R*np.sin(np.pi*phi/180)
-        return (x,y)
+    """!
+    @brief Convert polar coordinates to Cartesian coordinates.
+
+    @param R radial distance
+    @param phi polar angle in degrees
+    @return the (x, y) pair
+    """
+    x = R*np.cos(np.pi*phi/180)
+    y = R*np.sin(np.pi*phi/180)
+    return (x,y)
 
 def tomldefaults(toml):
+    """!
+    @brief Add the default (empty) sections to a TOML structure.
+
+    The sections `simulator`, `position`, `source`, and `lens` are
+    created if absent, so that subsequent code can index them
+    unconditionally.
+
+    @param toml the TOML structure, modified in place
+    """
     toml["simulator"] = toml.get( "simulator", {} )
     toml["position"] = toml.get( "position", {} )
     toml["source"] = toml.get( "source", {} )
     toml["lens"] = toml.get( "lens", {} )
 
 def simodels(toml):
+    """!
+    @brief Get the simulation model(s) specified in the TOML file.
+
+    Either `model` or the plural `models` is accepted.
+
+    @param toml the TOML structure
+    @return a list of model names, or None if unspecified
+    """
     r = toml["simulator"].get( "model", None )
     if r is None:
         r = toml["simulator"].get( "models", None )
     if isinstance(r, str): r = [ r ] 
     return r
 def lensmodes(toml):
+    """!
+    @brief Get the lens model(s) specified in the TOML file.
+
+    Either `mode` or the plural `modes` is accepted in the `lens`
+    section.
+
+    @param toml the TOML structure
+    @return a list of lens model names, or None if unspecified
+    """
     r = toml["lens"].get( "mode", None )
     if r is None:
         r = toml["lens"].get( "modes", None )
     if isinstance(r, str): r = [ r ] 
     return r
 def configs(toml):
+    """!
+    @brief Get the simulation configuration(s) specified in the TOML
+    file.
+
+    Either `config` or the plural `configs` is accepted.
+
+    @param toml the TOML structure
+    @return a list of configuration names, or None if unspecified
+    """
     r = toml["simulator"].get( "config", None )
     if r is None:
         r = toml["simulator"].get( "configs", None )
     if isinstance(r, str): r = [ r ] 
     return r
 def srcmode(toml):
+    """!
+    @brief Get the source mode(s) specified in the TOML file.
+
+    @param toml the TOML structure
+    @return a list of source mode names (default `["e"]`)
+    """
     r = toml["source"].get( "mode", [ "e" ] )
     if isinstance(r, str): r = [ r ] 
     return r
 def uniform(toml,key,rng=(0,50)):
+    """!
+    @brief Draw a parameter value from a uniform distribution.
+
+    If the key is present in the TOML section, its fixed value is
+    used; otherwise a value is drawn uniformly from the range given
+    by `<key>-min` and `<key>-max` (defaulting to @a rng).
+
+    @param toml the TOML section defining the distribution
+    @param key the parameter name
+    @param rng the default (min, max) range
+    @return the drawn value, or None if no range is given
+    """
     if key in toml:
         return toml[key]
     if rng:
@@ -70,6 +140,20 @@ def uniform(toml,key,rng=(0,50)):
         return None
     
 def exponential(toml,key,rng=(0,50),lam=0.8):
+    """!
+    @brief Draw a parameter value from an exponential distribution.
+
+    If the key is present in the TOML section, its fixed value is
+    used; otherwise a value is drawn from an exponential
+    distribution with rate `<key>-lambda` (default @a lam), mapped
+    linearly onto the range given by `<key>-min` and `<key>-max`.
+
+    @param toml the TOML section defining the distribution
+    @param key the parameter name
+    @param rng the default (min, max) range
+    @param lam the default rate of the exponential distribution
+    @return the drawn value, or None if no range is given
+    """
     if key in toml:
         return toml[key]
     lambd = toml.get( f"{key}-lambda", lam )
@@ -88,7 +172,24 @@ def exponential(toml,key,rng=(0,50),lam=0.8):
         return None
 
 def rndsource(toml,einstein=50,lens=None,verbose=1):
+    """!
+    @brief Draw a random source specification.
 
+    The source position is drawn in the coordinate system selected by
+    the `position` key of the `source` section: `cartesian` (the
+    default), `polar`, `relative` (polar relative to the Einstein
+    radius), or `critical` (relative to the critical curve of the
+    given lens).
+
+    @param toml the TOML structure defining the distributions
+    @param einstein the Einstein radius used by the `relative`
+    coordinate system
+    @param lens the lens object required by the `critical` coordinate
+    system
+    @param verbose verbosity level for debug output
+    @return a pandas Series with the source parameters
+    @throws RuntimeError if the `critical` system is used without a lens
+    """
     src = random.choice( srcmode(toml) )
 
     sigma = uniform( toml["source"], "sigma", (1,60) )
@@ -141,6 +242,17 @@ def rndsource(toml,einstein=50,lens=None,verbose=1):
         )
 
 def rndlens(toml,verbose=1):
+    """!
+    @brief Draw a random lens specification.
+
+    The Einstein radius is drawn from a uniform distribution; the
+    orientation and ellipse ratio use the distributions from the
+    `lens` section (no default range).
+
+    @param toml the TOML structure defining the distributions
+    @param verbose verbosity level for debug output
+    @return a pandas Series with the lens parameters
+    """
     einsteinradius = uniform( toml["lens"], "einstein", (10,50) )
     orientation = uniform( toml["lens"], "orientation", rng=None )
     ellipseratio = uniform( toml["lens"], "ellipseratio", rng=None )
@@ -151,6 +263,21 @@ def rndlens(toml,verbose=1):
         )
 
 def lensSpec(toml,verbose=0):
+    """!
+    @brief Draw a random lens position and parameters, and format
+    them as a lens specification list.
+
+    The position is drawn uniformly within a circle of radius
+    `maxrelativelocation` (from the `cluster` section) times the
+    Einstein radius.  Only the `SIE` and `SIS` lens models are
+    supported.
+
+    @param toml the TOML structure defining the distributions
+    @param verbose verbosity level for debug output
+    @return a list `[mode, x, y, einsteinradius, ...]` with the
+    model-specific parameters appended
+    @throws RuntimeError if the lens model is undefined or unknown
+    """
     param = rndlens(toml,verbose)
     eR = param["einsteinradius"]
     c = toml.get( ("cluster","maxrelativelocation"), 1.2 )
@@ -171,16 +298,43 @@ def lensSpec(toml,verbose=0):
         raise RuntimeError( f"Unknown lens model {lens}" )
     return ls
 def lensSpec2String(ls,verbose=0):
+    """!
+    @brief Convert a lens specification list to a string.
+
+    The fields are joined with `/` separators, as expected by the
+    cluster lens specifications.
+
+    @param ls the lens specification list from lensSpec()
+    @param verbose verbosity level for debug output
+    @return the lens specification string
+    """
     r = [ ls[0] ] + [ str(x) for x in ls[1:] ]
     return "/".join( r )
 def lensString(toml,verbose=0):
+    """!
+    @brief Draw a random lens specification and format it as a
+    string.
+
+    @param toml the TOML structure defining the distributions
+    @param verbose verbosity level for debug output
+    @return the lens specification string
+    """
     return lensSpec2String( lensSpec( toml, verbose=verbose ) )
 
 def getline(toml,idx=0,fn=None,verbose=1):
-    """
-    Get random parameters for one lensing system, using the distribution defined
-    by argument `toml`.  The return value is a pandas Series object,
-    which includes the index `idx` and filename `fn` as fields.
+    """!
+    @brief Get random parameters for one lensing system, using the
+    distribution defined by argument `toml`.
+
+    The return value is a pandas Series object, which includes the
+    index `idx` and filename `fn` as fields.
+
+    @param toml the TOML structure defining the distributions
+    @param idx the index (row number) of the system
+    @param fn the file name for the simulated image
+    @param verbose verbosity level for debug output
+    @return a pandas Series with the parameters of one lensing system
+    @throws RuntimeError if a malformed cluster lens is requested
     """
 
     if verbose:
@@ -232,15 +386,32 @@ def getline(toml,idx=0,fn=None,verbose=1):
     return pd.concat( [ r, l, s ] )
 
 def readtoml(infile,verbose=1):
-    """
-    Load a TOML file for dataset generation.
-    The return value is a nested dict.
+    """!
+    @brief Load a TOML file for dataset generation.
+
+    The return value is a nested dict, with the default sections
+    added by tomldefaults().
+
+    @param infile path of the TOML file
+    @param verbose verbosity level for debug output
+    @return the TOML structure as a nested dict
     """
     with open(infile, 'rb') as f:
         toml = tl.load(f)
     tomldefaults(toml)
     return toml
 def datasetgen(infile,outfile=None,verbose=1):
+    """!
+    @brief Generate a dataset of random lensing systems.
+
+    A total of `simulator.size` systems (default 10000) are drawn and
+    written to the output file.
+
+    @param infile path of the TOML file defining the distributions
+    @param outfile optional path of the CSV output file
+    @param verbose verbosity level for debug output
+    @return the dataset as a pandas DataFrame
+    """
     toml = readtoml(infile,verbose)
     if verbose > 0:
        print( "[datasetgen]", configs(toml))

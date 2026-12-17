@@ -1,11 +1,13 @@
 # (C) 2022-26: Hans Georg Schaathun <georg@schaathun.net> 
 
-"""
-The CosmoSim package comprises several components, including scripts,
-GUI, and API.
+"""!
+@brief The simulator back end object used by the GUI.
 
-The root module provides wrappers around most of the C++ classes,
-to make the python API more streamlined.
+The CosmoSim class wraps the C++ simulator models and manages the
+worker thread that recalculates the images when the parameters
+change.
+
+@ingroup gui
 """
 
 from .. import CosmoSimPy as cs, AmplitudeManager as ampmgr
@@ -20,11 +22,15 @@ import os, sys
 import cv2
 
 class CosmoSim:
-    """
-    Simulator for gravitational lensing.
+    """!
+    @brief Simulator for gravitational lensing.
+
     This wraps the CosmoSim library written in C++.  In particular,
     it wraps functions returning images, to convert the data to 
     numpy arrays.
+
+    @param maxm unused in the present implementation
+    @param verbose verbosity level for debug output
     """
     def __init__(self,*a,maxm=50,verbose=1,**kw):
         super().__init__(*a,**kw)
@@ -64,9 +70,14 @@ class CosmoSim:
 
     # Simulator
     def setModelMode(self,model):
-        """
-        Instantiate the simulator using the given model.
-        It assumes that the lens and source have already been instantiated.
+        """!
+        @brief Instantiate the simulator using the given model.
+
+        It assumes that the lens and source have already been
+        instantiated.
+
+        @param model the model name (`Raytrace` or `Roulette`)
+        @throws RuntimeError if the model is invalid
         """
         
         simmode = modelValues[model]
@@ -85,6 +96,13 @@ class CosmoSim:
         if self.verbose:
             print( f"[setModelMode ({model})] returns")
     def setSimParameters(self, param=None ):
+        """!
+        @brief Push the simulator parameters (number of terms, mask
+        mode, mask radius) to the back end simulator.
+
+        @param param the parameter dict; the object attribute is
+        used when omitted
+        """
         if param is None:
             param = self.simparam 
         else:
@@ -99,15 +117,28 @@ class CosmoSim:
         if mr is not None:
               self._sim.setMaskRadius( mr )
     def setImageParameters(self, param=None ):
+        """!
+        @brief Set the image parameters (resolution, background
+        colour, image size).
+
+        @param param the parameter dict; the object attribute is
+        used when omitted
+        """
         self.resolution = param.get( "resolution", self.resolution )
         self.bgcolour = param.get( "bgcolour", self.bgcolour )
         self.imagesize = param.get( "imagesize", self.imagesize )
 
     # Lens
     def setLensMode(self,lensmode,*a,**kw):
-        """
-        Instantiate a new lens of the given mode.
+        """!
+        @brief Instantiate a new lens of the given mode.
+
         If a simulator is defined, the new lens is added thereto.
+
+        @param lensmode the lens mode (PsiSpec value)
+        @param a unused extra positional arguments
+        @param kw unused extra keyword arguments
+        @throws RuntimeError if the lens mode is invalid
         """
         if self.verbose:
             print( f"[setLensMode({lensmode})] instantiate" )
@@ -130,6 +161,14 @@ class CosmoSim:
         if self.verbose:
             print( f"[setLensMode({lensmode})] returns" )
     def setLensParameters(self, param=None ):
+        """!
+        @brief Push the lens parameters (Einstein radius, ellipse
+        ratio, orientation) to the lens, and update the sampled lens
+        if sampling is enabled.
+
+        @param param the parameter dict; the object attribute is
+        used when omitted
+        """
         if param is None:
             param = self.lensparam 
             if self.verbose:
@@ -152,11 +191,17 @@ class CosmoSim:
         if self.verbose:
             print( "[setLensParameters] returns" )
     def setSampled(self,sampling=None,**kw):
-        """
+        """!
+        @brief Enable or disable the sampled lens.
+
         If `sampling` is given, the setting is updated.
         Then, if sampling is true, a sampled lens is created.
         The lens attribute is updated; if there is no sampled lens,
         it is set equal to `psilens`.
+
+        @param sampling the new sampling setting; the current
+        setting is used when omitted
+        @param kw unused extra keyword arguments
         """
         if sampling is None:
             sampling = self._sampling
@@ -172,9 +217,14 @@ class CosmoSim:
 
     # Source
     def makeSource(self,param=None):
-        """
-        Instantiate a new source according to the given parameters `param`.
+        """!
+        @brief Instantiate a new source according to the given
+        parameters `param`.
+
         If a simulator is defined, the new source is added thereto.
+
+        @param param the parameter dict; the object attribute is
+        used when omitted
         """
         if param is None:
             param = self.srcparam
@@ -187,20 +237,27 @@ class CosmoSim:
 
     # Source Position
     def setXY(self,x,y):
-        """
-        Set the source position using Cartesian Coordinates.
+        """!
+        @brief Set the source position using Cartesian coordinates.
+
+        @param x the x-coordinate
+        @param y the y-coordinate
         """
         return self._sim.setXY(x,y)
     def setPolar(self,x,y): 
-        """
-        Set the source position using Polar Coordinates.
+        """!
+        @brief Set the source position using polar coordinates.
+
+        @param x the radial distance
+        @param y the polar angle in degrees
         """
         return self._sim.setPolar(x,y)
 
 
     def close(self):
-        """
-        Terminate the worker thread.
+        """!
+        @brief Terminate the worker thread.
+
         This should be called before terminating the program,
         because stale threads would otherwise block.
         """
@@ -208,16 +265,27 @@ class CosmoSim:
         self.simEvent.set()
         self._simThread.join()
     def getUpdateEvent(self):
+        """!@brief The event set when the simulator has new images."""
         return self.updateEvent
     def maskImage(self,scale=1):
+        """!@brief Mask the image outside `scale` times the mask
+        radius.
+
+        @param scale the scaling factor for the mask radius
+        """
         return super().maskImage( float(scale) )
 
     def setBGColour(self,s):
+        """!@brief Set the background colour (greyscale value).
+
+        @param s the greyscale value
+        """
         self.bgcolour = s
     def simThread(self):
-        """
-        This function repeatedly runs the simulator when the parameters
-        have changed.  It is intended to run in a dedicated thread.
+        """!
+        @brief This function repeatedly runs the simulator when the
+        parameters have changed.  It is intended to run in a
+        dedicated thread.
         """
         while self._continue:
             self.simEvent.wait()
@@ -228,18 +296,25 @@ class CosmoSim:
                self._sim.update()
                self.updateEvent.set()
     def runSimulator(self):
-        """
-        Run the simulator; that is, tell it that the parameters
-        have changed.  This triggers an event which will be handled
-        when the simulator is idle.
+        """!
+        @brief Run the simulator; that is, tell it that the
+        parameters have changed.
+
+        This triggers an event which will be handled when the
+        simulator is idle.
         """
         if self.verbose: print( "CosmoSim.runSimulator() [python]" )
         self.simEvent.set()
         if self.verbose: print( "CosmoSim.runSimulator() triggered event" )
 
     def getActualImage(self,reflines=True,caustics=False):
-        """
-        Return the Actual Image from the simulator as a numpy array.
+        """!
+        @brief Return the actual (undistorted) source image as a
+        numpy array.
+
+        @param reflines draw an axis cross on the image
+        @param caustics draw the caustics on the image
+        @return the source image as a numpy array
         """
         im = self._sim.getActual()
         if self.resolution < self.imagesize:
@@ -252,11 +327,21 @@ class CosmoSim:
         if im.shape[2] == 1 :
             im.shape = im.shape[:2]
         return np.maximum(im,self.bgcolour)
-    def showMask(self): return self._sim.markMask()
-    def maskImage(self,scale): return self._sim.maskImage( scale )
+    def showMask(self): 
+        """!@brief Draw the outline of the mask on the image."""
+        return self._sim.markMask()
+    def maskImage(self,scale): 
+        """!@brief Mask the image outside `scale` times the mask radius."""
+        return self._sim.maskImage( scale )
     def getDistortedImage(self,reflines=False,critical=False,mask=False,showmask=False):
-        """
-        Return the Distorted Image from the simulator as a numpy array.
+        """!
+        @brief Return the distorted (lensed) image as a numpy array.
+
+        @param reflines draw an axis cross on the image
+        @param critical overlay the critical curve
+        @param mask mask the image outside the mask radius
+        @param showmask draw the outline of the mask
+        @return the distorted image as a numpy array
         """
         if self.verbose:
             print( "[getDistortedImage] Einstein Radius", self._psilens.getEinsteinR() )

@@ -1,21 +1,23 @@
 #! /usr/bin/env python3
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 
-"""
-Abstract simulator class to manage bulk image generation.
+"""!
+@brief Abstract simulator class to manage bulk image generation.
 
-Different subclasses are required for different backend simulators, like
-`RouletteRegenerator` and `CosmoSim`.
-The `GenericSim` superclass contains shared methods.
+Different subclasses are required for different backend simulators,
+like `RouletteRegenerator` and `CosmoSim`.  The `GenericSim`
+superclass contains shared methods.
 
-Subclasses shoulded override the constructor, calling the superclass constructor
-first and `initSim()` last.  In the middle, the `self.sim` must be set with a
-backend simulator.
+Subclasses should override the constructor, calling the superclass
+constructor first and `initSim()` last.  In the middle, the
+`self.sim` must be set with a backend simulator.
 
-The `initSim` method reconfigures the backend simulator, and generates the 
-distorted image.
-Since the object retains much of the simulation data, extensive information
-and annotated images may be retrieved as well.
+The `initSim` method reconfigures the backend simulator, and
+generates the distorted image.  Since the object retains much of
+the simulation data, extensive information and annotated images
+may be retrieved as well.
+
+@ingroup cli
 """
 
 import cv2 as cv
@@ -30,13 +32,22 @@ from ..Image import centreImage, drawAxes, crop, annotatePoint, annotateCircle, 
 from .Arguments import CosmoParser, Parameters
 
 class GenericSim:
-    """
-    This is a generic superclass for shared methods.
+    """!
+    @brief This is a generic superclass for shared methods.
+
+    It holds the parameter object, the backend simulator, and the
+    simulated image, and provides the methods to run the simulation
+    and retrieve images and metadata.
+
+    @param param the Parameters object; a default object is created
+    if omitted
+    @param outcols columns to include in the metadata output
+    @param verbose verbosity level for debug output
     """
     def __init__(self,param=None,outcols=None,verbose=1):
-        """
-        Normally the constructor should be overridden, calling the superclass
-        constructor first and `initSim()` last.
+        """!
+        @brief Normally the constructor should be overridden, calling
+        the superclass constructor first and `initSim()` last.
         """
         if verbose is None: verbose=1
         self.verbose = verbose
@@ -56,8 +67,11 @@ class GenericSim:
         if self.verbose > 2:
             print( "[GenericSim] xireference =", self.param.get( "xireference" ) )
     def runSim(self):
-        """
-        Run the simulator in the present state.
+        """!
+        @brief Run the simulator in the present state.
+
+        The distorted image is updated, and the centre of luminence
+        is computed for later use by getImage().
         """
         self.sim.update()
         self.image = self.getDistortedImage( )
@@ -69,8 +83,10 @@ class GenericSim:
                 "(Centre of Luminence in Planar Co-ordinates)" )
 
     def getDistortedImage(self):
-        """
-        Get the distorted image from the simulator.
+        """!
+        @brief Get the distorted image from the simulator.
+
+        @return the distorted image as a numpy array
         """
         im = np.array(self.sim.getDistorted(),copy=False)
         if len(im.shape) > 2 and im.shape[-1] == 1:
@@ -78,8 +94,13 @@ class GenericSim:
         self.image = im
         return  im
     def getActualImage(self):
-        """
-        Get the source image to file.
+        """!
+        @brief Get the actual (undistorted) source image.
+
+        Reference lines are added if requested by the `reflines`
+        parameter.
+
+        @return the source image as a numpy array
         """
         param = self.param
         try:
@@ -90,8 +111,11 @@ class GenericSim:
            if im.shape[2] == 1 : im.shape = im.shape[:2]
            return im
     def getActual(self):
-        """
-        Write the source image to file.
+        """!
+        @brief Write the source image to file.
+
+        The file name is the same as for saveImage(), prefixed with
+        `actual-`.
         """
         param = self.param
         # Use the same file name as saveImage(), prefixed with 'actual-'
@@ -101,6 +125,19 @@ class GenericSim:
         cv.imwrite(fn,im)
 
     def getImage(self,centred=None,cropsize=None,reflines=None,verbose=None):
+        """!
+        @brief Get the simulated image with the requested
+        post-processing applied.
+
+        @param centred centre the image on the centre of luminence;
+        defaults to the `centred` parameter
+        @param cropsize crop the image to this size; defaults to the
+        `cropsize` parameter
+        @param reflines draw an axis cross on the image; defaults to
+        the `reflines` parameter
+        @param verbose verbosity level for debug output
+        @return the post-processed image as a numpy array
+        """
         if verbose is None: verbose = self.verbose
         if centred is None:
             centred = self.param.get( "centred" )
@@ -119,6 +156,13 @@ class GenericSim:
             drawAxes(im)
         return im
     def saveImage(self):
+        """!
+        @brief Save the simulated image to file.
+
+        The file name is taken from the `management.filename`
+        parameter, relative to the `dataset.directory` parameter if
+        that is set.
+        """
         im = self.getImage()
         fn = self.param.get( ( "management", "filename" ), "test.png" )
         dir = self.param.get( ( "dataset", "directory" ) )

@@ -15,6 +15,7 @@
 /**
  * \file cosmosim/Simulator.h
  * \brief Simulation models producing gravitationally lensed images.
+ * \ingroup simlib_core
  *
  * A SimulatorModel combines a Source and a Lens and generates the
  * gravitationally distorted image.  Two implementations are provided:
