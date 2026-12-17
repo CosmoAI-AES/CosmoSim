@@ -1,5 +1,19 @@
 # CosmoSim Change Log
 
+## 3.5.0 - 2026-12-XX  Unreleased
+
+### Added
+
+- API documentation (doxygen)
+- Several new validation test suites
+
+### Fixed
+
+- Thorough AI supported review, fixing a number of hidden bugs and
+  inconsistencies
+- Removed some dead code
+- Windows build
+
 ## 3.4.0 - 2026-11-14
 
 ### Added
