@@ -36,11 +36,14 @@
     <filter id="soft2" x="-80%" y="-80%" width="260%" height="260%">
       <feGaussianBlur stdDeviation="2.2"/>
     </filter>
-    <!-- eye shape: half-width = iris * phi, lid height = iris / phi^2 -->
+    <!-- eye shape: half-width = iris * phi, lid height = iris / phi^2,
+         corners rounded with 22px fillets -->
     <clipPath id="eyeclip">
-      <path d="M 358.3 512
-               A 230.6 230.6 0 0 1 665.7 512
-               A 230.6 230.6 0 0 1 358.3 512 Z"/>
+      <path d="M 376.6 495.6
+               A 230.6 230.6 0 0 1 647.4 495.6
+               A 22 22 0 0 1 647.4 528.4
+               A 230.6 230.6 0 0 1 376.6 528.4
+               A 22 22 0 0 1 376.6 495.6 Z"/>
     </clipPath>
   </defs>
 
@@ -95,8 +98,8 @@
   </g>
 
   <!-- the lens, drawn as an eye (iris = 95; pupil = iris/phi^2 = 36.4;
-       pupil offset toward the lensed image at 52.5 deg, as if watching it) -->
-  <circle cx="512" cy="512" r="160" fill="#7de6f2" opacity="0.07"/>
+       pupil offset toward the lensed image at 52.5 deg, as if watching it).
+       The eye interior outside the iris shows the plain background colour. -->
   <g clip-path="url(#eyeclip)">
     <circle cx="512" cy="512" r="95" fill="url(#iris)"/>
     <g stroke="#d9fbff" stroke-width="2.5" opacity="0.35">
@@ -116,9 +119,11 @@
     <circle cx="520.5" cy="523.1" r="36.4" fill="#08131f"/>
     <circle cx="494" cy="490" r="13" fill="#eaffff"/>
   </g>
-  <path d="M 358.3 512
-           A 230.6 230.6 0 0 1 665.7 512
-           A 230.6 230.6 0 0 1 358.3 512 Z"
+  <path d="M 376.6 495.6
+           A 230.6 230.6 0 0 1 647.4 495.6
+           A 22 22 0 0 1 647.4 528.4
+           A 230.6 230.6 0 0 1 376.6 528.4
+           A 22 22 0 0 1 376.6 495.6 Z"
         fill="none" stroke="url(#gold)" stroke-width="6.5"
         stroke-linejoin="round" filter="url(#soft2)" opacity="0.8"/>
 </svg>
