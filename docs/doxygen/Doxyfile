@@ -73,6 +73,12 @@ DISABLE_INDEX          = NO
 FULL_SIDEBAR           = NO
 SEARCHENGINE           = YES
 
+# Formulas are rendered client-side with MathJax, so LaTeX is not
+# needed to generate the documentation (and is not installed on the
+# CI runners).
+USE_MATHJAX            = YES
+MATHJAX_VERSION         = MathJax_3
+
 # LaTeX output is not generated; the LaTeX sources in docs/ are
 # maintained by hand.
 GENERATE_LATEX         = NO
