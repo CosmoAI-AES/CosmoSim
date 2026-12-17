@@ -9,8 +9,17 @@
 # command (CONVERT).
 
 # env.sh lives in the same directory as the scripts that source
-# this file (makeimages.sh et al.); $0 is the calling script's path.
-. `dirname $0`/env.sh
+# this file (makeimages.sh et al.), so normally it is found next to
+# the calling script.  Local override scripts (e.g. roulettegen's
+# makeimages.sh) are exec'd as ./makeimages.sh from the test
+# directory, though, in which case $0 does not point at bin/ - then
+# fall back to the bin directory relative to the current directory.
+if test -r "`dirname $0`/env.sh"
+then
+   . "`dirname $0`/env.sh"
+else
+   . ../bin/env.sh
+fi
 
 export PATH=$rootdir/RegressionTest/bin/:$PATH
 

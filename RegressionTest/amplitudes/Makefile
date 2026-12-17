@@ -7,7 +7,13 @@ sie05.baseline:
 sis50.baseline:
 
 # The python interpreter is the shared testing environment selected
-# by RegressionTest/bin/env.sh (see Validation/README.md).
+# by RegressionTest/bin/env.sh (see Validation/README.md).  Make
+# runs recipes with $0 set to the shell itself, where env.sh's
+# rootdir detection cannot work, so the root is computed here and
+# passed on - env.sh keeps a rootdir that is already set.
+
+rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
+export rootdir
 
 %.baseline: ../../src/CosmoSim/%.txt
 	sort $< > $@
