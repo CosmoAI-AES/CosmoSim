@@ -30,8 +30,10 @@ not installed.
 
 The Python environment is set up by `RegressionTest/bin/env.sh`,
 sourced by all the test scripts: it locates the repository root,
-sets `PYTHONPATH`, and selects the build venv interpreter
-(`venv/build/bin/python3`) if present, falling back to `python3`.
+sets `PYTHONPATH`, and selects the testing environment interpreter
+(`.venv/test/bin/python3`, created by `Setup/testvenv.sh`) if
+present, falling back to `python3` with a warning if it is not
+(the CI workflows rely on this fallback).
 The masked (convergence-ring) comparisons likewise share one
 program, `RegressionTest/bin/maskedcompare.py`.
 

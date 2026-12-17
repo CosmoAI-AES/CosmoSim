@@ -408,6 +408,7 @@ FodyWeavers.xsd
 /cosmo_ai/Lib/site-packages
 /cmake-build-*/
 /venv/
+/.venv/
 /.idea/CosmoAi.iml
 /Python/test/
 /Python/train/

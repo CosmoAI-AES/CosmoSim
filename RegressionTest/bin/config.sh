@@ -2,17 +2,19 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 #
 # Environment setup for the regression-test scripts, sourced by
-# makeimages.sh and compareimages.sh.  The Python environment and
-# the ImageMagick command (PYTHONPATH, PYTHON, CONVERT) are shared
-# with the validation tests via env.sh.
+# makeimages.sh, compareimages.sh, and montageimages.sh.  Everything
+# is set up by RegressionTest/bin/env.sh, which is sourced first so
+# that $rootdir is available below:  the repository root (rootdir),
+# the Python environment (PYTHONPATH, PYTHON), and the ImageMagick
+# command (CONVERT).
 
-rootdir=`( while test ! -d .git ; do cd .. ; done ; pwd )`
+# env.sh lives in the same directory as the scripts that source
+# this file (makeimages.sh et al.); $0 is the calling script's path.
+. `dirname $0`/env.sh
+
 export PATH=$rootdir/RegressionTest/bin/:$PATH
 
 echo rootdir: $rootdir
-
-# Python environment and ImageMagick (PYTHONPATH, PYTHON, CONVERT)
-. $rootdir/RegressionTest/bin/env.sh
 echo "ImageMagick command is: ${CONVERT:-none}"
 test -n "$CONVERT" && $CONVERT --version
 

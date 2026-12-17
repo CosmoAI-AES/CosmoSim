@@ -51,11 +51,11 @@ The following instructions are Linux specific.
 ### Using conan
 
 To install using conan, you can use included `build.sh` script,
-which requires the setup of a virtual environment.
+which sets up its own build environment (`.venv/build`, build
+tooling only) via `Setup/buildvenv.sh`.
 ```sh
-python -m venv pythonenv
-. pythonenv/bin/activate
-pip3 install -r requirements.txt
+sh Setup/buildvenv.sh
+. .venv/build/bin/activate
 conan profile detect
 sh build.sh
 ```

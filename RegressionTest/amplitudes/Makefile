@@ -6,7 +6,8 @@ sie05.new sis50.new:
 sie05.baseline:
 sis50.baseline:
 
-P=../../python
+# The python interpreter is the shared testing environment selected
+# by RegressionTest/bin/env.sh (see Validation/README.md).
 
 %.baseline: ../../src/CosmoSim/%.txt
 	sort $< > $@
@@ -14,12 +15,12 @@ P=../../python
 	sort $< > $@
 pm%.txt:
 	echo $*
-	python3 -m CosmoSim.Roulettes --output $@ --lens PM $* 
+	. ../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens PM $* 
 sis%.txt:
 	echo $*
-	python3 -m CosmoSim.Roulettes --output $@ --lens SIS $* 
+	. ../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens SIS $* 
 sie%.txt:
-	python3 -m CosmoSim.Roulettes.sie --output $@ --lens SIE $* 
+	. ../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.sie --output $@ --lens SIE $* 
 %.status: %.new %.baseline
 	( diff $^ && echo Regression test succeeds || echo Amplitudes discrepancy ) > $@
 
