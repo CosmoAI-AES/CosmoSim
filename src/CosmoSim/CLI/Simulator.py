@@ -94,7 +94,7 @@ class GenericSim:
         Write the source image to file.
         """
         param = self.param
-        # Use the same file name as saveImage(), prefixed with `actual-'
+        # Use the same file name as saveImage(), prefixed with 'actual-'
         name = os.path.splitext( str( param.get( ( "management", "filename" ), "test.png" ) ) )[0]
         fn = os.path.join(param.get("directory"),"actual-" + str(name) + ".png" ) 
         im = self.getActualImage()

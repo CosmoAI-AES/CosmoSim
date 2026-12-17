@@ -19,8 +19,11 @@ if ! command -v doxygen >/dev/null 2>&1 ; then
    exit 1
 fi
 
-# Remove stale pages, e.g. after files have moved or been renamed.
+# Remove stale pages, e.g. after files have moved or been renamed,
+# and make sure the output directory exists; doxygen does not create
+# nested directories itself.
 rm -rf build/doxygen/html
+mkdir -p build/doxygen
 
 if ! command -v dot >/dev/null 2>&1 ; then
    echo "note: graphviz (dot) not found - generating docs without diagrams." >&2

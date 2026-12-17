@@ -59,6 +59,7 @@ option(COSMOSIM_BUILD_DOCS "Build Doxygen API documentation (target 'docs')" OFF
 if(COSMOSIM_BUILD_DOCS)
     find_package(Doxygen REQUIRED)
     add_custom_target(docs
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/build/doxygen
         COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_SOURCE_DIR}/docs/doxygen/Doxyfile
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
         COMMENT "Generating Doxygen documentation in build/doxygen/html"
