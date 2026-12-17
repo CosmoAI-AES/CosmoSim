@@ -11,22 +11,30 @@
       <stop offset="100%" stop-color="#0a5f85"/>
     </radialGradient>
     <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#ffe08a"/>
-      <stop offset="100%" stop-color="#f2a93b"/>
+      <stop offset="0%" stop-color="#f8e6b8"/>
+      <stop offset="100%" stop-color="#e2ba7e"/>
     </linearGradient>
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
-      <feGaussianBlur stdDeviation="10" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
     <filter id="softglow" x="-80%" y="-80%" width="260%" height="260%">
       <feGaussianBlur stdDeviation="5" result="blur"/>
       <feMerge>
         <feMergeNode in="blur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
+    </filter>
+    <!-- soft focus: blurred core with a gentle halo, no crisp edge -->
+    <filter id="softfocus" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.5" result="core"/>
+      <feGaussianBlur in="core" stdDeviation="7" result="halo"/>
+      <feComponentTransfer in="halo" result="halo2">
+        <feFuncA type="linear" slope="0.8"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="halo2"/>
+        <feMergeNode in="core"/>
+      </feMerge>
+    </filter>
+    <filter id="soft2" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.2"/>
     </filter>
     <!-- eye shape: half-width = iris * phi, lid height = iris / phi^2 -->
     <clipPath id="eyeclip">
@@ -71,7 +79,7 @@
       dot radii and stroke widths follow the same sqrt(phi) sequence,
       so all proportions (arm lengths, arc lengths, sizes) are powers of phi.
     -->
-  <g filter="url(#glow)" stroke="url(#gold)" fill="none" stroke-linecap="round">
+  <g filter="url(#softfocus)" stroke="url(#gold)" fill="none" stroke-linecap="round" opacity="0.85">
     <path d="M 918.5 343.6 A 440 440 0 0 1 918.5 680.4"        stroke-width="16"/>
     <path d="M 365.8 825.6 A 346 346 0 0 1 186.9 630.3"       stroke-width="12.6"/>
     <path d="M 430.2 252.7 A 271.9 271.9 0 0 1 637.6 270.8"   stroke-width="9.9"/>
@@ -111,6 +119,6 @@
   <path d="M 358.3 512
            A 230.6 230.6 0 0 1 665.7 512
            A 230.6 230.6 0 0 1 358.3 512 Z"
-        fill="none" stroke="url(#gold)" stroke-width="5.5"
-        stroke-linejoin="round" filter="url(#softglow)"/>
+        fill="none" stroke="url(#gold)" stroke-width="6.5"
+        stroke-linejoin="round" filter="url(#soft2)" opacity="0.8"/>
 </svg>
