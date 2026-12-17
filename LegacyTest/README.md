@@ -20,8 +20,9 @@ longer exist; they are kept as documentation of what was tested, not
 as runnable tests.
 
 + **roulette-xiref/** — the same comparison run with
-  `--xireference` (the dataset file is missing from the directory).
-  *Superseded by `Validation/roulette-vs-raytrace/`.*
+  `--xireference` (the dataset file was missing from the directory).
+  *Superseded by `Validation/roulette-vs-raytrace/`; the directory
+  has been removed (December 2026).*
 
 + **roulettegen/** — round trip through the amplitude CSV: a
   no-xireference one-step roulette simulation exports amplitudes,
