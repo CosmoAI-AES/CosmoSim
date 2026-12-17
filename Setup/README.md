@@ -13,6 +13,5 @@ scenarioes which have been tried and tested.
 
 + Build the virtual environments
     + `buildvenv.sh`  (build environmet)
-    + `venv.sh` (runtime environment - no longer used)
 + `idun.sh`
     + load the virtual environment for Idun, including the module packages.
