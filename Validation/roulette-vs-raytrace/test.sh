@@ -29,7 +29,7 @@
 # stdout and in test.log.
 #
 # The number of systems simulated is limited by $MAXCOUNT (default 12
-# of the 83 in dataset.csv); set MAXCOUNT="" to simulate all.
+# of the 82 in dataset.csv); set MAXCOUNT="" to simulate all.
 #
 # Modernised from LegacyTest/roulette and LegacyTest/roulette-xiref (v3.0 era),
 # which produced the same comparison as a TeX report.

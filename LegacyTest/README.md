@@ -64,4 +64,7 @@ as runnable tests.
   was carried over as the `sie*`/`sies*`/`sis*` families, and the
   SIS grid was added in December 2026 as the `sisg*` family (the
   28 rows collapse to 11 unique systems under a SIS lens, which
-  ignores `ellipseratio` and `orientation`).
+  ignores `ellipseratio` and `orientation`; the 11th — the legacy
+  `sis07`, a source exactly at the lens centre — is excluded
+  because it lenses to an Einstein ring, for which the
+  convergence-ring criterion is undefined).
