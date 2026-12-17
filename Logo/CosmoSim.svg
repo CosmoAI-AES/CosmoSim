@@ -5,10 +5,10 @@
       <stop offset="0%" stop-color="#141d38"/>
       <stop offset="100%" stop-color="#04060e"/>
     </radialGradient>
-    <radialGradient id="galaxy" cx="42%" cy="38%" r="75%">
-      <stop offset="0%" stop-color="#eafffe"/>
-      <stop offset="40%" stop-color="#7de6f2"/>
-      <stop offset="100%" stop-color="#0d7d9e"/>
+    <radialGradient id="iris" cx="42%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#baf6ff"/>
+      <stop offset="55%" stop-color="#58cfe4"/>
+      <stop offset="100%" stop-color="#0a5f85"/>
     </radialGradient>
     <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffe08a"/>
@@ -28,6 +28,12 @@
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
+    <!-- eye shape: half-width = iris * phi, lid height = iris / phi^2 -->
+    <clipPath id="eyeclip">
+      <path d="M 358.3 512
+               A 230.6 230.6 0 0 1 665.7 512
+               A 230.6 230.6 0 0 1 358.3 512 Z"/>
+    </clipPath>
   </defs>
 
   <!-- deep-space background -->
@@ -55,35 +61,56 @@
   </g>
 
   <!-- critical curve (faint Einstein ring) -->
-  <circle cx="512" cy="512" r="330" fill="none"
-          stroke="url(#gold)" stroke-width="3" opacity="0.22"/>
+  <circle cx="512" cy="512" r="440" fill="none"
+          stroke="url(#gold)" stroke-width="4" opacity="0.22"/>
 
   <!--
     Asymmetric Einstein cross, golden-ratio construction:
       image i at angle i * 137.5 deg (golden angle = 360/phi^2),
-      radius 330 / phi^(i/2)  ->  330, 259.4, 204, 160.3
+      radius 440 / phi^(i/2)  ->  440, 346, 271.9, 213.8
       dot radii and stroke widths follow the same sqrt(phi) sequence,
       so all proportions (arm lengths, arc lengths, sizes) are powers of phi.
     -->
   <g filter="url(#glow)" stroke="url(#gold)" fill="none" stroke-linecap="round">
-    <path d="M 816.9 385.7 A 330 330 0 0 1 816.9 638.3"   stroke-width="12"/>
-    <path d="M 402.4 747.1 A 259.4 259.4 0 0 1 268.3 600.7" stroke-width="9.4"/>
-    <path d="M 450.7 317.4 A 204 204 0 0 1 606.2 331.0"   stroke-width="7.4"/>
-    <path d="M 650.9 592.2 A 160.3 160.3 0 0 1 553.5 666.8" stroke-width="5.8"/>
+    <path d="M 918.5 343.6 A 440 440 0 0 1 918.5 680.4"        stroke-width="16"/>
+    <path d="M 365.8 825.6 A 346 346 0 0 1 186.9 630.3"       stroke-width="12.6"/>
+    <path d="M 430.2 252.7 A 271.9 271.9 0 0 1 637.6 270.8"   stroke-width="9.9"/>
+    <path d="M 697.2 618.9 A 213.8 213.8 0 0 1 567.3 718.5"   stroke-width="7.7"/>
   </g>
 
   <!-- the four lensed images of the source -->
   <g filter="url(#softglow)" fill="#fff3c4">
-    <circle cx="842"   cy="512"   r="20"/>
-    <circle cx="320.7" cy="687.3" r="15.7"/>
-    <circle cx="529.8" cy="308.8" r="12.4"/>
-    <circle cx="609.6" cy="639.2" r="9.7"/>
+    <circle cx="952"   cy="512"   r="26.7"/>
+    <circle cx="256.9" cy="745.8" r="21"/>
+    <circle cx="535.7" cy="241.1" r="16.5"/>
+    <circle cx="642.2" cy="681.6" r="13"/>
   </g>
 
-  <!-- the lensing galaxy (rx/ry = golden ratio) -->
-  <g transform="rotate(30 512 512)">
-    <ellipse cx="512" cy="512" rx="122" ry="76" fill="#7de6f2" opacity="0.08"/>
-    <ellipse cx="512" cy="512" rx="78" ry="48.2" fill="url(#galaxy)"/>
+  <!-- the lens, drawn as an eye (iris = 95; pupil = iris/phi^2 = 36.4;
+       pupil offset toward the lensed image at 52.5 deg, as if watching it) -->
+  <circle cx="512" cy="512" r="160" fill="#7de6f2" opacity="0.07"/>
+  <g clip-path="url(#eyeclip)">
+    <circle cx="512" cy="512" r="95" fill="url(#iris)"/>
+    <g stroke="#d9fbff" stroke-width="2.5" opacity="0.35">
+      <line x1="560"   y1="512"   x2="602"   y2="512"/>
+      <line x1="553.6" y1="536"   x2="589.9" y2="557"/>
+      <line x1="536"   y1="553.6" x2="557"   y2="589.9"/>
+      <line x1="512"   y1="560"   x2="512"   y2="602"/>
+      <line x1="488"   y1="553.6" x2="467"   y2="589.9"/>
+      <line x1="470.4" y1="536"   x2="434.1" y2="557"/>
+      <line x1="464"   y1="512"   x2="422"   y2="512"/>
+      <line x1="470.4" y1="488"   x2="434.1" y2="467"/>
+      <line x1="488"   y1="470.4" x2="467"   y2="434.1"/>
+      <line x1="512"   y1="464"   x2="512"   y2="422"/>
+      <line x1="536"   y1="470.4" x2="557"   y2="434.1"/>
+      <line x1="553.6" y1="488"   x2="589.9" y2="467"/>
+    </g>
+    <circle cx="520.5" cy="523.1" r="36.4" fill="#08131f"/>
+    <circle cx="494" cy="490" r="13" fill="#eaffff"/>
   </g>
-  <circle cx="512" cy="512" r="17" fill="#f0ffff" filter="url(#softglow)"/>
+  <path d="M 358.3 512
+           A 230.6 230.6 0 0 1 665.7 512
+           A 230.6 230.6 0 0 1 358.3 512 Z"
+        fill="none" stroke="url(#gold)" stroke-width="5.5"
+        stroke-linejoin="round" filter="url(#softglow)"/>
 </svg>

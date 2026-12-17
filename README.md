@@ -5,7 +5,7 @@ title: The CosmoAI project
 # The CosmoSim software
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/CosmoAI-AES/CosmoSim/main/Logo/CosmoSim-256.png" width="200" alt="CosmoSim logo: an asymmetric Einstein cross in golden-ratio proportions around a lensing galaxy" />
+  <img src="https://raw.githubusercontent.com/CosmoAI-AES/CosmoSim/main/Logo/CosmoSim-256.png" width="200" alt="CosmoSim logo: an asymmetric Einstein cross in golden-ratio proportions around a lens drawn as an eye" />
 </p>
 
 This project provides a simulator for gravitational lensing based on
