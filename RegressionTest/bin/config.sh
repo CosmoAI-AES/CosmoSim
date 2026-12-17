@@ -7,6 +7,10 @@ export PATH=$rootdir/RegressionTest/bin/:$PATH
 
 echo rootdir: $rootdir
 
+# Python environment (PYTHONPATH, PYTHON), shared with the
+# validation tests
+. $rootdir/RegressionTest/bin/env.sh
+
 if test x$OSTYPE = xcygwin -o x$OSTYPE = xmsys
 then
    if which magick

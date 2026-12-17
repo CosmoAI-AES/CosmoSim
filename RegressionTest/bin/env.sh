@@ -2,20 +2,23 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 #
 # Shared test-environment setup, sourced (with dot) by the test
-# scripts in Validation/ and Test/roulette-vs-raytrace/.
-#
-# The sourcing script must lie exactly two directories below the
-# repository root (e.g. Validation/foo/test.sh); the repository root
-# is located from the caller's own path ($0).
+# scripts in Validation/ and Test/roulette-vs-raytrace/, and by
+# RegressionTest/bin/config.sh for the regression-test scripts.
 #
 # Sets and exports:
-#   rootdir    - the repository root
-#   PYTHONPATH - $rootdir/src, so that `python -m CosmoSim` works
+#   rootdir    - the repository root, located by walking up from the
+#                calling script's directory until .git is found; if
+#                rootdir is already set (e.g. by config.sh), the
+#                existing value is kept
+#   PYTHONPATH - $rootdir/src, so that `python -m CosmoSim` finds the
+#                package with the compiled module in src/CosmoSim
 #   PYTHON     - the build venv interpreter (venv/build/bin/python3)
 #                if it exists, else python3 from the PATH
 # and echoes the interpreter used.
 
-rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
+test -n "$rootdir" || rootdir=`( cd \`dirname $0\` && \
+        while test ! -d .git -a "\`pwd\`" != "/" ; do cd .. ; done ; \
+        pwd )`
 PYTHONPATH=$rootdir/src
 export PYTHONPATH
 if test -x $rootdir/venv/build/bin/python3

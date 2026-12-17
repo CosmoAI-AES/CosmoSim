@@ -20,5 +20,5 @@ then
    echo $baseline does not exist 
    exit 5 
 else
-   compare.py --diff diff $baseline $dir --masked
+   $PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff $baseline $dir --masked
 fi

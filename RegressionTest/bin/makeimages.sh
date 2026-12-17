@@ -22,4 +22,4 @@ mkdir -p $dir
 test $csv || csv=debug.csv
 echo $csv
 
-python -m CosmoSim $opts --directory="$dir" --csvfile $csv  || exit 1
+$PYTHON -m CosmoSim $opts --directory="$dir" --csvfile $csv  || exit 1
