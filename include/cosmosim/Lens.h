@@ -155,7 +155,6 @@ class SIE : public PsiFunctionLens {
 
 private:
     double psifunctionPolar( double, double ) const ;
-    // double psifunctionAligned( double, double ) const ;
 
 public:
     SIE();
@@ -163,8 +162,6 @@ public:
     virtual double psiValue( double, double ) const ;
     virtual double psiXvalue( double, double ) const ;
     virtual double psiYvalue( double, double ) const ;
-
-    // virtual cv::Point2d getXi( cv::Point2d ) ;
 
     virtual double criticalXi( double ) const ;
     virtual cv::Point2d caustic( double ) const ;
@@ -182,7 +179,6 @@ private:
 public:
     ClusterLens();
     virtual ~ClusterLens();
-    // virtual void addLens( PsiFunctionLens* );
     virtual void addLens( PsiFunctionLens*, double, double );
     virtual void calculateAlphaBeta( cv::Point2d, int );
 

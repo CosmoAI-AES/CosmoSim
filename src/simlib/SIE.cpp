@@ -28,11 +28,10 @@ double SIE::psifunctionPolar( double R, double phi ) const {
       std::cerr << "psiFunctionPolar - einsteinR = " << einsteinR << "\n" ;
       std::cerr << "psiFunctionPolar - ellipseratio = " << ellipseratio << 
          "\nException!\n" ;
-      throw std::logic_error("ellipseration has to be in the (0,1) interval") ;
+      throw std::logic_error("ellipseratio has to be in the (0,1) interval") ;
    }
    double sq = sqrt( 1 - ellipseratio*ellipseratio ) ; /* $f'$ */
    double sqf = sqrt( ellipseratio )/sq ;  /* $\sqrt(f)/f'$ */
-   // double R = sqrt( x*x + y*y ) ;
 
    double theta = orientation*PI/180 ;
    double x = cos( phi - theta ) ;
@@ -94,7 +93,6 @@ double SIE::criticalXi( double phi ) const {
    double s = sin(phi-orientation*PI/180) ;
    double f = ellipseratio ;
    double xicrit = sqrt(f)*einsteinR ;
-   // xicrit /= 2 ;
    xicrit /= sqrt( c*c + f*f*s*s) ;
    return xicrit ;
 }

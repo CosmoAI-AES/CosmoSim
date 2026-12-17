@@ -3,8 +3,6 @@
 #include "cosmosim/Lens.h"
 #include "simaux.h"
 
-#define norm(x,y) sqrt( x*x + y*y ) 
-
 std::string SIS::idString() {
    return "SIS" ;
 };
@@ -34,7 +32,5 @@ double SIS::criticalXi( double phi ) const {
    return einsteinR ;
 }
 cv::Point2d SIS::caustic( double phi ) const {
-
    return cv::Point2d( 0, 0 ) ;
-   // return einsteinR*cv::Point2d(  cos(phi), sin(phi) ) ;
 }
