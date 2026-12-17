@@ -19,17 +19,6 @@ All scripts date from the v3.0 era and use paths and options
 longer exist; they are kept as documentation of what was tested, not
 as runnable tests.
 
-+ **Cluster/** — `make.sh`/`make1.sh` simulate the same systems
-  (`singleton.csv`) as plain lenses (`reference.csv`) and as
-  one-member clusters, in both Raytrace and Roulette mode, and
-  compare the images pixel by pixel; `cluster.sh` runs the
-  whole-cluster datagen.  Purpose: a one-member cluster with the
-  member at the origin must be identical to the plain lens
-  (ψ_cluster = ψ_lens).  *Superseded by
-  `Validation/cluster-vs-singleton/`* (the same comparison, now
-  passing) and by the `RegressionTest/cluster-*` tests for
-  multi-lens clusters.
-
 + **roulette/** — convergence of the roulette series: the same
   systems are raytraced and simulated with the Roulette model at
   nterms 3, 5, and 15; per-image statistics, difference images,
@@ -75,10 +64,6 @@ as runnable tests.
   format read by the `Amplitudes` class — and as `.tex` tables for
   the papers.
 
-+ `sie.csv`, `sis.csv` — datasets used by **SIE/**, **SIS/**, and
-  **Cluster/**: Sérsic sources lensed by SIE (various axis ratios
-  and orientations) and SIS, respectively.
-
-+ `spheres.csv` — legacy v2 dataset (Gaussian spheres and
-  ellipsoids, lens type given per row); not used by any current
-  script.
++ `sie.csv`, `sis.csv` — datasets used by **SIE/** and **SIS/**:
+  Sérsic sources lensed by SIE (various axis ratios and
+  orientations) and SIS, respectively.
