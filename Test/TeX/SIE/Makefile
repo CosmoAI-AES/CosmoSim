@@ -33,8 +33,8 @@ N ?= 3
 NPROC ?= 8
 
 rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../../..)
-PYTHON := $(shell test -x $(rootdir)/venv/build/bin/python3 \
-                && echo $(rootdir)/venv/build/bin/python3 || echo python3)
+PYTHON := $(shell test -x $(rootdir)/.venv/test/bin/python3 \
+                && echo $(rootdir)/.venv/test/bin/python3 || echo python3)
 export PYTHONPATH := $(rootdir)/src
 
 all: chris$(N).txt bd$(N).txt chris$(N).pdf bd$(N).pdf

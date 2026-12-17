@@ -54,9 +54,10 @@ not committed.
 
 ## Setup
 
-The notebook must be run from its own directory, with the build venv
-interpreter (the one that has `CosmoSim` built and installed on its
-path).  The repository root is two levels up.
+The notebook must be run from its own directory, with the testing
+environment interpreter (`Setup/testvenv.sh`; the one that has the
+local `CosmoSim` build on its path).  The repository root is two
+levels up.
 
 ```{code-cell} python
 import os, sys, subprocess
