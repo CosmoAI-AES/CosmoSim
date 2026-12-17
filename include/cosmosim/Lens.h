@@ -154,7 +154,17 @@ public:
 class SIE : public PsiFunctionLens { 
 
 private:
+    struct TransformParams {
+        double f_prime;
+        double sqrt_f_over_f_prime;
+        double cos_orientation;
+        double sin_orientation;
+        double x_prime;
+        double y_prime;
+    };
+
     double psifunctionPolar( double, double ) const ;
+    TransformParams computeTransformParams( double x, double y ) const ;
 
 public:
     SIE();

@@ -7,115 +7,126 @@
 #include "simaux.h"
 
 SIE::SIE() { 
-   if (DEBUG>1) std::cout << "[SIE] init " << this->idString() << "\n" ;
+    if (DEBUG>1) std::cout << "[SIE] init " << this->idString() << "\n" ;
 }
 
 SIE::~SIE() { 
-   if (DEBUG>1) {
-      std::cout << "[SIE] destructing " << idString() << "\n" ;
-      std::cout.flush();
-   }
+    if (DEBUG>1) {
+       std::cout << "[SIE] destructing " << idString() << "\n" ;
+       std::cout.flush();
+    }
 }
 
 std::string SIE::idString() {
-   return "SIE" ;
+    return "SIE" ;
 };
 
-double SIE::psifunctionPolar( double R, double phi ) const {
-   /* ellipseratio = f */
 
-   if ( ellipseratio >= 1 || ellipseratio <= 0 ) {
-      std::cerr << "psiFunctionPolar - einsteinR = " << einsteinR << "\n" ;
-      std::cerr << "psiFunctionPolar - ellipseratio = " << ellipseratio << 
-         "\nException!\n" ;
-      throw std::logic_error("ellipseratio has to be in the (0,1) interval") ;
-   }
-   double sq = sqrt( 1 - ellipseratio*ellipseratio ) ; /* $f'$ */
-   double sqf = sqrt( ellipseratio )/sq ;  /* $\sqrt(f)/f'$ */
-
-   double theta = orientation*PI/180 ;
-   double x = cos( phi - theta ) ;
-   double y = sin( phi - theta ) ;
-
-   return einsteinR*sqf*R*(
-	   y*asin( sq * y )
-	   + x*asinh( x * sq/ellipseratio )
-	 ) ;
+SIE::TransformParams SIE::computeTransformParams( double x, double y ) const {
+    TransformParams params;
+    
+    params.f_prime = sqrt(1 - ellipseratio * ellipseratio);
+    params.sqrt_f_over_f_prime = sqrt(ellipseratio) / params.f_prime;
+    
+    double radius = sqrt(x * x + y * y);
+    double orientation_rad = orientation * PI / 180;
+    params.cos_orientation = cos(orientation_rad);
+    params.sin_orientation = sin(orientation_rad);
+    
+    // Transform to lens-aligned coordinate system
+    params.x_prime = (params.cos_orientation * x + params.sin_orientation * y) / radius;
+    params.y_prime = (-params.sin_orientation * x + params.cos_orientation * y) / radius;
+    
+    // Scale by ellipse parameters
+    params.x_prime *= params.f_prime / ellipseratio;
+    params.y_prime *= params.f_prime;
+    
+    return params;
 }
+
+
+double SIE::psifunctionPolar( double radius, double angle ) const {
+    /* ellipseratio = f */
+
+    if ( ellipseratio >= 1 || ellipseratio <= 0 ) {
+       std::cerr << "psiFunctionPolar - einsteinR = " << einsteinR << "\n" ;
+       std::cerr << "psiFunctionPolar - ellipseratio = " << ellipseratio << 
+          "\nException!\n" ;
+       throw std::logic_error("ellipseratio has to be in the (0,1) interval") ;
+    }
+    double f_prime = sqrt(1 - ellipseratio * ellipseratio);
+    double sqrt_f_over_f_prime = sqrt(ellipseratio) / f_prime;
+    
+    double orientation_rad = orientation * PI / 180;
+    double x = cos(angle - orientation_rad);
+    double y = sin(angle - orientation_rad);
+
+    return einsteinR * sqrt_f_over_f_prime * radius * (
+           y * asin(f_prime * y) +
+           x * asinh(x * f_prime / ellipseratio)
+    );
+}
+
 
 double SIE::psiValue( double x, double y ) const {
-   double phi = x == 0 ? signf(y)*PI/2 : atan2(y, x);
-   double R = sqrt ( x*x + y*y ) ;
-   return psifunctionPolar( R, phi ) ;
+    double angle = (x == 0) ? signf(y) * PI / 2 : atan2(y, x);
+    double radius = sqrt(x * x + y * y);
+    return psifunctionPolar(radius, angle);
 }
+
 
 double SIE::psiXvalue( double x, double y ) const {
-   double xp, yp ;
-   double sq = sqrt( 1 - ellipseratio*ellipseratio ) ; /* $f'$ */
-   double sqf = sqrt( ellipseratio )/sq ;  /* $\sqrt(f)/f'$ */
-
-   double R = sqrt( x*x + y*y ) ;
-   double theta = orientation*PI/180 ;
-   double ct = cos(theta) ;
-   double st = sin(theta) ;
-   xp = ct*x + st*y ;
-   xp /= R ;
-   xp *= sq ;
-   xp /= ellipseratio ;
-   yp = - st*x + ct*y ;
-   yp /= R ;
-   yp *= sq ;
-
-   return einsteinR*sqf*( ct * asinh(xp) - st * asin(yp)) ;
+    auto params = computeTransformParams(x, y);
+    return einsteinR * params.sqrt_f_over_f_prime * 
+           (params.cos_orientation * asinh(params.x_prime) - 
+            params.sin_orientation * asin(params.y_prime));
 }
+
+
 double SIE::psiYvalue( double x, double y ) const {
-   double xp, yp ;
-   double sq = sqrt( 1 - ellipseratio*ellipseratio ) ; /* $f'$ */
-   double sqf = sqrt( ellipseratio )/sq ;  /* $\sqrt(f)/f'$ */
-
-   double R = sqrt( x*x + y*y ) ;
-   double theta = orientation*PI/180 ;
-   double ct = cos(theta) ;
-   double st = sin(theta) ;
-   xp = ct*x + st*y ;
-   xp /= R ;
-   xp *= sq ;
-   xp /= ellipseratio ;
-   yp = - st*x + ct*y ;
-   yp /= R ;
-   yp *= sq ;
-
-   return einsteinR*sqf*( st * asinh( xp ) + ct * asin( yp ));
+    auto params = computeTransformParams(x, y);
+    return einsteinR * params.sqrt_f_over_f_prime * 
+           (params.sin_orientation * asinh(params.x_prime) + 
+            params.cos_orientation * asin(params.y_prime));
 }
+
 
 double SIE::criticalXi( double phi ) const {
-   double c = cos(phi-orientation*PI/180) ;
-   double s = sin(phi-orientation*PI/180) ;
-   double f = ellipseratio ;
-   double xicrit = sqrt(f)*einsteinR ;
-   xicrit /= sqrt( c*c + f*f*s*s) ;
-   return xicrit ;
+    double cos_phi = cos(phi);
+    double sin_phi = sin(phi);
+    double orientation_rad = orientation * PI / 180;
+    double cos_diff = cos(phi - orientation_rad);
+    double sin_diff = sin(phi - orientation_rad);
+    
+    double f = ellipseratio;
+    double critical_radius = sqrt(f) * einsteinR;
+    critical_radius /= sqrt(cos_diff * cos_diff + f * f * sin_diff * sin_diff);
+    return critical_radius;
 }
+
+
 cv::Point2d SIE::caustic( double phi ) const {
-   double f = ellipseratio ;
-   double sq = sqrt( 1 - f*f ) ; /* $f'$ */
-   double sqf = sqrt( f )/sq ;  /* $\sqrt(f)/f'$ */
-   double th = orientation*PI/180 ;
-
-   double c = cos(phi-th) ;
-   double s = sin(phi-th) ;
-
-
-   cv::Point2d p1 = cv::Point2d(  c, s ) ;
-   cv::Point2d p2 = cv::Point2d( asinh( (sq/f)*c ), asin( sq*s ) ) ;
-   p2 /= sq ;
-   p1 /= sqrt( c*c + f*f*s*s ) ;
-   p1 -= p2 ;
-
-   double c2 = cos(th) ;
-   double s2 = sin(th) ;
-
-   cv::Point2d pt = cv::Point2d( p1.x*c2 - p1.y*s2,
-                                p1.x*s2 + p1.y*c2 ) ;
-   return pt*einsteinR*sqrt(f) ;
+    double f = ellipseratio;
+    double f_prime = sqrt(1 - f * f);
+    double sqrt_f = sqrt(f);
+    double sqrt_f_over_f_prime = sqrt_f / f_prime;
+    
+    double orientation_rad = orientation * PI / 180;
+    double cos_diff = cos(phi - orientation_rad);
+    double sin_diff = sin(phi - orientation_rad);
+    
+    cv::Point2d p1(cos_diff, sin_diff);
+    cv::Point2d p2(asinh(f_prime * cos_diff / f), asin(f_prime * sin_diff));
+    p2 /= f_prime;
+    p1 /= sqrt(cos_diff * cos_diff + f * f * sin_diff * sin_diff);
+    p1 -= p2;
+    
+    double cos_orientation = cos(orientation_rad);
+    double sin_orientation = sin(orientation_rad);
+    
+    cv::Point2d transformed(
+        p1.x * cos_orientation - p1.y * sin_orientation,
+        p1.x * sin_orientation + p1.y * cos_orientation
+    );
+    return transformed * einsteinR * sqrt_f;
 }
