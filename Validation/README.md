@@ -25,6 +25,13 @@ in the same way as `resim/` and as the regression tests; this requires
 ImageMagick, and the montage step is skipped with a message if it is
 not installed.
 
+The Python environment is set up by `RegressionTest/bin/env.sh`,
+sourced by all the test scripts: it locates the repository root,
+sets `PYTHONPATH`, and selects the build venv interpreter
+(`venv/build/bin/python3`) if present, falling back to `python3`.
+The masked (convergence-ring) comparisons likewise share one
+program, `RegressionTest/bin/maskedcompare.py`.
+
 ## The tests
 
 | Test | Purpose | Status |

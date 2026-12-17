@@ -22,16 +22,8 @@
 #
 # Modernised from Test/Cluster (v3.0 era).
 
-rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
-PYTHONPATH=$rootdir/src
-export PYTHONPATH
-if test -x $rootdir/venv/build/bin/python3
-then
-   PYTHON=$rootdir/venv/build/bin/python3
-else
-   PYTHON=python3
-fi
-echo "Python: $PYTHON"
+# --- locate the repository root and the python interpreter -------------
+. `dirname $0`/../../RegressionTest/bin/env.sh
 
 cd `dirname $0` || exit 1
 

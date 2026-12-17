@@ -442,7 +442,8 @@ graph_info.json
 
 # Build
 build
-bin
+# Test scripts shared between the tests live in RegressionTest/bin/
+!RegressionTest/bin/
 
 # Test
 t
