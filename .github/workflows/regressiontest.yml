@@ -107,15 +107,15 @@ jobs:
       - name: makeimages
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
-          sh ../bin/makeimages.sh
+          sh ../../bin/makeimages.sh
       - name: compare
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
-          sh ../bin/compareimages.sh
+          sh ../../bin/compareimages.sh
       - name: montage
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
-          sh ../bin/montageimages.sh
+          sh ../../bin/montageimages.sh
       - name: artifact-preparation
         run: |
           mkdir -p dist/${{ matrix.os }}/python${{ matrix.python-version }}/${{ matrix.test-dir }}

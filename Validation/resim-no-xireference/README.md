@@ -79,7 +79,7 @@ fails if the resim error `E` exceeds
     E > max(2·T, 0.025)
 
 (norm of the difference divided by the pixel count, as in
-`RegressionTest/bin/compare.py`).  Anchoring the series at the
+`bin/compare.py`).  Anchoring the series at the
 centre of light instead of the apparent position changes the
 truncation error by less than the factor 2 on the present dataset —
 this is precisely the property that makes the ML mode viable.  The

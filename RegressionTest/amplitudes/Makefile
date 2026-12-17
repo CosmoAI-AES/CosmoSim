@@ -7,7 +7,7 @@ sie05.baseline:
 sis50.baseline:
 
 # The python interpreter is the shared testing environment selected
-# by RegressionTest/bin/env.sh (see Validation/README.md).  Make
+# by bin/env.sh (see Validation/README.md).  Make
 # runs recipes with $0 set to the shell itself, where env.sh's
 # rootdir detection cannot work, so the root is computed here and
 # passed on - env.sh keeps a rootdir that is already set.
@@ -21,12 +21,12 @@ export rootdir
 	sort $< > $@
 pm%.txt:
 	echo $*
-	. ../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens PM $* 
+	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens PM $* 
 sis%.txt:
 	echo $*
-	. ../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens SIS $* 
+	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens SIS $* 
 sie%.txt:
-	. ../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.sie --output $@ --lens SIE $* 
+	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.sie --output $@ --lens SIE $* 
 %.status: %.new %.baseline
 	( diff $^ && echo Regression test succeeds || echo Amplitudes discrepancy ) > $@
 

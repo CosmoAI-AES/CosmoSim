@@ -18,7 +18,7 @@ at the bottom.
   `build.sh` has installed both the Python package and the
   compiled extension, so edits and rebuilds are picked up without
   reinstalling.  This is the environment used by all the test
-  scripts (`RegressionTest/bin/env.sh` selects its interpreter)
+  scripts (`bin/env.sh` selects its interpreter)
   and the one to point IDEs at for interactive work.
 
 ## Build scripts

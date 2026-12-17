@@ -3,7 +3,7 @@
 #
 # Shared test-environment setup, sourced (with dot) by the test
 # scripts in Validation/ and Test/roulette-vs-raytrace/, and by
-# RegressionTest/bin/config.sh for the regression-test scripts.
+# bin/config.sh for the regression-test scripts.
 #
 # Sets and exports:
 #   rootdir    - the repository root, located by walking up from the

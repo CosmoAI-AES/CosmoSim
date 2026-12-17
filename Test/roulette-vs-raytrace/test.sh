@@ -34,7 +34,7 @@
 # and in test.log.
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -82,7 +82,7 @@ do
    fi
    $PYTHON -m CosmoSim --model Roulette -n $m -Z 600 --csvfile $dss \
            $ampopt -D Roulette$m || exit 2
-   $PYTHON $rootdir/RegressionTest/bin/compare.py -o stat$m --diff diff$m \
+   $PYTHON $rootdir/bin/compare.py -o stat$m --diff diff$m \
            Roulette$m Raytrace 2>/dev/null | tee stat$m/compare.log
 done
 
@@ -110,13 +110,13 @@ log "== Masked comparison (informational, no verdict) =="
 for m in 3 5
 do
    log "-- candidate Roulette$m, reference Roulette15 --"
-   capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --no-verdict \
+   capture $PYTHON $rootdir/bin/maskedcompare.py --no-verdict \
            --mode xi --diff diff$m \
            --amps amps-dataset.csv --input $dss \
            Raytrace Roulette$m Roulette15
 done
 log "-- Roulette15: ring-marked difference images --"
-capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --diff-only \
+capture $PYTHON $rootdir/bin/maskedcompare.py --diff-only \
         --mode xi --diff diff15 \
         --amps amps-dataset.csv --input $dss \
         Raytrace Roulette15
@@ -131,7 +131,7 @@ else
    for f in Roulette3/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+      $rootdir/bin/montage.sh 2 montage/$ff \
               actual/actual-$ff Raytrace/$ff \
               Roulette3/$ff diff3/$ff \
               Roulette5/$ff diff5/$ff \

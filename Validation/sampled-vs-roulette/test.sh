@@ -48,7 +48,7 @@
 # applies to the resim path only.
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -96,9 +96,9 @@ $PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --sampled --csvfile $dss \
 # images (its own threshold is disabled; the verdict comes from the
 # E vs max(2T, 0.025) criterion below).
 echo "== Unmasked relative norms (informational) ==" | tee test.log
-capture $PYTHON $rootdir/RegressionTest/bin/compare.py -t 1 --diff diff \
+capture $PYTHON $rootdir/bin/compare.py -t 1 --diff diff \
         Sampled8 Roulette8
-capture $PYTHON $rootdir/RegressionTest/bin/compare.py -t 1 \
+capture $PYTHON $rootdir/bin/compare.py -t 1 \
         Roulette8 Raytrace
 
 # --- verdict (E vs max(2T, 0.025)) ----------------------------------------
@@ -158,7 +158,7 @@ else
    for f in Roulette8/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+      $rootdir/bin/montage.sh 2 montage/$ff \
               actual/actual-$ff Roulette8/$ff Sampled8/$ff diff/$ff
    done
    log "Montages written to montage/ (actual|roulette / sampled|diff)."

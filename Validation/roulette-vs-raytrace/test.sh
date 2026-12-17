@@ -16,7 +16,7 @@
 # has no finer reference; it contributes only its ring-marked
 # difference image to the montage.
 #
-# The comparison is made by RegressionTest/bin/maskedcompare.py,
+# The comparison is made by bin/maskedcompare.py,
 # shared by all tests using the convergence-ring criterion.  The
 # mean relative norms per nterms are reported as information.
 #
@@ -38,7 +38,7 @@
 # which produced the same comparison as a TeX report.
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -86,7 +86,7 @@ do
    fi
    $PYTHON -m CosmoSim --model Roulette -n $m -Z 600 --csvfile $dss \
            $ampopt -D Roulette$m || exit 2
-   $PYTHON $rootdir/RegressionTest/bin/compare.py -o stat$m --diff diff$m \
+   $PYTHON $rootdir/bin/compare.py -o stat$m --diff diff$m \
            Roulette$m Raytrace 2>/dev/null | tee stat$m/compare.log
 done
 
@@ -112,7 +112,7 @@ EOF
 
 log ""
 log "== Masked comparison (convergence-ring criterion) =="
-capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py \
+capture $PYTHON $rootdir/bin/maskedcompare.py \
         --mode xi --diff diff8 \
         --amps amps-dataset.csv --input $dss \
         Raytrace Roulette8 Roulette15
@@ -121,7 +121,7 @@ status=$?
 # Ring-marked difference image for the finest truncation (montage
 # panel); no criterion, as it has no finer reference.
 log "-- Roulette15: ring-marked difference images --"
-capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --diff-only \
+capture $PYTHON $rootdir/bin/maskedcompare.py --diff-only \
         --mode xi --diff diff15 \
         --amps amps-dataset.csv --input $dss \
         Raytrace Roulette15
@@ -138,7 +138,7 @@ else
    for f in Roulette8/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+      $rootdir/bin/montage.sh 2 montage/$ff \
               actual/actual-$ff Raytrace/$ff \
               Roulette8/$ff diff8/$ff \
               Roulette15/$ff diff15/$ff

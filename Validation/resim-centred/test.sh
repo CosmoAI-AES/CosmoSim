@@ -45,7 +45,7 @@
 # report (comparison statistics and verdict) on stdout and in test.log.
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -97,10 +97,10 @@ $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 4
 # --- step 5: masked comparison ------------------------------------------
 # From here on the output is the final test report, which is written
 # to test.log in addition to stdout.  The comparison is made by
-# RegressionTest/bin/maskedcompare.py, shared by all tests that use
+# bin/maskedcompare.py, shared by all tests that use
 # the convergence-ring criterion.
 echo "== Step 5: masked comparison (resim vs raytrace) ==" | tee test.log
-capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py \
+capture $PYTHON $rootdir/bin/maskedcompare.py \
         --mode xi --centred --diff diff \
         --amps amps-single.csv,amps-cluster.csv \
         --input $dss,$dsc \
@@ -118,7 +118,7 @@ else
    for f in Raytrace/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 3 montage/$ff \
+      $rootdir/bin/montage.sh 3 montage/$ff \
               Raytrace/$ff diff/$ff Resim/$ff
    done
    log "Montage written to montage/ (Raytrace | diff | Resim);"

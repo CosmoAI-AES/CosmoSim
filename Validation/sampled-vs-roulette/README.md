@@ -27,7 +27,7 @@ Let E be the error of the **sampled** roulette images against the
 plain roulette images (nterms 8, the production setting), and T the
 plain series' own error against **exact raytracing**, both measured
 over the whole raster as the norm of the difference divided by the
-pixel count (as reported by `RegressionTest/bin/compare.py`).
+pixel count (as reported by `bin/compare.py`).
 The raytraced images are the baseline for both errors.  The test
 fails if
 

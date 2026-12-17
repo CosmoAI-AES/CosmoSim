@@ -22,7 +22,7 @@ there is no series that diverges anywhere.
 
 The test fails if the relative norm — the Euclidean distance
 divided by the pixel count, as reported by
-`RegressionTest/bin/compare.py` — exceeds
+`bin/compare.py` — exceeds
 
     relnorm > 0.0025
 

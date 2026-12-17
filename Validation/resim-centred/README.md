@@ -73,7 +73,7 @@ the resim error `E` exceeds
     E > max(2·T, 0.025)
 
 (norm of the difference divided by the pixel count, as in
-`RegressionTest/bin/compare.py`).  The floor catches gross
+`bin/compare.py`).  The floor catches gross
 misplacement (wrong frame bookkeeping in the centred export) on
 weakly lensed systems where `T` is negligible; the factor 2 allows
 for the different sampling grid of the resimulated raster.  A

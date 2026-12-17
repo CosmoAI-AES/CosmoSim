@@ -23,7 +23,7 @@
 # Modernised from LegacyTest/Cluster (v3.0 era).
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -54,10 +54,10 @@ $PYTHON -m CosmoSim --model Roulette -n 5 -Z 600 --csvfile singleton.csv -D sing
 
 # --- comparison (singleton cluster vs plain lens) -------------------------
 echo "== Comparison (singleton cluster vs plain lens) ==" | tee test.log
-capture $PYTHON $rootdir/RegressionTest/bin/compare.py \
+capture $PYTHON $rootdir/bin/compare.py \
         --diff diff-ray sing-ray ref-ray
 s1=$?
-capture $PYTHON $rootdir/RegressionTest/bin/compare.py \
+capture $PYTHON $rootdir/bin/compare.py \
         --diff diff-rou sing-rou ref-rou
 s2=$?
 
@@ -72,13 +72,13 @@ else
    for f in ref-ray/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 3 montage-ray/$ff \
+      $rootdir/bin/montage.sh 3 montage-ray/$ff \
               ref-ray/$ff diff-ray/$ff sing-ray/$ff
    done
    for f in ref-rou/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 3 montage-rou/$ff \
+      $rootdir/bin/montage.sh 3 montage-rou/$ff \
               ref-rou/$ff diff-rou/$ff sing-rou/$ff
    done
    log "Montages written to montage-ray/ and montage-rou/ (reference | diff | singleton)."

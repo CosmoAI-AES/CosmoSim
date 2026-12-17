@@ -18,7 +18,7 @@
 # (comparison statistics and verdict) on stdout and in test.log.
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -58,7 +58,7 @@ echo "== Step 3: image comparison ==" | tee test.log
 
 # Detailed per-image stats and diff images (informational; compare.py
 # exits 1 on any difference at all).
-capture $PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff/ Original Resim
+capture $PYTHON $rootdir/bin/compare.py --diff diff/ Original Resim
 
 # Pass/fail decision with tolerance for CSV float round-trip:
 log ""
@@ -112,7 +112,7 @@ else
    for f in Original/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 3 montage/$ff \
+      $rootdir/bin/montage.sh 3 montage/$ff \
               Original/$ff diff/$ff Resim/$ff
    done
    log "Montage written to montage/ (Original | diff | Resim)."

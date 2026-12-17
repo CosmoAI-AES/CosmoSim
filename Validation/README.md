@@ -28,14 +28,14 @@ in the same way as `resim/` and as the regression tests; this requires
 ImageMagick, and the montage step is skipped with a message if it is
 not installed.
 
-The Python environment is set up by `RegressionTest/bin/env.sh`,
+The Python environment is set up by `bin/env.sh`,
 sourced by all the test scripts: it locates the repository root,
 sets `PYTHONPATH`, and selects the testing environment interpreter
 (`.venv/test/bin/python3`, created by `Setup/testvenv.sh`) if
 present, falling back to `python3` with a warning if it is not
 (the CI workflows rely on this fallback).
 The masked (convergence-ring) comparisons likewise share one
-program, `RegressionTest/bin/maskedcompare.py`.
+program, `bin/maskedcompare.py`.
 
 ## The tests
 
@@ -91,7 +91,7 @@ the convergence ring is in general *not* centred in the frame.
   R = |lens − c1| in no-xireference mode); the comparison is masked
   to the interior of this ring, and the ring is marked on the
   difference images in the montage.  The masked comparison is
-  implemented by `RegressionTest/bin/maskedcompare.py`, shared by
+  implemented by `bin/maskedcompare.py`, shared by
   all tests using this criterion.  Inside the ring the residual is
   the n=8 truncation error of the series, which varies by two orders
   of magnitude across the dataset (from 2e-3 for weakly lensed

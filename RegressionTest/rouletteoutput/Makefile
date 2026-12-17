@@ -1,6 +1,6 @@
 # (C) 2023: Hans Georg Schaathun <georg@schaathun.net> 
 
-export PATH := ../bin:$(PATH)
+export PATH := ../../bin:$(PATH)
 
 all: alltests
 

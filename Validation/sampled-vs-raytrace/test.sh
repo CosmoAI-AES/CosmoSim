@@ -39,7 +39,7 @@
 # applies to the resim path only.
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../RegressionTest/bin/env.sh
+. `dirname $0`/../../bin/env.sh
 
 cd `dirname $0` || exit 1
 
@@ -82,7 +82,7 @@ $PYTHON -m CosmoSim --model Raytrace -Z 600 --sampled --csvfile $dss \
 # compare.py gives the verdict: it fails if the relative norm
 # exceeds the tolerance on any image.
 echo "== Comparison (sampled vs analytic; tolerance 0.0025) ==" | tee test.log
-capture $PYTHON $rootdir/RegressionTest/bin/compare.py -t 0.0025 --diff diff \
+capture $PYTHON $rootdir/bin/compare.py -t 0.0025 --diff diff \
         Sampled Raytrace
 status=$?
 
@@ -96,7 +96,7 @@ else
    for f in Raytrace/*
    do
       ff=`basename $f`
-      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+      $rootdir/bin/montage.sh 2 montage/$ff \
               actual/actual-$ff Raytrace/$ff Sampled/$ff diff/$ff
    done
    log "Montages written to montage/ (actual|analytic / sampled|diff)."
