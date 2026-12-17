@@ -19,13 +19,6 @@ All scripts date from the v3.0 era and use paths and options
 longer exist; they are kept as documentation of what was tested, not
 as runnable tests.
 
-+ **roulette/** — convergence of the roulette series: the same
-  systems are raytraced and simulated with the Roulette model at
-  nterms 3, 5, and 15; per-image statistics, difference images,
-  and a LaTeX report are produced.  Purpose: the roulette image
-  must approach the exact image as nterms grows.  *Superseded by
-  `Validation/roulette-vs-raytrace/`.*
-
 + **roulette-xiref/** — the same comparison run with
   `--xireference` (the dataset file is missing from the directory).
   *Superseded by `Validation/roulette-vs-raytrace/`.*
