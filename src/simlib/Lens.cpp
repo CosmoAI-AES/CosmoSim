@@ -15,7 +15,7 @@ cv::Point2d Lens::getXi( cv::Point2d eta ) {
 
    cv::Point2d xi0, xi1 = eta ;
    int cont = 1, count = 0, maxcount = 200 ;
-   double dist, dist0=pow(10,12), threshold = 0.02 ;
+   double dist, dist0=pow(10,12), threshold = 1e-9 ;
 
    /** This block makes a fix-point iteration to find \xi. */
    while ( cont ) {
@@ -55,9 +55,9 @@ double Lens::getAlpha( cv::Point2d xi, int m, int s ) { throw NotImplemented() ;
 double Lens::getBeta( cv::Point2d xi, int m, int s ) { throw NotImplemented() ; }
 
 double Lens::criticalXi( double phi ) const {
-   cv::Point2d xi ; 
+   cv::Point2d xi ;
    int cont = 1, count = 0, maxcount = 200 ;
-   double dist, dist0=pow(10,12), threshold = 0.02 ;
+   double dist, dist0=pow(10,12), threshold = 1e-9 ;
 
    double r0, r1 = 10 ;
 
@@ -70,7 +70,9 @@ double Lens::criticalXi( double phi ) const {
       if (DEBUG) std::cout
 	   << "[Lens::criticalXi] Fix pt it'n " << count << "; r0=" << r0 << std::endl ;
       r1 = sqrt( x * x + y * y ) ;
-      dist = r0 - r1 ;
+      /* Use the absolute step size: a negative step (overshoot) must
+       * not terminate the iteration before the step is small. */
+      dist = fabs( r0 - r1 ) ;
       if ( dist < threshold ) cont = 0 ;
       if ( ++count > maxcount ) cont = 0 ;
    }
