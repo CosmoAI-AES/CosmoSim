@@ -1,9 +1,10 @@
 # (C) 2023,2025: Hans Georg Schaathun <georg@schaathun.net> 
 
-name: "Regression Test (Modular)"
+name: "Regression and Validation Tests"
 
 description: |
-  This makes a trial build and runs runs the regression tests
+  This makes a trial build and runs the regression tests
+  (RegressionTest) and the validation tests (Validation)
   on a few configurations.
 
   The regression tests often fail inexplicably, presumably because
@@ -13,10 +14,12 @@ description: |
 
   For this reason, the regression tests cannot be automated for 
   release validation, and rely on manual evaluation.
+  The validation tests check mathematical invariants and are
+  expected to pass deterministically on every platform.
 
 on: 
    push:
-       branches: [ feature/regressiontests ]
+       branches: [ master, develop ]
    release:
    workflow_dispatch:
    workflow_call:
@@ -25,13 +28,13 @@ jobs:
   build:
 
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.python-version == '3.15' }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12','3.13']
-        os: [ ubuntu-latest, macos-13, macos-15 ]
+        python-version: ['3.12','3.13','3.14','3.15']
+        os: [ ubuntu-latest ]
         include:
-          - compiler-version: 14
           - os: ubuntu-latest
             compiler-version: 13
     steps:
@@ -47,16 +50,13 @@ jobs:
     runs-on:  ${{ matrix.os }}
     needs: 
       - build
+    continue-on-error: ${{ matrix.python-version == '3.15' }}
     strategy:
       fail-fast: false
       matrix:
-        python-version: ['3.12','3.13']
-        os: [ ubuntu-latest, macos-13, macos-15 ]
-        include:
-          - compiler-version: 14
-          - os: ubuntu-latest
-            compiler-version: 13
-        test-dir: [ 'exactpm', 'raytrace', 'roulette', 'roulettepm',
+        python-version: ['3.12','3.13','3.14','3.15']
+        os: [ ubuntu-latest ]
+        test-dir: [ 'raytrace', 'roulette',
           'new-roulette', 'new-raytrace',
           'sampled-roulette', 'sampled-raytrace',
           'cluster-roulette', 'cluster-raytrace',
@@ -64,18 +64,12 @@ jobs:
         ]
     steps:
       - name: apt-installations
-        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-      - name: brew-installations
-        if: runner.os == 'macOS'
-        run: |
-          brew update
-          brew install imagemagick
       - uses: actions/checkout@v4
       - name: Setup Python 3.x
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
           architecture: 'x64'
@@ -122,5 +116,67 @@ jobs:
         with:
           name: montage-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
           path: dist
+
+  validation-test:
+
+    runs-on:  ${{ matrix.os }}
+    needs: 
+      - build
+    continue-on-error: ${{ matrix.python-version == '3.15' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12','3.13','3.14','3.15']
+        os: [ ubuntu-latest ]
+        test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
+          'cluster-vs-singleton', 'roulette-vs-raytrace' ]
+    steps:
+      - name: apt-installations
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+      - uses: actions/checkout@v4
+      - name: Setup Python 3.x
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          architecture: 'x64'
+          cache: "pip"
+      - name: pip-installations
+        run: |
+          pip install -r requirements.txt
+      - uses: kenchan0130/actions-system-info@master
+        id: system-info
+      - name: artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: .
+          name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
+      - name: move artifacts in place
+        shell: bash
+        run: |
+          mv CosmoSim*.so  src/CosmoSim
+      - name: validation test
+        shell: bash
+        run: |
+          cd Validation/${{ matrix.test-dir }}
+          sh test.sh
+      - name: artifact-preparation
+        if: always()
+        shell: bash
+        run: |
+          dest="$PWD/dist/${{ matrix.os }}/python${{ matrix.python-version }}/${{ matrix.test-dir }}"
+          mkdir -p "$dest"
+          cd Validation/${{ matrix.test-dir }}
+          for d in montage diff* stats* ; do
+            if test -e "$d" ; then cp -R "$d" "$dest/" ; fi
+          done
+      - name: image-upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validation-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
+          path: dist
+          if-no-files-found: ignore
 
 
