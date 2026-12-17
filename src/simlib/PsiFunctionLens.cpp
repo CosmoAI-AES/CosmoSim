@@ -5,6 +5,7 @@
 
 #include <symengine/parser.h>
 #include <fstream>
+#include <string>
 
 PsiFunctionLens::PsiFunctionLens() { 
    if (DEBUG>1) std::cout << "[PsiFunctionLens] init " << this->idString() << "\n" ;
@@ -83,9 +84,11 @@ void PsiFunctionLens::setFile( std::string fn ) {
 void PsiFunctionLens::setEinsteinR( double r ) { einsteinR = r ; }
 double PsiFunctionLens::getEinsteinR() const { return einsteinR ; }
 void PsiFunctionLens::setRatio( double r ) { 
-   ellipseratio = r ; 
-   if ( r >= 1 ) ellipseratio = 0.999 ;
-   if ( r <= 0 ) ellipseratio = 0.001 ;
+   if ( r >= 1.0 || r <= 0.0 ) {
+        throw std::invalid_argument(
+            "ellipseratio must be in (0,1) interval, got: " + std::to_string(r));
+   }
+   ellipseratio = r ;
 }
 void PsiFunctionLens::setOrientation( double r ) { orientation = r ; }
 double PsiFunctionLens::getOrientation() const { return this->orientation ; }
