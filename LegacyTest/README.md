@@ -35,8 +35,9 @@ as runnable tests.
   (the no-xireference path, validated against exact raytracing).*
 
 + **SIS/** and **SIE/** — cross-backend consistency: `sis.sh` and
-  `sie.sh` run the shared datasets (`../sis.csv`, `../sie.csv`)
-  through several named simulator configurations (`ss`, `pss`,
+  `sie.sh` run their shared datasets (`sis.csv`, `sie.csv`, both
+  removed in December 2026, see below) through several named
+  simulator configurations (`ss`, `pss`,
   `fs`, `rs` resp. `srousie`, `sraysie`, `rousie`, `raysie` —
   sampled/fast/roulette/raytrace variants), and `compare.sh` cross-
   compares the outputs.  Purpose: all backends must produce the
@@ -72,15 +73,24 @@ as runnable tests.
   agreement between the tables is a cross-check of the symbolic
   machinery.
 
-+ `sie.csv`, `sis.csv` — datasets used by the now-removed **SIE/**
-  and **SIS/** tests:
-  Sérsic sources lensed by SIE (various axis ratios and
-  orientations) and SIS, respectively.  Both are now fully
-  represented in `Validation/roulette-vs-raytrace/`: the SIE grid
-  was carried over as the `sie*`/`sies*`/`sis*` families, and the
-  SIS grid was added in December 2026 as the `sisg*` family (the
-  28 rows collapse to 11 unique systems under a SIS lens, which
-  ignores `ellipseratio` and `orientation`; the 11th — the legacy
-  `sis07`, a source exactly at the lens centre — is excluded
-  because it lenses to an Einstein ring, for which the
-  convergence-ring criterion is undefined).
++ `sie.csv`, `sis.csv` — the datasets of the now-removed **SIE/**
+  and **SIS/** tests: Sérsic sources lensed by SIE (various axis
+  ratios and orientations) and SIS, respectively; removed in
+  December 2026 after verification against
+  `Validation/roulette-vs-raytrace/`:
+
+  - The SIS grid is fully represented there: the 28 rows collapse
+    to 11 unique systems under a SIS lens, which ignores
+    `ellipseratio` and `orientation`; 10 are the `sisg*` family,
+    and the 11th — the legacy `sis07`, a source exactly at the
+    lens centre — is excluded because it lenses to an Einstein
+    ring, for which the convergence-ring criterion is undefined.
+
+  - The SIE grid is represented only in part: the `sie*`/`sis*`
+    rows were carried over, but the modern `sies*` family is a
+    *different* grid — its source sits at (0.1, 0), essentially
+    at the lens centre, inherited from the June 2024
+    `Test/SIE/sie.csv`, whereas the legacy `sies*` rows place the
+    source at (12, 0), where the orientation sweep has a visible
+    effect (at (0.1, 0) the 28 images come out nearly identical).
+    The legacy offset-Sérsic sweep was not preserved.
