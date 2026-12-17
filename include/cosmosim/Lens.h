@@ -54,8 +54,8 @@ public:
 
 class SampledLens : public Lens {
 private:
-    std::array<std::array<double, 202>, 201> alphas_val;
-    std::array<std::array<double, 202>, 201> betas_val;
+    std::array<std::array<double, 202>, 201> alphas_val {};
+    std::array<std::array<double, 202>, 201> betas_val {};
 protected:
     cv::Mat psi, psiX, psiY ;
 public:
@@ -80,8 +80,8 @@ public:
 
 class PsiFunctionLens : public Lens {
 private:
-    std::array<std::array<double, 202>, 201> alphas_val;
-    std::array<std::array<double, 202>, 201> betas_val;
+    std::array<std::array<double, 202>, 201> alphas_val {};
+    std::array<std::array<double, 202>, 201> betas_val {};
     Amplitudes *amp = NULL ;
     bool local=false ; /* Is amp allocated by this instance? */ 
 protected:
@@ -174,8 +174,8 @@ public:
 
 class ClusterLens : public PsiFunctionLens {
 private:
-    std::array<std::array<double, 202>, 201> alphas_val;
-    std::array<std::array<double, 202>, 201> betas_val;
+    std::array<std::array<double, 202>, 201> alphas_val {};
+    std::array<std::array<double, 202>, 201> betas_val {};
     PsiFunctionLens *lens[MAXCLUSTER] ;
     double xshift[MAXCLUSTER], yshift[MAXCLUSTER] ;
     int nlens = 0 ;

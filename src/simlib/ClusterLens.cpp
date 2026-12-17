@@ -62,7 +62,10 @@ void ClusterLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
        this->lens[i]->calculateAlphaBeta(
              xi - cv::Point2d( xshift[i], yshift[i] ), nterms ) ;
        for (int m = 0; m <= nterms; m++){
-         for (int s = 0; s <= (m+1); s++){
+         /* Amplitudes vanish for even m+s, cf. the roulette definition,
+          * and calculateAlphaBeta() only fills the slots with odd m+s.
+          * Summing only these slots avoids reading the other slots. */
+         for (int s = (m+1)%2; s <= (m+1); s+=2){
             alphas_val[m][s] += this->lens[i]->getAlphaXi(m,s) ;
             betas_val[m][s] += this->lens[i]->getBetaXi(m,s) ;
          }
