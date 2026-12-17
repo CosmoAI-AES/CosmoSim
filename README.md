@@ -14,8 +14,9 @@ The core team is
 + [Dr.  Ben David Normann]() - computer science and mathematics
 + [Hans Georg Schaathun]() - cosmology  and mathematics
 
-Documentation is on the [web site](https://cosmoai-aes.github.io/),
-The notes below is just a brief synopsis.
+For more information on the project, mathematical models,
+and demos, see [web site](https://cosmoai-aes.github.io/).
+The API is documented in [doxygen](https://cosmoai-aes.github.io/CosmoSim/).
 
 ## Installation Guide
 
@@ -94,9 +95,10 @@ Further documentation and examples are found on the
 
 ## Testing
 
-There are two sets of tests included with the source.
+There are three sets of tests included with the source.
 
 - Validation directory.  Validation tests check internal consistency, 
   usually by comparing two different simulation modes against each other.
 - RegressionTest directory.  The regression test compare output to stored
   output from previous versions and check for changes.
+- Test directory with exploratory tests which require manual validation.  
