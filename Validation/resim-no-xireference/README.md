@@ -104,6 +104,7 @@ validation of the exported data.
 
 `./test.sh` from this directory, or
 `sh Validation/resim-no-xireference/test.sh` from the repository
-root.  The script locates the repository root itself.  ImageMagick
+root.  The script locates the repository root itself.  The final
+report is also written to `test.log` in this directory.  ImageMagick
 is used for the montage if installed; the montage step is skipped
 with a warning otherwise.

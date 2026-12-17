@@ -12,7 +12,9 @@
 # decrease as nterms increases.
 #
 # Output: per-image stats in stat<n>/, difference images in diff<n>/,
-# and montages (actual | roulette | diff) in montage/.
+# and montages (actual | roulette | diff) in montage/.  The final
+# report (summary statistics and verdict) is written to test.log in
+# addition to stdout.
 #
 # The number of systems simulated is limited by $MAXCOUNT (default 12
 # of the 72 in dataset.csv); set MAXCOUNT="" to simulate all.
@@ -42,6 +44,7 @@ else
 fi
 
 rm -rf Raytrace actual Roulette3 Roulette5 Roulette15 diff3 diff5 diff15 stat3 stat5 stat15 montage
+rm -f test.log test.tmp
 mkdir -p Raytrace actual montage
 
 echo "== Raytrace model =="
@@ -64,8 +67,12 @@ if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
 then
    CONVERT="magick convert"
 fi
-if test -n "$CONVERT"
+if test -z "$CONVERT"
 then
+   echo "ImageMagick is not installed - skipping montage."
+else
+   rm -rf montage
+   mkdir -p montage
    for f in Roulette3/*
    do
       ff=`basename $f`
@@ -78,9 +85,11 @@ then
    echo "Montages written to montage/ (actual|raytrace / roulette|diff per nterms)."
 fi
 
-echo ""
-echo "== Summary: relative norms per nterms =="
-$PYTHON - <<'EOF'
+# --- final report: summary statistics and verdict -------------------------
+# The report is written to test.log in addition to stdout.
+echo "" | tee test.log
+echo "== Summary: relative norms per nterms ==" | tee -a test.log
+$PYTHON - > test.tmp <<'EOF'
 import re
 import cv2 as cv
 import sys
@@ -123,4 +132,7 @@ if means.get(15, 0) > means.get(3, 1) * 1.02:
     sys.exit(1)
 print("TEST SUCCEEDED: the roulette series converges towards raytracing.")
 EOF
-exit $?
+status=$?
+tee -a test.log < test.tmp
+rm -f test.tmp
+exit $status

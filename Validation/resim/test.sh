@@ -12,6 +12,10 @@
 # are round-tripped through a CSV file with limited float precision,
 # so a few borderline pixels may flip.  The test therefore fails only
 # if the differences exceed a small tolerance; see the README.
+#
+# Output: per-image difference images in diff/, montages
+# (Original | diff | Resim) in montage/, and the final report
+# (comparison statistics and verdict) on stdout and in test.log.
 
 # --- locate the repository root and the python interpreter -------------
 rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
@@ -30,6 +34,7 @@ cd `dirname $0` || exit 1
 opts="--model Roulette -n 8 -Z 600"
 
 rm -rf Original Resim diff stats
+rm -f test.log test.tmp
 mkdir -p Original Resim diff stats
 
 # --- step 1: one-step roulette simulation with amplitude export --------
@@ -43,13 +48,16 @@ $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-single.csv  -D Resim || exit 2
 $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 2
 
 # --- step 3: compare the image outputs ---------------------------------
-echo "== Step 3: image comparison =="
+# From here on the output is the final test report, which is written
+# to test.log in addition to stdout.
+echo "== Step 3: image comparison ==" | tee test.log
 # Detailed per-image stats and diff images (informational; exits 1 on
 # any difference at all):
-$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff/ Original Resim
+$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff/ Original Resim \
+        | tee -a test.log
 
 # Pass/fail decision with tolerance for CSV float round-trip:
-$PYTHON - <<'EOF'
+$PYTHON - > test.tmp <<'EOF'
 import cv2 as cv
 import numpy as np
 import os, sys
@@ -87,8 +95,11 @@ else:
           f"(max |diff| <= {MAXDIFF}, differing pixels <= {MAXFRAC:.0%}).")
 EOF
 status=$?
+tee -a test.log < test.tmp
+rm -f test.tmp
+
 # --- step 4: montage images (Original | diff | Resim) ------------------
-echo "== Step 4: montage =="
+echo "== Step 4: montage ==" | tee -a test.log
 CONVERT=`command -v convert || true`
 if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
 then
@@ -96,7 +107,7 @@ then
 fi
 if test -z "$CONVERT"
 then
-   echo "ImageMagick is not installed - skipping montage."
+   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
 else
    rm -rf montage
    mkdir -p montage
@@ -105,9 +116,10 @@ else
       ff=`basename $f`
       $CONVERT Original/$ff diff/$ff Resim/$ff +append montage/$ff
    done
-   echo "Montage written to montage/ (Original | diff | Resim)."
+   echo "Montage written to montage/ (Original | diff | Resim)." \
+        | tee -a test.log
 fi
 
-echo ""
-echo "Compared $(ls Original | wc -l) images."
+echo "" | tee -a test.log
+echo "Compared $(ls Original | wc -l) images." | tee -a test.log
 exit $status

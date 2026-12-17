@@ -39,6 +39,7 @@ The datasets cover a wide range of models:
 Usage:  `./test.sh`  (from this directory).
 The script locates the repository root itself, so it can also be run
 as `sh Validation/resim/test.sh` from the repository root.
+The final report is also written to `test.log` in this directory.
 
 For each image a montage is written to `montage/`, showing the
 original image, the difference image, and the resimulated image side

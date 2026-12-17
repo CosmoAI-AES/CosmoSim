@@ -17,6 +17,14 @@ and moved here (see each test's header for its provenance).
 Run each test with `sh <testdir>/test.sh` from this directory (the
 scripts locate the repository root themselves).
 
+Each test writes its final report — the comparison statistics and the
+pass/fail verdict — to `test.log` in the test directory, in addition
+to printing it on stdout.  Each test also writes montage images
+(reference | difference | test images side by side) to `montage*/`
+in the same way as `resim/` and as the regression tests; this requires
+ImageMagick, and the montage step is skipped with a message if it is
+not installed.
+
 ## The tests
 
 | Test | Purpose | Status |

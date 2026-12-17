@@ -15,6 +15,11 @@
 # is zero here, so this exercises the bookkeeping rather than the shift
 # itself; see RegressionTest/cluster-roulette for shifted members).
 #
+# Output: difference images in diff-ray/ and diff-rou/, montages
+# (reference | diff | singleton) in montage-ray/ and montage-rou/, and
+# the final report (comparison statistics and verdict) on stdout and
+# in test.log.
+#
 # Modernised from Test/Cluster (v3.0 era).
 
 rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
@@ -30,7 +35,8 @@ echo "Python: $PYTHON"
 
 cd `dirname $0` || exit 1
 
-rm -rf ref-ray sing-ray ref-rou sing-rou diff-ray diff-rou
+rm -rf ref-ray sing-ray ref-rou sing-rou diff-ray diff-rou montage-ray montage-rou
+rm -f test.log test.tmp
 mkdir -p ref-ray sing-ray ref-rou sing-rou diff-ray diff-rou
 
 echo "== Raytrace mode =="
@@ -41,17 +47,52 @@ echo "== Roulette mode =="
 $PYTHON -m CosmoSim --model Roulette -n 5 -Z 600 --csvfile reference.csv -D ref-rou  || exit 2
 $PYTHON -m CosmoSim --model Roulette -n 5 -Z 600 --csvfile singleton.csv -D sing-rou || exit 2
 
-echo "== Comparison (singleton cluster vs plain lens) =="
-$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff-ray sing-ray ref-ray
+echo "== Comparison (singleton cluster vs plain lens) ==" | tee test.log
+$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff-ray sing-ray ref-ray \
+        > test.tmp
 s1=$?
-$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff-rou sing-rou ref-rou
+tee -a test.log < test.tmp
+rm -f test.tmp
+$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff-rou sing-rou ref-rou \
+        > test.tmp
 s2=$?
+tee -a test.log < test.tmp
+rm -f test.tmp
 
-echo ""
+# --- montage (reference | diff | singleton) ------------------------------
+echo "== Montage (reference | diff | singleton) ==" | tee -a test.log
+CONVERT=`command -v convert || true`
+if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
+then
+   CONVERT="magick convert"
+fi
+if test -z "$CONVERT"
+then
+   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+else
+   rm -rf montage-ray montage-rou
+   mkdir -p montage-ray montage-rou
+   for f in ref-ray/*
+   do
+      ff=`basename $f`
+      $CONVERT ref-ray/$ff diff-ray/$ff sing-ray/$ff +append montage-ray/$ff
+   done
+   for f in ref-rou/*
+   do
+      ff=`basename $f`
+      $CONVERT ref-rou/$ff diff-rou/$ff sing-rou/$ff +append montage-rou/$ff
+   done
+   echo "Montages written to montage-ray/ and montage-rou/" \
+        "(reference | diff | singleton)." | tee -a test.log
+fi
+
+echo "" | tee -a test.log
 if test $s1 -eq 0 -a $s2 -eq 0
 then
-   echo "TEST SUCCEEDED: one-member clusters reproduce the plain lens."
+   echo "TEST SUCCEEDED: one-member clusters reproduce the plain lens." \
+        | tee -a test.log
 else
-   echo "TEST FAILED: one-member clusters differ from the plain lens."
+   echo "TEST FAILED: one-member clusters differ from the plain lens." \
+        | tee -a test.log
 fi
 exit $(( s1 || s2 ))

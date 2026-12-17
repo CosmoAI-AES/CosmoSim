@@ -1,0 +1,22 @@
+# Output of the validation tests (see each test's test.sh).
+# PNG images, logs (*.log), and scratch files (*.tmp) are already
+# ignored by the repository root .gitignore.
+
+# Simulated and comparison images
+Original/
+Resim/
+Raytrace/
+Onestep/
+Roulette*/
+actual/
+ref-*/
+sing-*/
+
+# Difference images, montages, statistics, and reports
+diff*/
+montage*/
+stat*/
+
+# Exported roulette amplitudes (the dataset CSV files are committed)
+amps-*.csv
+onestep-*.csv

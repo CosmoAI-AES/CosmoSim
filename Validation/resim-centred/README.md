@@ -84,6 +84,7 @@ log and shows the deterioration towards the ring boundary.
 
 `./test.sh` from this directory, or
 `sh Validation/resim-centred/test.sh` from the repository root.
-The script locates the repository root itself.  ImageMagick is used
+The script locates the repository root itself.  The final report is
+also written to `test.log` in this directory.  ImageMagick is used
 for the montage if installed; the montage step is skipped with a
 warning otherwise.

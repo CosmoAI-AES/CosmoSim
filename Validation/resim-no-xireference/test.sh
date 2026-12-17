@@ -49,6 +49,10 @@
 # truncation error by less than the factor 2 on the present dataset;
 # the floor catches gross misplacement (e.g. wrong source offsets) on
 # weakly lensed systems where T is negligible.
+#
+# Output: masked difference images with the convergence ring marked in
+# diff/, montages (Raytrace | diff | Resim) in montage/, and the final
+# report (comparison statistics and verdict) on stdout and in test.log.
 
 # --- locate the repository root and the python interpreter -------------
 rootdir=`( cd \`dirname $0\`/../.. ; pwd )`
@@ -69,6 +73,7 @@ dsc=../resim/clusters.csv
 
 rm -rf Raytrace Onestep Roulette Resim diff montage stats
 rm -f amps.csv amps-single.csv amps-cluster.csv onestep-single.csv onestep-cluster.csv
+rm -f test.log test.tmp
 mkdir -p Raytrace Onestep Roulette Resim diff
 
 # --- step 1: exact raytracing (uncentred; centred in step 5) ------------
@@ -96,8 +101,10 @@ $PYTHON -m CosmoSim -n 8 -Z 600 --no-xireference --roulette amps-single.csv  -D 
 $PYTHON -m CosmoSim -n 8 -Z 600 --no-xireference --roulette amps-cluster.csv -D Resim || exit 4
 
 # --- step 5: masked comparison ------------------------------------------
-echo "== Step 5: masked comparison (resim vs raytrace) =="
-$PYTHON - <<'EOF'
+# From here on the output is the final test report, which is written
+# to test.log in addition to stdout.
+echo "== Step 5: masked comparison (resim vs raytrace) ==" | tee test.log
+$PYTHON - > test.tmp <<'EOF'
 import cv2 as cv
 import numpy as np
 import pandas as pd
@@ -192,25 +199,33 @@ print("TEST SUCCEEDED: resimulated images match exact raytracing "
       f"truncation error (floor {FLOOR}).")
 EOF
 status=$?
+tee -a test.log < test.tmp
+rm -f test.tmp
 
 # --- step 6: montage (Raytrace | diff | Resim) ---------------------------
+echo "== Step 6: montage ==" | tee -a test.log
 CONVERT=`command -v convert || true`
 if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
 then
    CONVERT="magick convert"
 fi
-if test -n "$CONVERT"
+if test -z "$CONVERT"
 then
+   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+else
+   rm -rf montage
    mkdir -p montage
    for f in Raytrace/*
    do
       ff=`basename $f`
       $CONVERT Raytrace/$ff diff/$ff Resim/$ff +append montage/$ff
    done
-   echo "Montage written to montage/ (Raytrace | diff | Resim);"
-   echo "the circle on the diff panel marks the convergence ring."
+   echo "Montage written to montage/ (Raytrace | diff | Resim);" \
+        | tee -a test.log
+   echo "the circle on the diff panel marks the convergence ring." \
+        | tee -a test.log
 fi
 
-echo ""
-echo "Compared $(ls Raytrace | wc -l) images."
+echo "" | tee -a test.log
+echo "Compared $(ls Raytrace | wc -l) images." | tee -a test.log
 exit $status
