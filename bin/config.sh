@@ -39,7 +39,12 @@ test -n "$CONVERT" && $CONVERT --version
 
 if test x$COSMOSIM_DEVELOPING = xyes
 then
-   ( cd $rootdir && cmake --build build ) || exit 10
+   # Rebuild AND reinstall into src/:  the test environment imports
+   # the compiled module from src/, while cmake --build alone only
+   # refreshes build/lib/.  Without the install step the tests
+   # would silently run against the previously installed module.
+   ( cd $rootdir && cmake --build build \
+     && cmake --install build --prefix src ) || exit 10
 else
    echo Warning!  Binaries are not recompiled and may be obsolete.
 fi
