@@ -64,8 +64,8 @@ if __name__ == "__main__":
 
     parser.add_argument('-f', '--files', action='store_true', 
             help="Compare individual files")
-    parser.add_argument('-t', '--threshold', default=0.001,
-            help="Threshold for masked comparison")
+    parser.add_argument('-t', '--threshold', default=0.001, type=float,
+            help="Tolerance: the comparison fails if relnorm exceeds this")
     parser.add_argument('-m', '--masked', action='store_true',
             help="Masked comparison")
     parser.add_argument('dir1')
@@ -75,10 +75,10 @@ if __name__ == "__main__":
     parser.add_argument('-o','--stats',required=False)
     args = parser.parse_args()
 
-    if args.threshold: 
-        threshold = int(args.threshold)
-    else:
-        threshold = 0.001
+    # threshold is a float (argparse type above); the old int() cast
+    # truncated the 0.001 default to 0, effectively demanding pixel-perfect
+    # equality.
+    threshold = args.threshold
 
     if args.files:
         comparefiles(args.dir1,args.dir2,args.diff)
@@ -104,11 +104,20 @@ if __name__ == "__main__":
                 maskedresults.append( maskedCompare( r["diff"], f3 ) )
             # The dff image was needed for maskedCompare, but takes too much memory to keep
             r["diff"] = None   
-      badresults = [ r for r in results if r["norm"] > 0 ]
-      badresults.sort(key=lambda x : x["relnorm"])
-      print( "Bad results sorted by distance:" )
-      for r in badresults:
+      # Images with any pixel difference (informational).  Small
+      # differences are expected across platforms: rounding noise and
+      # implementation-defined RNG distributions (std::<random>) leave
+      # a few pixels a few grey levels apart, with relnorm ~1e-5.
+      diffresults = [ r for r in results if r["norm"] > 0 ]
+      diffresults.sort(key=lambda x : x["relnorm"])
+      print( "Images with pixel differences, sorted by distance:" )
+      for r in diffresults:
           print( f'{r["filename"]}: {r["relnorm"]} ({r["norm"]}) range {(r["maximum"],r["minimum"])}' )
+
+      # Failure requires the difference to exceed the tolerance.
+      badresults = [ r for r in results if r["relnorm"] > threshold ]
+      print( f"Comparison threshold (relnorm) {threshold}: "
+             + f"{len(badresults)} image(s) exceed it." )
 
       if args.stats:
           for r in results:
