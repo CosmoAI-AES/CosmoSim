@@ -31,13 +31,16 @@ the legacy offset-Sérsic `sies*` sweep was not preserved) and
 ## Remaining contents
 
 + **tweak2/** — not a validation: individual exported amplitudes
-  (e.g. `alpha[5][2]`, `beta[5][2]`) are scaled up or zeroed
-  (`tweak.py`) and the systems are resimulated, producing a LaTeX
-  report.  Purpose: visualise what each roulette amplitude encodes
-  (image morphology terms).  Not superseded; potentially useful as
-  a notebook for the wiki.  The scripts date from the v3.0 era and
-  use paths and options (`pythonenv/`, `CosmoSimPy/`) that no
-  longer exist.
+  (e.g. `alpha[5][2]`, `beta[5][2]`) are scaled up or zeroed and the
+  systems are resimulated, visualising what each roulette amplitude
+  encodes (image morphology terms).  Revamped (December 2026) as a
+  paired Jupyter notebook: `tweak2.md` (jupytext/MyST, the source
+  kept in git) and the executed `tweak2.ipynb`, regenerating the
+  whole flow with the current simulator on the modernised
+  `dataset.csv`; regenerate with
+  `jupytext --to ipynb --execute tweak2.md`.  The shell pipeline of
+  the v3.0 era (`tweak.sh`, `tweak.py`, the `tweak.tex` report) is
+  replaced by the notebook, and the LaTeX montage by inline figures.
 
 + **TeX/** and **TeX/SIE/** — symbolic generation of the roulette
   amplitude tables, revamped (December 2026) to work with the

@@ -1,3 +1,8 @@
-roulette.tex
-*.txt
+# Output of the tweak notebook (see tweak2.md / tweak2.ipynb);
+# dataset.csv and the notebook pair are committed, everything the
+# notebook generates is not.
 *.csv
+!dataset.csv
+Raytrace/
+Original/
+roulette-*/
