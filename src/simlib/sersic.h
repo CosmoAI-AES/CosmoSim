@@ -8,6 +8,15 @@ inline double sersic( double n_sersic, double luminosity,
    auto q = sigma2/sigma1;  // Ellipticity
    auto r = std::sqrt( (x/q)*(x/q) + y*y ); // radius
 
+   /* bn = 1.992*n - 0.3271 is taken from Oda Hjemli's MSc thesis (2026).
+    * The standard approximation in the literature is bn = 1.9992*n - 0.3271
+    * (Capaccioli 1989, as quoted by Graham & Driver 2005, PASA 22, 118 and
+    * Ciotti & Bertin 1999, A&A 352, 447), so the slope 1.992 looks like a
+    * typo for 1.9992.  With 1.992 the isophote r = re encloses slightly
+    * less than half the total light (a fraction of 0.496 instead of 0.500
+    * for n = 4); the total-flux normalisation is unaffected because the
+    * same bn is used in I_eff.  The constant is retained so that output
+    * remains consistent with datasets already generated with it. */
    auto bn = 1.992*n_sersic - 0.3271;
    auto L = luminosity * 1000 ;
 
