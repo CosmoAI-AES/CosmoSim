@@ -49,11 +49,24 @@
 
 cd `dirname $0` || exit 1
 
+# --- report helpers -------------------------------------------------------
+# The report goes to stdout and test.log.  log appends a message;
+# capture appends a command's output and returns the command's exit
+# status (POSIX pipes would lose it).
+log() { echo "$*" | tee -a test.log; }
+capture() {
+   "$@" > test.tmp
+   s=$?
+   tee -a test.log < test.tmp
+   rm -f test.tmp
+   return $s
+}
+
 dss=../resim/dataset.csv
 dsc=../resim/clusters.csv
 
-rm -rf Raytrace Onestep Roulette Resim diff montage stats
-rm -f amps.csv amps-single.csv amps-cluster.csv onestep-single.csv onestep-cluster.csv
+rm -rf Raytrace Onestep Roulette Resim diff montage
+rm -f amps-single.csv amps-cluster.csv onestep-single.csv onestep-cluster.csv
 rm -f test.log test.tmp
 mkdir -p Raytrace Onestep Roulette Resim diff
 
@@ -87,39 +100,31 @@ $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 4
 # RegressionTest/bin/maskedcompare.py, shared by all tests that use
 # the convergence-ring criterion.
 echo "== Step 5: masked comparison (resim vs raytrace) ==" | tee test.log
-$PYTHON $rootdir/RegressionTest/bin/maskedcompare.py \
+capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py \
         --mode xi --centred --diff diff \
         --amps amps-single.csv,amps-cluster.csv \
-        --input ../resim/dataset.csv,../resim/clusters.csv \
-        Raytrace Resim Onestep > test.tmp
+        --input $dss,$dsc \
+        Raytrace Resim Onestep
 status=$?
-tee -a test.log < test.tmp
-rm -f test.tmp
 
 # --- step 6: montage (Raytrace | diff | Resim) ---------------------------
-echo "== Step 6: montage ==" | tee -a test.log
-CONVERT=`command -v convert || true`
-if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
-then
-   CONVERT="magick convert"
-fi
+log "== Step 6: montage =="
 if test -z "$CONVERT"
 then
-   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+   log "ImageMagick is not installed - skipping montage."
 else
    rm -rf montage
    mkdir -p montage
    for f in Raytrace/*
    do
       ff=`basename $f`
-      $CONVERT Raytrace/$ff diff/$ff Resim/$ff +append montage/$ff
+      $rootdir/RegressionTest/bin/montage.sh 3 montage/$ff \
+              Raytrace/$ff diff/$ff Resim/$ff
    done
-   echo "Montage written to montage/ (Raytrace | diff | Resim);" \
-        | tee -a test.log
-   echo "the circle on the diff panel marks the convergence ring." \
-        | tee -a test.log
+   log "Montage written to montage/ (Raytrace | diff | Resim);"
+   log "the circle on the diff panel marks the convergence ring."
 fi
 
-echo "" | tee -a test.log
-echo "Compared $(ls Raytrace | wc -l) images." | tee -a test.log
+log ""
+log "Compared $(ls Raytrace | wc -l) images."
 exit $status

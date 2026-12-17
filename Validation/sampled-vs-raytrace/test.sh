@@ -33,18 +33,31 @@
 # report on stdout and in test.log.
 #
 # The dataset can be limited to the first $MAXCOUNT systems (e.g.
-# MAXCOUNT=12 for a quick check); by default ($MAXCOUNT unset, empty,
-# or 0) all 82 systems are simulated.  The limit is implemented in
-# this script (by truncating the dataset), as the simulator's
-# --maxcount option applies to the resim path only.
+# MAXCOUNT=12 for a quick check); by default all 82 systems are
+# simulated.  The limit is implemented in this script (by
+# truncating the dataset), as the simulator's --maxcount option
+# applies to the resim path only.
 
 # --- locate the repository root and the python interpreter -------------
 . `dirname $0`/../../RegressionTest/bin/env.sh
 
 cd `dirname $0` || exit 1
 
-dss=../roulette-vs-raytrace/dataset.csv
+# --- report helpers -------------------------------------------------------
+# The report goes to stdout and test.log.  log appends a message;
+# capture appends a command's output and returns the command's exit
+# status (POSIX pipes would lose it).
+log() { echo "$*" | tee -a test.log; }
+capture() {
+   "$@" > test.tmp
+   s=$?
+   tee -a test.log < test.tmp
+   rm -f test.tmp
+   return $s
+}
 
+# --- optional limit on the number of systems ------------------------------
+dss=../roulette-vs-raytrace/dataset.csv
 rm -f dataset.tmp
 if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
 then
@@ -66,51 +79,38 @@ $PYTHON -m CosmoSim --model Raytrace -Z 600 --sampled --csvfile $dss \
         -D Sampled || exit 2
 
 # --- comparison ----------------------------------------------------------
-# From here on the output is the final test report, which is written
-# to test.log in addition to stdout.  compare.py gives the verdict:
-# it fails if the relative norm exceeds the tolerance on any image.
+# compare.py gives the verdict: it fails if the relative norm
+# exceeds the tolerance on any image.
 echo "== Comparison (sampled vs analytic; tolerance 0.0025) ==" | tee test.log
-$PYTHON $rootdir/RegressionTest/bin/compare.py -t 0.0025 --diff diff \
-        Sampled Raytrace > test.tmp
+capture $PYTHON $rootdir/RegressionTest/bin/compare.py -t 0.0025 --diff diff \
+        Sampled Raytrace
 status=$?
-tee -a test.log < test.tmp
-rm -f test.tmp
 
 # --- montage (actual | analytic / sampled | diff) -------------------------
-CONVERT=`command -v convert || true`
-if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
-then
-   CONVERT="magick convert"
-fi
 if test -z "$CONVERT"
 then
-   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+   log "ImageMagick is not installed - skipping montage."
 else
    rm -rf montage
    mkdir -p montage
    for f in Raytrace/*
    do
       ff=`basename $f`
-      $CONVERT \( actual/actual-$ff Raytrace/$ff +append \) \
-                \( Sampled/$ff diff/$ff +append \) \
-                -append montage/$ff
+      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+              actual/actual-$ff Raytrace/$ff Sampled/$ff diff/$ff
    done
-   echo "Montages written to montage/ (actual|analytic / sampled|diff)." \
-        | tee -a test.log
+   log "Montages written to montage/ (actual|analytic / sampled|diff)."
 fi
 
-echo "" | tee -a test.log
+log ""
 if test $status -eq 0
 then
-   echo "TEST SUCCEEDED: sampling the lens potential reproduces the" \
-        | tee -a test.log
-   echo "analytic raytraced images within the tolerance (relnorm <= 0.0025)." \
-        | tee -a test.log
+   log "TEST SUCCEEDED: sampling the lens potential reproduces the"
+   log "analytic raytraced images within the tolerance (relnorm <= 0.0025)."
 else
-   echo "TEST FAILED: sampled images deviate from the analytic ones" \
-        | tee -a test.log
-   echo "beyond the tolerance (relnorm <= 0.0025)." | tee -a test.log
+   log "TEST FAILED: sampled images deviate from the analytic ones"
+   log "beyond the tolerance (relnorm <= 0.0025)."
 fi
-echo "Compared $(ls Raytrace | wc -l) images." | tee -a test.log
+log "Compared $(ls Raytrace | wc -l) images."
 rm -f dataset.tmp
 exit $status

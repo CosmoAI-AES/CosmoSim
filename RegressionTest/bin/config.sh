@@ -1,32 +1,20 @@
-
-echo $0
-echo $1
+#! /bin/sh
+# (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
+#
+# Environment setup for the regression-test scripts, sourced by
+# makeimages.sh and compareimages.sh.  The Python environment and
+# the ImageMagick command (PYTHONPATH, PYTHON, CONVERT) are shared
+# with the validation tests via env.sh.
 
 rootdir=`( while test ! -d .git ; do cd .. ; done ; pwd )`
 export PATH=$rootdir/RegressionTest/bin/:$PATH
 
 echo rootdir: $rootdir
 
-# Python environment (PYTHONPATH, PYTHON), shared with the
-# validation tests
+# Python environment and ImageMagick (PYTHONPATH, PYTHON, CONVERT)
 . $rootdir/RegressionTest/bin/env.sh
-
-if test x$OSTYPE = xcygwin -o x$OSTYPE = xmsys
-then
-   if which magick
-   then 
-      CONVERT="magick convert"
-   fi
-elif which convert
-then
-    CONVERT="convert"
-elif which magick
-then
-    CONVERT="magick convert"
-fi
-
-echo ImageMagick command is: $CONVERT
-$CONVERT --version
+echo "ImageMagick command is: ${CONVERT:-none}"
+test -n "$CONVERT" && $CONVERT --version
 
 if test x$COSMOSIM_DEVELOPING = xyes
 then

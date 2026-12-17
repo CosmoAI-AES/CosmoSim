@@ -14,6 +14,12 @@
 #                package with the compiled module in src/CosmoSim
 #   PYTHON     - the build venv interpreter (venv/build/bin/python3)
 #                if it exists, else python3 from the PATH
+#   CONVERT    - the ImageMagick command ("convert", or
+#                "magick convert" where only ImageMagick 7 is
+#                installed; empty if ImageMagick is missing), used
+#                by the test scripts for the montages - the same
+#                detection that config.sh used to do for itself and
+#                every test script did inline
 # and echoes the interpreter used.
 
 test -n "$rootdir" || rootdir=`( cd \`dirname $0\` && \
@@ -27,4 +33,26 @@ then
 else
    PYTHON=python3
 fi
+
+# ImageMagick for the montages.  A CONVERT already set by the caller
+# (or the OS) is kept.  On Cygwin/MSYS, "magick convert" is preferred
+# when available (as in the old config.sh); elsewhere plain convert
+# is preferred and "magick convert" is the fallback.
+if test -z "$CONVERT"
+then
+   case $OSTYPE in
+      cygwin*|msys*)
+         command -v magick >/dev/null 2>&1 && CONVERT="magick convert"
+         ;;
+   esac
+   if test -z "$CONVERT" && command -v convert >/dev/null 2>&1
+   then
+      CONVERT=convert
+   elif test -z "$CONVERT" && command -v magick >/dev/null 2>&1
+   then
+      CONVERT="magick convert"
+   fi
+fi
+export CONVERT
+
 echo "Python: $PYTHON"

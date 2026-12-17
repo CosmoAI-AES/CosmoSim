@@ -22,33 +22,48 @@
 
 cd `dirname $0` || exit 1
 
+# --- report helpers -------------------------------------------------------
+# The report goes to stdout and test.log.  log appends a message;
+# capture appends a command's output and returns the command's exit
+# status (POSIX pipes would lose it).
+log() { echo "$*" | tee -a test.log; }
+capture() {
+   "$@" > test.tmp
+   s=$?
+   tee -a test.log < test.tmp
+   rm -f test.tmp
+   return $s
+}
+
 opts="--model Roulette -n 8 -Z 600"
 
 rm -rf Original Resim diff stats
 rm -f test.log test.tmp
 mkdir -p Original Resim diff stats
 
-# --- step 1: one-step roulette simulation with amplitude export --------
+# --- step 1: one-step roulette simulation with amplitude export ----------
 echo "== Step 1: one-step roulette simulation =="
 $PYTHON -m CosmoSim $opts --csvfile dataset.csv  --outfile amps-single.csv  -D Original || exit 1
 $PYTHON -m CosmoSim $opts --csvfile clusters.csv --outfile amps-cluster.csv -D Original || exit 1
 
-# --- step 2: resimulation from the exported amplitudes ----------------
+# --- step 2: resimulation from the exported amplitudes -------------------
 echo "== Step 2: resimulation from CSV =="
 $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-single.csv  -D Resim || exit 2
 $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 2
 
-# --- step 3: compare the image outputs ---------------------------------
+# --- step 3: compare the image outputs ------------------------------------
 # From here on the output is the final test report, which is written
 # to test.log in addition to stdout.
 echo "== Step 3: image comparison ==" | tee test.log
-# Detailed per-image stats and diff images (informational; exits 1 on
-# any difference at all):
-$PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff/ Original Resim \
-        | tee -a test.log
+
+# Detailed per-image stats and diff images (informational; compare.py
+# exits 1 on any difference at all).
+capture $PYTHON $rootdir/RegressionTest/bin/compare.py --diff diff/ Original Resim
 
 # Pass/fail decision with tolerance for CSV float round-trip:
-$PYTHON - > test.tmp <<'EOF'
+log ""
+log "Verdict (tolerance: max grey-level difference 16 on at most 0.01% of the pixels):"
+capture $PYTHON <<'EOF'
 import cv2 as cv
 import numpy as np
 import os, sys
@@ -59,7 +74,6 @@ MAXFRAC = 1e-4      # max fraction of pixels that may differ
 d1, d2 = "Original", "Resim"
 names = sorted(os.listdir(d1))
 bad = []
-print("")
 print(f"{'image':14s} {'pixels differing':>16s} {'max |diff|':>10s} {'rel. norm':>10s}")
 for fn in names:
     a = cv.imread(os.path.join(d1, fn), cv.IMREAD_GRAYSCALE)
@@ -86,31 +100,24 @@ else:
           f"(max |diff| <= {MAXDIFF}, differing pixels <= {MAXFRAC:.0%}).")
 EOF
 status=$?
-tee -a test.log < test.tmp
-rm -f test.tmp
 
-# --- step 4: montage images (Original | diff | Resim) ------------------
-echo "== Step 4: montage ==" | tee -a test.log
-CONVERT=`command -v convert || true`
-if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
-then
-   CONVERT="magick convert"
-fi
+# --- step 4: montage images (Original | diff | Resim) ---------------------
+log "== Step 4: montage =="
 if test -z "$CONVERT"
 then
-   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+   log "ImageMagick is not installed - skipping montage."
 else
    rm -rf montage
    mkdir -p montage
    for f in Original/*
    do
       ff=`basename $f`
-      $CONVERT Original/$ff diff/$ff Resim/$ff +append montage/$ff
+      $rootdir/RegressionTest/bin/montage.sh 3 montage/$ff \
+              Original/$ff diff/$ff Resim/$ff
    done
-   echo "Montage written to montage/ (Original | diff | Resim)." \
-        | tee -a test.log
+   log "Montage written to montage/ (Original | diff | Resim)."
 fi
 
-echo "" | tee -a test.log
-echo "Compared $(ls Original | wc -l) images." | tee -a test.log
+log ""
+log "Compared $(ls Original | wc -l) images."
 exit $status

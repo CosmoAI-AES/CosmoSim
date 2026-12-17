@@ -22,8 +22,11 @@
 # simulations succeed.
 #
 # The dataset is the validation test's dataset.csv; the number of
-# systems simulated is limited by $MAXCOUNT (default 12 of the 72;
-# set MAXCOUNT="" to simulate all).
+# systems can be limited to the first $MAXCOUNT (e.g. MAXCOUNT=12
+# for a quick check); by default all systems are simulated.  The
+# limit is implemented in this script (by truncating the dataset),
+# as the simulator's --maxcount option applies to the resim path
+# only.
 #
 # Output: per-image stats in stat<n>/, difference images with the
 # convergence ring marked in diff<n>/, montages (actual | raytrace /
@@ -35,15 +38,27 @@
 
 cd `dirname $0` || exit 1
 
-test -z "$MAXCOUNT" && MAXCOUNT=12
-if test -n "$MAXCOUNT"
-then
-   opt="--maxcount $MAXCOUNT"
-else
-   opt=""
-fi
+# --- report helpers -------------------------------------------------------
+# The report goes to stdout and test.log.  log appends a message;
+# capture appends a command's output and returns the command's exit
+# status (POSIX pipes would lose it).
+log() { echo "$*" | tee -a test.log; }
+capture() {
+   "$@" > test.tmp
+   s=$?
+   tee -a test.log < test.tmp
+   rm -f test.tmp
+   return $s
+}
 
+# --- optional limit on the number of systems ------------------------------
+rm -f dataset.tmp
 dss=$rootdir/Validation/roulette-vs-raytrace/dataset.csv
+if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
+then
+   head -n $((MAXCOUNT + 1)) $dss > dataset.tmp
+   dss=dataset.tmp
+fi
 
 rm -rf Raytrace actual Roulette3 Roulette5 Roulette15 diff3 diff5 diff15 stat3 stat5 stat15 montage
 rm -f test.log test.tmp amps-dataset.csv
@@ -51,7 +66,7 @@ mkdir -p Raytrace actual montage
 
 echo "== Raytrace model =="
 $PYTHON -m CosmoSim --model Raytrace -Z 600 --csvfile $dss \
-        --actual $opt -D Raytrace || exit 1
+        --actual -D Raytrace || exit 1
 mv Raytrace/actual*png actual
 
 for m in 3 5 15
@@ -66,7 +81,7 @@ do
       ampopt="--outfile amps-dataset.csv"
    fi
    $PYTHON -m CosmoSim --model Roulette -n $m -Z 600 --csvfile $dss \
-           $opt $ampopt -D Roulette$m || exit 2
+           $ampopt -D Roulette$m || exit 2
    $PYTHON $rootdir/RegressionTest/bin/compare.py -o stat$m --diff diff$m \
            Roulette$m Raytrace 2>/dev/null | tee stat$m/compare.log
 done
@@ -75,8 +90,8 @@ done
 # The report is written to test.log in addition to stdout.  It is
 # informational only; see the header comment.
 
-echo "== Summary: unmasked relative norms per nterms ==" | tee test.log
-$PYTHON - > test.tmp <<'EOF'
+log "== Summary: unmasked relative norms per nterms =="
+capture $PYTHON <<'EOF'
 import re
 
 for m in (3, 5, 15):
@@ -89,54 +104,43 @@ for m in (3, 5, 15):
         print(f"  nterms={m:2d}: mean relnorm = {sum(vals)/len(vals):.3e}   "
               f"max = {max(vals):.3e}   (n = {len(vals)})")
 EOF
-tee -a test.log < test.tmp
-rm -f test.tmp
 
-echo "" | tee -a test.log
-echo "== Masked comparison (informational, no verdict) ==" | tee -a test.log
+log ""
+log "== Masked comparison (informational, no verdict) =="
 for m in 3 5
 do
-   echo "-- candidate Roulette$m, reference Roulette15 --" | tee -a test.log
-   $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --no-verdict \
+   log "-- candidate Roulette$m, reference Roulette15 --"
+   capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --no-verdict \
            --mode xi --diff diff$m \
            --amps amps-dataset.csv --input $dss \
-           Raytrace Roulette$m Roulette15 > test.tmp
-   tee -a test.log < test.tmp
-   rm -f test.tmp
+           Raytrace Roulette$m Roulette15
 done
-echo "-- Roulette15: ring-marked difference images --" | tee -a test.log
-$PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --diff-only \
+log "-- Roulette15: ring-marked difference images --"
+capture $PYTHON $rootdir/RegressionTest/bin/maskedcompare.py --diff-only \
         --mode xi --diff diff15 \
         --amps amps-dataset.csv --input $dss \
-        Raytrace Roulette15 > test.tmp
-tee -a test.log < test.tmp
-rm -f test.tmp
+        Raytrace Roulette15
 
 # --- montage (actual | raytrace / roulette | diff per nterms) -------------
-CONVERT=`command -v convert || true`
-if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
-then
-   CONVERT="magick convert"
-fi
 if test -z "$CONVERT"
 then
-   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+   log "ImageMagick is not installed - skipping montage."
 else
    rm -rf montage
    mkdir -p montage
    for f in Roulette3/*
    do
       ff=`basename $f`
-      $CONVERT \( actual/actual-$ff Raytrace/$ff +append \) \
-                \( Roulette3/$ff diff3/$ff +append \) \
-                \( Roulette5/$ff diff5/$ff +append \) \
-                \( Roulette15/$ff diff15/$ff +append \) \
-                -append montage/$ff
+      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+              actual/actual-$ff Raytrace/$ff \
+              Roulette3/$ff diff3/$ff \
+              Roulette5/$ff diff5/$ff \
+              Roulette15/$ff diff15/$ff
    done
-   echo "Montages written to montage/ (actual|raytrace / roulette|diff per nterms)." \
-        | tee -a test.log
+   log "Montages written to montage/ (actual|raytrace / roulette|diff per nterms)."
 fi
 
-echo "" | tee -a test.log
-echo "Exploratory test - no verdict; inspect montage/ and test.log."
+log ""
+log "Exploratory test - no verdict; inspect montage/ and test.log."
+rm -f dataset.tmp
 exit 0

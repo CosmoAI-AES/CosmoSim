@@ -42,18 +42,31 @@
 # report on stdout and in test.log.
 #
 # The dataset can be limited to the first $MAXCOUNT systems (e.g.
-# MAXCOUNT=12 for a quick check); by default ($MAXCOUNT unset, empty,
-# or 0) all 82 systems are simulated.  The limit is implemented in
-# this script (by truncating the dataset), as the simulator's
-# --maxcount option applies to the resim path only.
+# MAXCOUNT=12 for a quick check); by default all 82 systems are
+# simulated.  The limit is implemented in this script (by
+# truncating the dataset), as the simulator's --maxcount option
+# applies to the resim path only.
 
 # --- locate the repository root and the python interpreter -------------
 . `dirname $0`/../../RegressionTest/bin/env.sh
 
 cd `dirname $0` || exit 1
 
-dss=../roulette-vs-raytrace/dataset.csv
+# --- report helpers -------------------------------------------------------
+# The report goes to stdout and test.log.  log appends a message;
+# capture appends a command's output and returns the command's exit
+# status (POSIX pipes would lose it).
+log() { echo "$*" | tee -a test.log; }
+capture() {
+   "$@" > test.tmp
+   s=$?
+   tee -a test.log < test.tmp
+   rm -f test.tmp
+   return $s
+}
 
+# --- optional limit on the number of systems ------------------------------
+dss=../roulette-vs-raytrace/dataset.csv
 rm -f dataset.tmp
 if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
 then
@@ -79,26 +92,19 @@ $PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --sampled --csvfile $dss \
         -D Sampled8 || exit 3
 
 # --- comparison ----------------------------------------------------------
-# From here on the output is the final test report, which is written
-# to test.log in addition to stdout.  compare.py gives the per-image
-# statistics and the difference images (its own threshold is
-# disabled; the verdict comes from the E vs max(2T, 0.025) criterion
-# below).
+# compare.py gives the per-image statistics and the difference
+# images (its own threshold is disabled; the verdict comes from the
+# E vs max(2T, 0.025) criterion below).
 echo "== Unmasked relative norms (informational) ==" | tee test.log
-$PYTHON $rootdir/RegressionTest/bin/compare.py -t 1 --diff diff \
-        Sampled8 Roulette8 > test.tmp
-tee -a test.log < test.tmp
-rm -f test.tmp
-$PYTHON $rootdir/RegressionTest/bin/compare.py -t 1 \
-        Roulette8 Raytrace > test.tmp
-tee -a test.log < test.tmp
-rm -f test.tmp
+capture $PYTHON $rootdir/RegressionTest/bin/compare.py -t 1 --diff diff \
+        Sampled8 Roulette8
+capture $PYTHON $rootdir/RegressionTest/bin/compare.py -t 1 \
+        Roulette8 Raytrace
 
 # --- verdict (E vs max(2T, 0.025)) ----------------------------------------
-echo "" | tee -a test.log
-echo "== Verdict: sampled roulette vs plain roulette, E <= max(2T, 0.025) ==" \
-     | tee -a test.log
-$PYTHON - > test.tmp <<'EOF'
+log ""
+log "== Verdict: sampled roulette vs plain roulette, E <= max(2T, 0.025) =="
+capture $PYTHON <<'EOF'
 import cv2 as cv
 import numpy as np
 import os, sys
@@ -141,33 +147,24 @@ print("TEST SUCCEEDED: sampling the amplitudes perturbs the roulette "
       f"(E <= max({FACTOR:g}*T, {FLOOR:g}) on all {len(names)} images).")
 EOF
 status=$?
-tee -a test.log < test.tmp
-rm -f test.tmp
 
 # --- montage (actual | roulette / sampled | diff) -------------------------
-CONVERT=`command -v convert || true`
-if test -z "$CONVERT" && command -v magick >/dev/null 2>&1
-then
-   CONVERT="magick convert"
-fi
 if test -z "$CONVERT"
 then
-   echo "ImageMagick is not installed - skipping montage." | tee -a test.log
+   log "ImageMagick is not installed - skipping montage."
 else
    rm -rf montage
    mkdir -p montage
    for f in Roulette8/*
    do
       ff=`basename $f`
-      $CONVERT \( actual/actual-$ff Roulette8/$ff +append \) \
-                \( Sampled8/$ff diff/$ff +append \) \
-                -append montage/$ff
+      $rootdir/RegressionTest/bin/montage.sh 2 montage/$ff \
+              actual/actual-$ff Roulette8/$ff Sampled8/$ff diff/$ff
    done
-   echo "Montages written to montage/ (actual|roulette / sampled|diff)." \
-        | tee -a test.log
+   log "Montages written to montage/ (actual|roulette / sampled|diff)."
 fi
 
-echo "" | tee -a test.log
-echo "Compared $(ls Roulette8 | wc -l) images." | tee -a test.log
+log ""
+log "Compared $(ls Roulette8 | wc -l) images."
 rm -f dataset.tmp
 exit $status
