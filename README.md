@@ -71,6 +71,23 @@ rebuilds are picked up without reinstalling.  This is the
 environment used by the test scripts and the one to point your IDE
 at; see [Setup/README.md](Setup/README.md) for details.
 
+Two caveats with this setup:
+
++ **Do not pip-install CosmoSim into the testing venv.**  The
+  editable link works by putting `src/` on the venv's path; a
+  `pip install .` or `pip install CosmoSim` in `.venv/test` adds a
+  *second* CosmoSim to the site-packages, and which of the two gets
+  imported depends on path ordering - a classic source of
+  confusing, hard-to-reproduce results.  Use the wiki-style
+  runtime environment (a separate venv with the published package)
+  if you need an installed copy.
++ **Both venvs must be created from the same Python.**  The
+  compiled module in `src/` is built by `.venv/build`'s interpreter
+  and imported by `.venv/test`'s; the two must have the same ABI.
+  If the system's default `python` changes between creating (or
+  recreating) the two venvs, imports fail with cryptic errors -
+  recreate both, starting from `sh Setup/build.sh`.
+
 Python code under `src/` is picked up as you edit it.  **C++ code
 must be recompiled** for the editable-installed module to see your
 changes.  After the first `Setup/build.sh`, an incremental rebuild
