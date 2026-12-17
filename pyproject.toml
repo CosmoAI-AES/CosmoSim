@@ -63,15 +63,18 @@ before-all = [
     "python Setup/conan_win_profile.py",
     ]
 [tool.cibuildwheel.linux]
-before-all = [ "yum -y install libva-devel libvdpau-devel xkeyboard-config-devel libfontenc-devel libXaw-devel libXcomposite-devel libXcursor-devel libXdmcp-devel libXtst-devel libXinerama-devel libxkbfile-devel libXrandr-devel libXres-devel libXScrnSaver-devel xcb-util-wm-devel xcb-util-image-devel xcb-util-keysyms-devel xcb-util-renderutil-devel libXdamage-devel libXxf86vm-devel libXv-devel xcb-util-devel libuuid-devel xcb-util-cursor-devel perl perl-IPC-Cmd perl-Digest-SHA",
+# CosmoSim only uses cv::imread, so opencv's video and Wayland trees
+# (ffmpeg, libx264, openssl, xkbcommon, wayland, ...) are disabled through
+# the profile patch in Setup/conan_win_profile.py -- the same arrangement as
+# on Windows.  This also drops every meson-built dependency: meson requires
+# python 3.10+ while the manylinux container's system python is 3.9, which
+# is what used to make the pkgconf/2.5.1 (and xkbcommon/libx264) builds
+# fail.  The remaining graph (imaging libraries, all cmake-built) declares
+# no system requirements, so no yum pre-installation is needed either.
+before-all = [
   "pipx install conan ",
   "conan profile detect --name skbuild_conan_py --force",
-  "echo 'CONAN START' ",
-  "conan install --profile:all=skbuild_conan_py --requires=libcap/2.78 '--build=*' ",
-  "conan install --profile:all=skbuild_conan_py --requires=libx264/cci.20240224 '--build=*' ",
-  "conan install --profile:all=skbuild_conan_py --requires=openssl/3.5.1 '--build=*' ",
-  "conan install --profile:all=skbuild_conan_py --requires=xkbcommon/1.5.0 '--build=*' ",
-  "echo 'CONAN DONE' && uname -a"
+  "python Setup/conan_win_profile.py",
   ]
 environment = { CC="gcc", CXX="g++" }
 manylinux-x86_64-image = "manylinux_2_28"

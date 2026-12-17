@@ -10,6 +10,14 @@ if sys.platform == "linux":   # Linux
         "CC": "gcc",
         "CXX": "g++",
       }
+if sys.platform == "win32":   # Windows
+    # conan's profile detect defaults to compiler.cppstd=14 on MSVC, which
+    # current conancenter recipes reject (e.g. openexr requires C++17), so
+    # pin the standard explicitly.  The project itself builds C++17
+    # (CMAKE_CXX_STANDARD 17 in CMakeLists.txt).
+    kw["conan_profile_settings"] = {
+        "compiler.cppstd": "17",
+      }
 
 setup(  # https://scikit-build.readthedocs.io/en/latest/usage.html#setup-options
     name="CosmoSim",
