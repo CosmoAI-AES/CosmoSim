@@ -1,3 +1,5 @@
+# Tests
+
 This directory contains tests that do not fit the Validation or
 RegressionTest pattern: exploratory tests with no pass/fail verdict,
 kept for human inspection.
