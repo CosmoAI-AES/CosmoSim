@@ -56,11 +56,20 @@ jobs:
       matrix:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
+        # All image-based regression tests of RegressionTest/; the
+        # amplitudes/ directory is not image-based (slurm jobs, see
+        # its Makefile) and debug2026june/ is scratch, so neither
+        # runs here.  Each directory must have a committed baseline
+        # (baseline.config) for the compare step.
         test-dir: [ 'raytrace', 'roulette',
           'new-roulette', 'new-raytrace',
+          'old-sampled',
           'sampled-roulette', 'sampled-raytrace',
           'cluster-roulette', 'cluster-raytrace',
           'cluster-sampled-roulette', 'cluster-sampled-raytrace',
+          'constellation',
+          'roulettegen', 'roulettegen-old',
+          'rouletteoutput', 'sersic',
         ]
     steps:
       - name: apt-installations
@@ -129,7 +138,8 @@ jobs:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
         test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
-          'cluster-vs-singleton', 'roulette-vs-raytrace' ]
+          'cluster-vs-singleton', 'roulette-vs-raytrace',
+          'sampled-vs-raytrace', 'sampled-vs-roulette' ]
     steps:
       - name: apt-installations
         run: |
