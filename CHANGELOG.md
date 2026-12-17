@@ -4,7 +4,7 @@
 
 ### Added
 
-+ SIE amplitudes up to order 15, with faster calculation of formulas.
++ SIE amplitudes up to order 10, with faster calculation of formulas.
 
 ## 3.3.0 - 2026-07-23
 

@@ -1,4 +1,4 @@
-all: pm50.txt sis50.txt sie10.txt sie20.txt
+all: pm50.txt sis50.txt sie10.txt sie16.txt
 
 sis: sis50.txt 
 pm50.txt sis50.txt sie10.txt:
@@ -20,8 +20,8 @@ pm%.raw:  $P/__main__.py
 
 sie%.raw: $P/fastsie.py 
 	time python -m CosmoSim.Roulettes.fastsie --output $@ $* 7
-sie20.raw: $P/fastsie.py 
-	time python -m CosmoSim.Roulettes.fastsie --output $@ 20 12
+sie16.raw: $P/fastsie.py 
+	time python -m CosmoSim.Roulettes.fastsie --output $@ 16 12
 sie%old.raw: $P/sie.py 
 	time python -m CosmoSim.Roulettes.sie --output $@ $* 7
 sie%.tex: $P/sie.py 
