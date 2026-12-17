@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="75%">
+      <stop offset="0%" stop-color="#141d38"/>
+      <stop offset="100%" stop-color="#04060e"/>
+    </radialGradient>
+    <radialGradient id="iris" cx="42%" cy="38%" r="75%">
+      <stop offset="0%" stop-color="#baf6ff"/>
+      <stop offset="55%" stop-color="#58cfe4"/>
+      <stop offset="100%" stop-color="#0a5f85"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f8e6b8"/>
+      <stop offset="100%" stop-color="#e2ba7e"/>
+    </linearGradient>
+    <filter id="softglow" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <!-- soft focus: blurred core with a gentle halo, no crisp edge -->
+    <filter id="softfocus" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="2.5" result="core"/>
+      <feGaussianBlur in="core" stdDeviation="7" result="halo"/>
+      <feComponentTransfer in="halo" result="halo2">
+        <feFuncA type="linear" slope="0.8"/>
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode in="halo2"/>
+        <feMergeNode in="core"/>
+      </feMerge>
+    </filter>
+    <filter id="soft2" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="3.9"/>
+    </filter>
+    <!-- eye shape: half-width = iris * phi, lid height = iris / phi,
+         corners rounded with 38.5px fillets -->
+    <clipPath id="eyeclip">
+      <path d="M 275.1 483.3
+               A 403.6 403.6 0 0 1 748.9 483.3
+               A 38.5 38.5 0 0 1 748.9 540.7
+               A 403.6 403.6 0 0 1 275.1 540.7
+               A 38.5 38.5 0 0 1 275.1 483.3 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- deep-space background -->
+  <rect width="1024" height="1024" rx="180" fill="url(#bg)"/>
+
+  <!-- background stars -->
+  <g fill="#ffffff">
+    <circle cx="140" cy="120" r="3"   opacity="0.8"/>
+    <circle cx="250" cy="210" r="2"   opacity="0.5"/>
+    <circle cx="90"  cy="330" r="2.5" opacity="0.6"/>
+    <circle cx="180" cy="480" r="2"   opacity="0.4"/>
+    <circle cx="320" cy="90"  r="2"   opacity="0.6"/>
+    <circle cx="880" cy="150" r="2.5" opacity="0.7"/>
+    <circle cx="940" cy="260" r="2"   opacity="0.5"/>
+    <circle cx="850" cy="90"  r="2"   opacity="0.5"/>
+    <circle cx="920" cy="470" r="3"   opacity="0.7"/>
+    <circle cx="860" cy="620" r="2"   opacity="0.45"/>
+    <circle cx="950" cy="780" r="2.5" opacity="0.6"/>
+    <circle cx="130" cy="700" r="2.5" opacity="0.6"/>
+    <circle cx="90"  cy="850" r="2"   opacity="0.5"/>
+    <circle cx="200" cy="920" r="3"   opacity="0.7"/>
+    <circle cx="640" cy="960" r="2"   opacity="0.5"/>
+    <circle cx="760" cy="930" r="2.5" opacity="0.55"/>
+    <circle cx="470" cy="70"  r="2.5" opacity="0.65"/>
+  </g>
+
+  <!-- critical curve (faint Einstein ring) -->
+  <circle cx="512" cy="512" r="440" fill="none"
+          stroke="url(#gold)" stroke-width="4" opacity="0.22"/>
+
+  <!--
+    Plausible, asymmetric Einstein cross (SIE-like quad lens): source offset
+    toward 60 deg and approaching a fold caustic, so the two images flanking
+    the source direction form a bright, close pair:
+      B  theta =  82 deg, r = 452  (fold pair; brightest, just outside the ring)
+      A  theta =  38 deg, r = 438  (fold pair; bright, near the ring)
+      C  theta = 205 deg, r = 375  (opposite the source; inner, faintest)
+      D  theta = 297 deg, r = 425  (lateral arm)
+    Angular gaps 44/123/92/101 deg.  Image sizes, arc widths and arc spans
+    follow the golden sqrt(phi) sequence as brightness proxies.
+    -->
+  <g filter="url(#softfocus)" stroke="url(#gold)" fill="none" stroke-linecap="round" opacity="0.85">
+    <path d="M 695.8 924.9 A 452 452 0 0 1 449.1 959.6"  stroke-width="16"/>
+    <path d="M 907.6 699.9 A 438 438 0 0 1 790.0 850.4"  stroke-width="12.6"/>
+    <path d="M 637.0 105.8 A 425 425 0 0 1 767.2 172.1"  stroke-width="9.9"/>
+    <path d="M 154.0 400.5 A 375 375 0 0 1 196.4 309.4"  stroke-width="7.7"/>
+  </g>
+
+  <!-- the four lensed images of the source -->
+  <g filter="url(#softglow)" fill="#fff3c4">
+    <circle cx="574.9" cy="959.6" r="26.7"/>
+    <circle cx="857.1" cy="781.7" r="21"/>
+    <circle cx="704.9" cy="133.3" r="16.5"/>
+    <circle cx="172.1" cy="353.5" r="13"/>
+  </g>
+
+  <!-- the lens, drawn as an eye (iris = 166.3; pupil = iris/phi^2 = 63.5;
+       pupil offset toward the brightest lensed image at 82 deg, as if watching it).
+       The eye interior outside the iris shows the plain background colour. -->
+  <g clip-path="url(#eyeclip)">
+    <circle cx="512" cy="512" r="166.3" fill="url(#iris)"/>
+    <g stroke="#d9fbff" stroke-width="4.4" opacity="0.35">
+      <line x1="596"   y1="512"   x2="669.5" y2="512"/>
+      <line x1="584.9" y1="554"   x2="648.4" y2="590.8"/>
+      <line x1="554"   y1="584.9" x2="590.8" y2="648.4"/>
+      <line x1="512"   y1="596"   x2="512"   y2="669.5"/>
+      <line x1="470"   y1="584.9" x2="433.2" y2="648.4"/>
+      <line x1="439.1" y1="554"   x2="375.6" y2="590.8"/>
+      <line x1="428"   y1="512"   x2="354.5" y2="512"/>
+      <line x1="439.1" y1="470"   x2="375.6" y2="433.2"/>
+      <line x1="470"   y1="439.1" x2="433.2" y2="375.6"/>
+      <line x1="512"   y1="428"   x2="512"   y2="354.5"/>
+      <line x1="554"   y1="439.1" x2="590.8" y2="375.6"/>
+      <line x1="584.9" y1="470"   x2="648.4" y2="433.2"/>
+    </g>
+    <circle cx="515.4" cy="536.3" r="63.5" fill="#08131f"/>
+    <circle cx="480.5" cy="473.5" r="22.8" fill="#eaffff"/>
+  </g>
+  <path d="M 275.1 483.3
+           A 403.6 403.6 0 0 1 748.9 483.3
+           A 38.5 38.5 0 0 1 748.9 540.7
+           A 403.6 403.6 0 0 1 275.1 540.7
+           A 38.5 38.5 0 0 1 275.1 483.3 Z"
+        fill="none" stroke="url(#gold)" stroke-width="11.4"
+        stroke-linejoin="round" filter="url(#soft2)" opacity="0.8"/>
+</svg>
