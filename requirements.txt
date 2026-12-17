@@ -1,5 +1,6 @@
 sympy>=1.13
 numpy 
+scipy
 matplotlib
 opencv-python
 pandas 
