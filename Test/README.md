@@ -12,7 +12,23 @@ This directory is retained as examples of tests that may be needed.
 They should be reviewed and possibly rewritten as Jupyter notebook tests
 on the web page.
 
-## The tests
+## New tests
+
++ **roulette-vs-raytrace/** — created December 2026 (the only
+  runnable test here; see above): exploratory convergence test for
+  human inspection, run with the current simulator on the
+  `Validation/roulette-vs-raytrace/` dataset.  The same systems are
+  raytraced and simulated with the Roulette model at nterms 3, 5,
+  and 15; per-image statistics, masked (convergence-ring) error
+  tables, ring-marked difference images, and montages are produced.
+  There is no pass/fail verdict: the coarse truncations are expected
+  to exceed the validation bound on many systems, which is what
+  convergence means.  This takes over the nterms 3 and 5 runs from
+  `Validation/roulette-vs-raytrace/`, which now validates the
+  production setting (nterms 8) against the finest truncation
+  (nterms 15) under the masked criterion; see Validation/README.md.
+
+## Legacy tests
 
 All scripts date from the v3.0 era and use paths and options
 (`pythonenv/`, `CosmoSimPy/`, named simulator configurations) that no
@@ -35,6 +51,7 @@ as runnable tests.
   several Gaussian/ellipsoid sources lensed by a SIS.  Purpose:
   demonstrate the multi-source constellation feature.  No
   validation or regression test covers this yet.
+
 
 + **roulette/** — convergence of the roulette series: the same
   systems are raytraced and simulated with the Roulette model at

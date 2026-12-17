@@ -102,102 +102,15 @@ $PYTHON -m CosmoSim -n 8 -Z 600 --no-xireference --roulette amps-cluster.csv -D 
 
 # --- step 5: masked comparison ------------------------------------------
 # From here on the output is the final test report, which is written
-# to test.log in addition to stdout.
+# to test.log in addition to stdout.  The comparison is made by
+# RegressionTest/bin/maskedcompare.py, shared by all tests that use
+# the convergence-ring criterion.
 echo "== Step 5: masked comparison (resim vs raytrace) ==" | tee test.log
-$PYTHON - > test.tmp <<'EOF'
-import cv2 as cv
-import numpy as np
-import pandas as pd
-import math, os, sys
-
-MODE = "noxi"
-FACTOR = 2.0     # allowed inflation over the series' own truncation error
-FLOOR = 0.025    # absolute bound when the truncation error is negligible
-
-amps = pd.concat([pd.read_csv("amps-single.csv"),
-                  pd.read_csv("amps-cluster.csv")]).set_index("filename")
-inp = pd.concat([pd.read_csv("../resim/dataset.csv").set_index("filename"),
-                 pd.read_csv("../resim/clusters.csv").set_index("filename")])
-
-def lenses_of(row):
-    """Lens positions: plain lenses sit at the origin, clusters carry
-    the member positions in the cluster string."""
-    if isinstance(row.get("cluster"), str):
-        return [(float(p.split("/")[1]), float(p.split("/")[2]))
-                for p in row["cluster"].split(";")]
-    return [(0.0, 0.0)]
-
-fracs = (0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
-bad = []
-print("")
-print(f"{'image':12s} {'R':>6s} {'E(resim)':>9s} {'T(1-step)':>10s} {'bound':>8s} | "
-      + " ".join(f"r<{f:.1f}R" for f in fracs))
-for fn in inp.index:
-    a = amps.loc[fn]
-    # centre of light c1 (absolute planar) and apparent position nu
-    C = np.array([float(a["centreX"]), float(a["centreY"])])
-    nu = C + np.array([float(a["xiX"]), float(a["xiY"])])
-    lenses = lenses_of(inp.loc[fn])
-
-    # convergence ring: centre and radius depend on the reference mode
-    if MODE == "xi":
-        ref = np.array([float(a["xiX"]), float(a["xiY"])])   # nu - c1
-        anchor = nu
-    else:
-        ref = np.array([0.0, 0.0])                           # c1
-        anchor = C
-    R = min(math.hypot(lx-anchor[0], ly-anchor[1]) for lx, ly in lenses)
-
-    ray = cv.imread(f"Raytrace/{fn}", cv.IMREAD_GRAYSCALE)
-    one = cv.imread(f"Onestep/{fn}", cv.IMREAD_GRAYSCALE)
-    res = cv.imread(f"Resim/{fn}", cv.IMREAD_GRAYSCALE)
-    if ray is None or one is None or res is None:
-        print(f"{fn:12s} MISSING")
-        bad.append(fn)
-        continue
-    ray = ray.astype(np.float64); one = one.astype(np.float64)
-    res = res.astype(np.float64)
-    h, w = ray.shape
-
-    # shift the raytraced and one-step images by -c1 -> centred frame
-    M = np.float32([[1, 0, -C[0]], [0, 1, C[1]]])
-    ray = cv.warpAffine(ray, M, (w, h))
-    one = cv.warpAffine(one, M, (w, h))
-    cv.imwrite(f"Raytrace/{fn}", ray.astype(np.uint8))
-
-    d  = ray - res          # resim vs exact
-    d1 = ray - one           # one-step series vs exact (truncation)
-    ys, xs = np.mgrid[:h, :w]
-    cx, cy = w/2 + ref[0], h/2 - ref[1]
-    rr = np.sqrt((xs - cx)**2 + (ys - cy)**2)
-
-    m = rr < R
-    E = float(np.linalg.norm(d[m])) / int(m.sum())
-    T = float(np.linalg.norm(d1[m])) / int(m.sum())
-    bound = max(FACTOR * T, FLOOR)
-    prof = []
-    for f in fracs:
-        mf = rr < f * R
-        prof.append(float(np.linalg.norm(d[mf])) / max(int(mf.sum()), 1))
-    print(f"{fn:12s} {R:6.1f} {E:9.2e} {T:10.2e} {bound:8.2e} | "
-          + " ".join(f"{v:6.1e}" for v in prof))
-    if E > bound:
-        bad.append(fn)
-
-    # difference image with the convergence ring marked
-    dif = np.clip((d + 255.0) / 2.0, 0, 255).astype(np.uint8)
-    cv.circle(dif, (int(round(cx)), int(round(cy))), int(round(R)), 255, 1)
-    cv.imwrite(os.path.join("diff", fn), dif)
-
-print("")
-if bad:
-    print("TEST FAILED: masked error exceeds max(2*T, " + str(FLOOR)
-          + ") for:", bad)
-    sys.exit(1)
-print("TEST SUCCEEDED: resimulated images match exact raytracing "
-      "within the convergence ring to within twice the series' own "
-      f"truncation error (floor {FLOOR}).")
-EOF
+$PYTHON $rootdir/RegressionTest/bin/maskedcompare.py \
+        --mode noxi --centred --diff diff \
+        --amps amps-single.csv,amps-cluster.csv \
+        --input ../resim/dataset.csv,../resim/clusters.csv \
+        Raytrace Resim Onestep > test.tmp
 status=$?
 tee -a test.log < test.tmp
 rm -f test.tmp

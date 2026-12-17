@@ -33,7 +33,7 @@ not installed.
 | `resim-centred/` | The default (`--xireference`) pipeline with images centred on the centre of light (`--centred`), validated against exact raytracing, masked within the convergence ring; the error must not exceed twice the series' own truncation error. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
 | `resim-no-xireference/` | The ML data path (`--no-xireference`) the same way: amplitudes anchored at the centre of light (off the lens singularity), resimulated, and compared to exact raytracing within the convergence ring. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
 | `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
-| `roulette-vs-raytrace/` | The roulette series must converge to exact raytracing as `nterms` grows (mean error at nterms 15 must not exceed nterms 3). | **passes** — mean relnorm 2.50e-2 (n=3) → 2.40e-2 (n=15) over 71 systems |
+| `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 72 systems; tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
 
 ## The shared resim dataset
 
@@ -76,7 +76,9 @@ the convergence ring is in general *not* centred in the frame.
   the reference point (radius R = |lens − ν| in xireference mode,
   R = |lens − c1| in no-xireference mode); the comparison is masked
   to the interior of this ring, and the ring is marked on the
-  difference images in the montage.  Inside the ring the residual is
+  difference images in the montage.  The masked comparison is
+  implemented by `RegressionTest/bin/maskedcompare.py`, shared by
+  all tests using this criterion.  Inside the ring the residual is
   the n=8 truncation error of the series, which varies by two orders
   of magnitude across the dataset (from 2e-3 for weakly lensed
   systems to 3.4e-1 for `dbl02`, whose images lie near the
@@ -89,13 +91,21 @@ the convergence ring is in general *not* centred in the frame.
   degrades the representation by at most a modest factor — the
   property that makes the ML mode viable.
 
-+ `roulette-vs-raytrace/` is quantitative: the two models are not
-  expected to agree exactly, only to converge.  One system in the
-  dataset (source exactly at the lens centre) is degenerate — the
-  roulette image is blank — and is excluded from the statistics.
-  Individual systems may plateau when the image lies near the
-  convergence radius of the series; this is a modelling property
-  (the series is local around the reference point).
++ `roulette-vs-raytrace/` (criterion adopted December 2026) uses the
+  same masked criterion to validate the **production setting** of
+  the Roulette model: the nterms-8 image must satisfy
+  `E ≤ max(2T, 0.025)` inside the convergence ring, where T is the
+  error of the finest truncation, nterms 15, against the same
+  raytraced baseline — n=8 must not leave more than a factor two on
+  the table relative to the best the series can do inside the ring.
+  nterms 15 has no finer reference and contributes only its
+  ring-marked difference image to the montage; the mean unmasked
+  relative norms per nterms are reported as information.  The
+  coarser truncations (nterms 3 and 5) are explored without a
+  verdict by `Test/roulette-vs-raytrace/` (created December 2026):
+  a coarse series legitimately exceeds the bound on many systems,
+  which is what convergence means, so a verdict would be
+  meaningless there.
 
 ```{admonition} AI caveat
 :class: warning
