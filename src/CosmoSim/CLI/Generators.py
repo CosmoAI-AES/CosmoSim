@@ -75,8 +75,8 @@ def makeSourceConstellation(src,size,verbose=1):
                     float(s[4]), float(s[5])*np.pi/180, ltprf )
         elif mode == sourceDict.get( "Triangle" ):
             constituent = cs.TriangleSource( size, float(s[3]), float(s[4])*np.pi/180 )
-        elif mode == sourceDict.get( "Iamge (Einstein)" ):
-            constituent = cs.ImageSource( getSourceFileName( ) )
+        elif mode == sourceDict.get( "Image (Einstein)" ):
+            constituent = cs.ImageSource( size, getSourceFileName( ) )
         else:
             raise Exception( "Unknown Source Mode" )
 

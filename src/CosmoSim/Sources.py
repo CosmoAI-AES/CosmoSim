@@ -7,6 +7,7 @@ Factory functions for source objects.
 from . import CosmoSimPy as cs
 from .Dictionary import *
 import numpy as np
+import os
 
 
 def getSourceFileName():
@@ -53,8 +54,8 @@ def getSource(param,verbose=1):
        elif mode == sourceDict.get( "Triangle" ):
            r = cs.TriangleSource( size, float(param.get( "sigma" )),
                    float(param.get( "theta" ))*np.pi/180 )
-       elif mode == sourceDict.get( "Iamge (Einstein)" ):
-           r = cs.ImageSource( getSourceFileName( ) )
+       elif mode == sourceDict.get( "Image (Einstein)" ):
+           r = cs.ImageSource( size, getSourceFileName( ) )
        else:
            raise Exception( "Unknown Source Mode" )
     else:

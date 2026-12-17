@@ -198,7 +198,7 @@ def getline(toml,idx=0,fn=None,verbose=1):
     if cfg is not None: r["config"] = random.choice( cfg )
 
     nterms = toml["simulator"].get( "nterms", None )
-    if nterms is not None: r["nterms"] : nterms
+    if nterms is not None: r["nterms"] = nterms
 
 
     cluster = toml.get( "cluster", None ) 
