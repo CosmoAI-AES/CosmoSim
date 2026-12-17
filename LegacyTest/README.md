@@ -59,4 +59,9 @@ as runnable tests.
 
 + `sie.csv`, `sis.csv` — datasets used by **SIE/** and **SIS/**:
   Sérsic sources lensed by SIE (various axis ratios and
-  orientations) and SIS, respectively.
+  orientations) and SIS, respectively.  Both are now fully
+  represented in `Validation/roulette-vs-raytrace/`: the SIE grid
+  was carried over as the `sie*`/`sies*`/`sis*` families, and the
+  SIS grid was added in December 2026 as the `sisg*` family (the
+  28 rows collapse to 11 unique systems under a SIS lens, which
+  ignores `ellipseratio` and `orientation`).

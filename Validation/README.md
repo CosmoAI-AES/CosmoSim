@@ -40,7 +40,7 @@ program, `RegressionTest/bin/maskedcompare.py`.
 | `resim-centred/` | The default (`--xireference`) pipeline with images centred on the centre of light (`--centred`), validated against exact raytracing, masked within the convergence ring; the error must not exceed twice the series' own truncation error. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
 | `resim-no-xireference/` | The ML data path (`--no-xireference`) the same way: amplitudes anchored at the centre of light (off the lens singularity), resimulated, and compared to exact raytracing within the convergence ring. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
 | `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
-| `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 72 systems; tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
+| `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 83 systems (72 original plus the 11 `sisg*` systems added from the legacy `Test/sis.csv` grid in December 2026; the 11 have been verified on their own); tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
 
 ## The shared resim dataset
 
@@ -112,7 +112,17 @@ the convergence ring is in general *not* centred in the frame.
   verdict by `Test/roulette-vs-raytrace/` (created December 2026):
   a coarse series legitimately exceeds the bound on many systems,
   which is what convergence means, so a verdict would be
-  meaningless there.
+  meaningless there.  The 83-system dataset comprises the SIE grid
+  (`sie*`, `sis*`, `sies*`), the SIS point-source family
+  (`sis-e/s/t*`, indices `se*`/`ss*`), and the `sisg*` family added
+  in December 2026 from the legacy `Test/sis.csv` grid: the 11
+  unique SIS-lensed systems (the `ellipseratio`/`orientation`
+  sweeps are no-ops for a SIS lens, so the 28 legacy rows collapse
+  to 11), with the source of `sisg09` moved from x=0 to x=1 —
+  a source exactly at the lens centre lenses to an Einstein ring,
+  for which the apparent position (and hence the convergence-ring
+  criterion) is undefined; this mirrors the earlier treatment of
+  the SIE counterpart `sis07`.
 
 ```{admonition} AI caveat
 :class: warning

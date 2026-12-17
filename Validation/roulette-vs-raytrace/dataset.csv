@@ -71,3 +71,14 @@ index,filename,source,lens,x,y,einsteinradius,ellipseratio,orientation,sigma,sig
 "ss16",sis-s16.png,s,SIS,35,24,20,1,0,12,0,0
 "ss17",sis-s17.png,s,SIS,-20,-20,10,1,0,15,0,0
 "ss18",sis-s18.png,s,SIS,30,0,12,1,0,15,0,0
+"sisg01",sisg01.png,e,SIS,50,0,48,1,0,20,30,0
+"sisg02",sisg02.png,e,SIS,50,0,48,1,0,30,30,0
+"sisg03",sisg03.png,e,SIS,0,50,48,1,0,30,30,0
+"sisg04",sisg04.png,s,SIS,0,50,48,1,0,30,30,0
+"sisg05",sisg05.png,e,SIS,40,0,48,1,0,30,30,0
+"sisg06",sisg06.png,e,SIS,30,0,48,1,0,30,30,0
+"sisg07",sisg07.png,e,SIS,20,0,48,1,0,30,30,0
+"sisg08",sisg08.png,e,SIS,10,0,48,1,0,30,30,0
+"sisg09",sisg09.png,e,SIS,1,0,48,1,0,30,30,0
+"sisg10",sisg10.png,e,SIS,0,50,48,1,0,20,30,0
+"sisg11",sisg11.png,e,SIS,30,30,48,1,0,20,30,0
