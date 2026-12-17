@@ -135,32 +135,6 @@ class SimImage(GenericSim):
                 print( "[initSim] Polar", param.get( "x" ), param.get( "phi" ) )
             self.sim.setPolar( param.get( "x" ), param.get( "phi" ) )
 
-    def moveImage(self,rot,scale,name):
-        """
-        Simulate with a different reference point.  This only makes
-        sense for roulette models.
-        """
-        sim = self.sim
-        param = self.param
-        sim.moveSim(rot,scale)
-        im = sim.getDistortedImage( 
-                 critical=param.get( "criticalcurves" ),
-                 showmask=param.get( "showmask" ) ) 
-
-        if param.get( "centred" ):
-            if self.verbose: print( "[moveImage] centred" )
-            (im,(cx,cy)) = csimg.centreImage(im)
-        if param.get( "cropsize" ):
-            cs = param.get( "cropsize", None )
-            if cs is not None:
-                im = crop( int( cs ), verbose=self.verbose  )
-        if param.get( "reflines" ):
-            csimg.drawAxes(im)
-
-        fn = os.path.join(param.get("directory"), str(name) + ".png" ) 
-        cv.imwrite(fn,im)
-        return im
-
     def getAmplitudeFile(self):
         fn = self.param.get( ( "lens", "amplitudefile" ) )
         if fn is None: 
