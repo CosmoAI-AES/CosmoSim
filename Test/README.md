@@ -4,12 +4,15 @@ This directory contains tests that do not fit the Validation or
 RegressionTest pattern: exploratory tests and report generators with
 no pass/fail verdict, kept for human inspection.
 
-The old v3.0-era tests that used to live here were moved to the
-LegacyTest directory (December 2026); the two that were worth
-keeping have been revamped and moved back (see below), and the rest
-were removed as superseded — see LegacyTest/README.md for the
-record.  For up to date tests, see the RegressionTest directory, the
-Validation directory (see Validation/README.md), and the web page
+The old v3.0-era tests that used to live here were briefly split off
+into a `LegacyTest/` directory (December 2026); the two worth keeping
+have been revamped and moved back (see below), and the rest were
+removed as superseded.  The `LegacyTest/` directory itself was removed
+in December 2026, once everything had been ported; its README — the
+record of what was removed and where each test was superseded — is
+preserved in the git history.  For up to date tests, see the
+RegressionTest directory, the Validation directory (see
+Validation/README.md), and the web page
 https://cosmoai-aes.github.io/.
 
 ## Exploratory tests

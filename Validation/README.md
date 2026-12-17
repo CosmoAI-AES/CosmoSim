@@ -10,9 +10,12 @@ below overlap with regression tests; they are kept here because they
 state an explicit mathematical property and can be run on their own,
 e.g. after refactoring, without relying on stored baselines.
 
-The `LegacyTest/` directory contains broken v3.0-era scripts that were
-used the same way; the ones that could be revived have been modernised
-and moved here (see each test's header for its provenance).
+The v3.0-era scripts that were used the same way were modernised and
+moved here (see each test's header for its provenance); the
+`LegacyTest/` directory that briefly held the unported remains was
+removed in December 2026, once everything worth keeping had been
+ported — its README, the record of what was removed and where each
+test was superseded, is preserved in the git history.
 
 Run each test with `sh <testdir>/test.sh` from this directory (the
 scripts locate the repository root themselves).
