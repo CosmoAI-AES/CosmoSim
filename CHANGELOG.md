@@ -9,6 +9,8 @@
 
 ### Fixed
 
+- Bug in the CosmoSim.Roulettes module where the resulting amplitude 
+  file was incomplete for SIE.
 - Thorough AI supported review, fixing a number of hidden bugs and
   inconsistencies
 - Removed some dead code
