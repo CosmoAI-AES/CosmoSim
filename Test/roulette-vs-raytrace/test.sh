@@ -32,11 +32,44 @@
 # convergence ring marked in diff<n>/, montages (actual | raytrace /
 # roulette | diff per nterms) in montage/, and the report on stdout
 # and in test.log.
+#
+# Usage:  test.sh [--clean]
+#    --clean  remove the generated output and exit (also what the
+#             clean.sh wrapper does); no python is needed for this.
+
+dir=`dirname $0`
+
+# --- the simulated series ---------------------------------------------------
+# The Roulette model is simulated for every truncation in $TERMS;
+# $REF is the finest one, used as the reference in the masked
+# comparison and for the amplitude export.  All per-nterms output
+# directories (Roulette<n>/, diff<n>/, stat<n>/) are derived from
+# $TERMS, so adding a truncation here is the only change needed.
+
+TERMS="3 5 8 15"
+REF=15
+
+outdirs="Raytrace actual montage"
+for m in $TERMS; do outdirs="$outdirs Roulette$m diff$m stat$m"; done
+
+# clean() removes all generated output; it is run before a new test
+# and by the --clean mode.
+clean() {
+   rm -rf $outdirs
+   rm -f test.log test.tmp amps-dataset.csv dataset.tmp
+}
+
+if test "$1" = "--clean"
+then
+   cd $dir || exit 1
+   clean
+   exit 0
+fi
 
 # --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../bin/env.sh
+. $dir/../../bin/env.sh
 
-cd `dirname $0` || exit 1
+cd $dir || exit 1
 
 # --- report helpers -------------------------------------------------------
 # The report goes to stdout and test.log.  log appends a message;
@@ -51,8 +84,10 @@ capture() {
    return $s
 }
 
-# --- optional limit on the number of systems ------------------------------
-rm -f dataset.tmp
+# --- start: clean output, optionally limit the dataset ---------------------
+clean
+mkdir -p Raytrace actual montage
+
 dss=$rootdir/Validation/roulette-vs-raytrace/dataset.csv
 if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
 then
@@ -60,21 +95,18 @@ then
    dss=dataset.tmp
 fi
 
-rm -rf Raytrace actual Roulette3 Roulette5 Roulette15 diff3 diff5 diff15 stat3 stat5 stat15 montage
-rm -f test.log test.tmp amps-dataset.csv
-mkdir -p Raytrace actual montage
-
+# --- simulation ------------------------------------------------------------
 echo "== Raytrace model =="
 $PYTHON -m CosmoSim --model Raytrace -Z 600 --csvfile $dss \
         --actual -D Raytrace || exit 1
 mv Raytrace/actual*png actual
 
-for m in 3 5 15
+for m in $TERMS
 do
    echo "== Roulette model, nterms=$m =="
    mkdir -p Roulette$m diff$m stat$m
    ampopt=""
-   if test $m = 15
+   if test $m = $REF
    then
       # Amplitude export: the apparent position recorded in the CSV
       # (independent of nterms) gives the convergence-ring geometry.
@@ -91,10 +123,11 @@ done
 # informational only; see the header comment.
 
 log "== Summary: unmasked relative norms per nterms =="
-capture $PYTHON <<'EOF'
-import re
+capture env TERMS="$TERMS" $PYTHON <<'EOF'
+import os, re
 
-for m in (3, 5, 15):
+for t in os.environ["TERMS"].split():
+    m = int(t)
     vals = []
     for line in open(f"stat{m}/compare.log"):
         mt = re.search(r"or ([0-9.eE+-]+) per pizel", line)
@@ -105,37 +138,43 @@ for m in (3, 5, 15):
               f"max = {max(vals):.3e}   (n = {len(vals)})")
 EOF
 
+# --- masked comparison ------------------------------------------------------
+# Each coarser truncation is compared with the reference under the
+# validation criterion, but informationally (--no-verdict): a coarse
+# series is expected to exceed the bound on many systems.  The
+# reference itself has no finer truncation, so it gets only
+# ring-marked difference images (--diff-only).
+ringopts="--mode xi --amps amps-dataset.csv --input $dss"
+
 log ""
 log "== Masked comparison (informational, no verdict) =="
-for m in 3 5
+for m in $TERMS
 do
-   log "-- candidate Roulette$m, reference Roulette15 --"
+   test $m = $REF && continue
+   log "-- candidate Roulette$m, reference Roulette$REF --"
    capture $PYTHON $rootdir/bin/maskedcompare.py --no-verdict \
-           --mode xi --diff diff$m \
-           --amps amps-dataset.csv --input $dss \
-           Raytrace Roulette$m Roulette15
+           $ringopts --diff diff$m \
+           Raytrace Roulette$m Roulette$REF
 done
-log "-- Roulette15: ring-marked difference images --"
+log "-- Roulette$REF: ring-marked difference images --"
 capture $PYTHON $rootdir/bin/maskedcompare.py --diff-only \
-        --mode xi --diff diff15 \
-        --amps amps-dataset.csv --input $dss \
-        Raytrace Roulette15
+        $ringopts --diff diff$REF \
+        Raytrace Roulette$REF
 
 # --- montage (actual | raytrace / roulette | diff per nterms) -------------
 if test -z "$CONVERT"
 then
    log "ImageMagick is not installed - skipping montage."
 else
-   rm -rf montage
-   mkdir -p montage
-   for f in Roulette3/*
+   for f in Raytrace/*
    do
       ff=`basename $f`
-      $rootdir/bin/montage.sh 2 montage/$ff \
-              actual/actual-$ff Raytrace/$ff \
-              Roulette3/$ff diff3/$ff \
-              Roulette5/$ff diff5/$ff \
-              Roulette15/$ff diff15/$ff
+      panels="actual/actual-$ff Raytrace/$ff"
+      for m in $TERMS
+      do
+         panels="$panels Roulette$m/$ff diff$m/$ff"
+      done
+      $rootdir/bin/montage.sh 2 montage/$ff $panels
    done
    log "Montages written to montage/ (actual|raytrace / roulette|diff per nterms)."
 fi

@@ -19,9 +19,7 @@ pm%.raw:  $P/__main__.py
 	time python3 -m CosmoSim.Roulettes --lens PM --output $@ $* 8
 
 sie%.raw: $P/fastsie.py 
-	time python -m CosmoSim.Roulettes.fastsie --output $@ $* 7
-sie16.raw: $P/fastsie.py 
-	time python -m CosmoSim.Roulettes.fastsie --output $@ 16 12
+	time python -m CosmoSim.Roulettes.fastsie --output $@ $* 
 sie%old.raw: $P/sie.py 
 	time python -m CosmoSim.Roulettes.sie --output $@ $* 7
 sie%.tex: $P/sie.py 
