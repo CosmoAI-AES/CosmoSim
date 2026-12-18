@@ -2,8 +2,10 @@
 # (C) 2024: Hans Georg Schaathun <georg@schaathun.net>
 
 """
-Symbolically differentiate the lens potential of the SIE lens.
-This is the legacy implementation, used until v3.3.
+Symbolically compute the derivatives and the roulette
+amplitude of the lens potential of the SIE lens.
+Differentiation is brute force, as used until v3.3.
+Other functions are reused in the new `fastsie` module.
 
 - `n` is the maximum number of terms
 - `nproc` is the number of threads
