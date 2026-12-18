@@ -42,7 +42,7 @@ def getSimulator(param,lens=None,source=None,verbose=1):
     if msk is not None:
         if verbose: print( "[getSimulator] sets mask", msk )
         sim.setMaskMode( msk )
-    sim.setNterms( param.get( ( "simulator", "nterms" ), 5 ) )
+    sim.setNterms( param.get( ( "simulator", "nterms" ), 10 ) )
     #   sim->setBGColour( bgcolour ) ;  # TODO
     #   sim->setMaskRadius( maskRadius ) ; # TODO
     return sim

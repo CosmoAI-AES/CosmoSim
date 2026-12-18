@@ -216,7 +216,7 @@ class LensPane(ttk.Frame):
         self.ntermsSlider = IntSlider( self, 
             text="Number of Terms (Roulettes only)", row=7,
             toval=50,
-            default=16 )
+            default=10 )
         self.einsteinSlider.var.trace_add( "write", self.pushLens ) 
         self.ratioSlider.var.trace_add( "write", self.pushLens ) 
         self.orientationSlider.var.trace_add( "write", self.pushLens ) 

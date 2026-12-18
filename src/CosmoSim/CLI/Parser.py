@@ -58,7 +58,7 @@ class RouletteParser:
     def getBeta(self,x,y,g,m,s):
          """get `beta[m][s]` for Einstein radius `g` at the point (`x`,`y`). """
          return eval1(self.beta[(m,s)],x,y,g,precision=self.precision)
-    def getAlphaBetas(self,pt,g=None,maxm=5):
+    def getAlphaBetas(self,pt,g=None,maxm=10):
         """
         Get the roulette amplitudes for a given point in the source plane.
         """

@@ -37,7 +37,7 @@ class CosmoSim:
         self.resolution = self.imagesize
         self._sampling = False
 
-        self.simparam = { "nterms" : 5
+        self.simparam = { "nterms" : 10
              , "maskmode" : False
              } 
         self.lensparam = { "einsteinradius" : 30
