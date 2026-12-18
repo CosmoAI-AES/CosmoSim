@@ -31,35 +31,13 @@ https://cosmoai-aes.github.io/.
   finest truncation (nterms 15) under the masked criterion; see
   Validation/README.md.
 
-+ **tweak2/** — revamped (December 2026) from the v3.0-era
-  `LegacyTest/tweak2` as a **paired Jupyter notebook**: `tweak2.md`
-  (jupytext/MyST source, kept in git) and the executed
-  `tweak2.ipynb`, regenerated with
-  `jupytext --to ipynb --execute tweak2.md`.  Not a validation:
-  individual exported roulette amplitudes (`alpha[5][2]`,
-  `beta[5][2]`, the six m=5 harmonics) are scaled up, scaled down,
-  or zeroed and the systems are resimulated, visualising what each
-  amplitude encodes in terms of image morphology.  The notebook runs
-  the whole flow on the current simulator (baseline Raytrace and
-  one-step Roulette with amplitude export, resimulation with the
-  `RouletteRegenerator`, a pixel-level round-trip sanity check, a
-  quantitative perturbation table, and 3×3 montage panels per
-  system); see the notebook itself for the details.
++ **tweak2/** — revamped (December 2026) to work with v3.5.
+  The goal is to visualise the effect of modifying selected roulette
+  amplitudes.  It is presented as a jupyter notebook, but
+  it runs the CLI interface and does not really take advantage
+  of the interactivity that jupyter could have provided.
 
 + **TeX/** and **TeX/SIE/** — symbolic generation of the roulette
   amplitude tables, revamped (December 2026) to work with the
-  current `CosmoSim.Roulettes` module (the v3.0-era
-  `CosmoSimPy/amplitudes.py`, `sieamplitudes.py`, and `sieorig.py`
-  live on there).  `TeX/` builds the SIS tables `sis$(N)`
-  (`python -m CosmoSim.Roulettes --lens SIS`) and `chris$(N)`
-  (`python -m CosmoSim.Roulettes.sie --lens SIS`);
-  `TeX/SIE/` builds the SIE tables `chris$(N)`
-  (`python -m CosmoSim.Roulettes.sie --lens SIE`) and `bd$(N)`
-  (`python -m CosmoSim.Roulettes.fastsie`, the 2026 pipeline filling
-  the `sieorig.py` slot; requires scipy).  Each is produced as a
-  sorted `.txt` file — the format read by the `Amplitudes` class —
-  and as a `.pdf` table for the papers, at order `N` (default 3 as
-  in the legacy test; `make N=8` to override).  The generators
-  derive the same coefficients through independent code paths, so
-  agreement between the tables is a cross-check of the symbolic
-  machinery.
+  current `CosmoSim.Roulettes` module (v3.5).  The formula are
+  generally too long to be readable, but we include it FWIW.
