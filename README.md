@@ -153,3 +153,5 @@ There are three sets of tests included with the source.
 - RegressionTest directory.  The regression test compare output to stored
   output from previous versions and check for changes.
 - Test directory with exploratory tests which require manual validation.  
+
+See [TESTING](./TESTING.md) for further details.
