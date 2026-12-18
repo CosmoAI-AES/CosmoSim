@@ -127,7 +127,13 @@ PYBIND11_MODULE(CosmoSimPy, m) {
         ;
 
     py::class_<Amplitudes>(m, "Amplitudes")
-        .def(py::init<std::string>()) ;
+        .def(py::init<std::string>()) 
+        .def("getMaxOrder", &Amplitudes::getMaxOrder,
+             "The highest Roulette order m for which amplitudes were "
+             "found in the file (-1 if none).")
+        .def("isDefined", &Amplitudes::isDefined,
+             "Test whether the amplitude (m, s) is defined in the file.",
+             py::arg("m"), py::arg("s")) ;
     py::class_<SimulatorModel>(m, "SimulatorModel")
         .def(py::init<>())
         .def("update", py::overload_cast<>(&SimulatorModel::update))

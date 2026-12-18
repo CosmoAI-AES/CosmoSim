@@ -118,7 +118,13 @@ class Resim(GenericSim):
         if nterms is None:
             if self.verbose: print( "[loadData] deducing nterms =", nterms )
             nterms = coefs.getNterms()
-        elif self.verbose: print( "[loadData] nterms =", nterms )
+        else:
+            if nterms > coefs.getNterms():
+                raise RuntimeError( "[loadData] nterms="
+                        + str(nterms)
+                        + " exceeds the highest order in the dataset ("
+                        + str(coefs.getNterms()) + ")" )
+            if self.verbose: print( "[loadData] nterms =", nterms )
 
         self.sim.setNterms( int(nterms) )
 
