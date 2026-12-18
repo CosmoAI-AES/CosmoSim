@@ -14,13 +14,73 @@ import os
 import time
 import argparse
 import queue
+import traceback
 
 import sympy
 from .libamplitudes import *
 
-from .sie import thirdworker, RouletteManager
-# def thirdworker(q,ampdict,indict, var=[] ):
+from .sie import RouletteManager
 from .sie2026 import find_exp_cof
+
+
+def thirdworker( q, ampdict, indict, var = [] ):
+    """
+    Compute the roulette amplitudes (alpha,beta) for each (m,s) job
+    taken from the queue `q`, and store them in `ampdict`.
+
+    This replaces the integrals of the legacy worker (sie.py) with
+    the closed form explored in sie-calculations:  each amplitude is
+    a scaled sum of the (m+1)-th order derivatives of psi,
+
+        alpha^m_s = Gamma(m,s) * sum_ij Re( c_ij ) * psi^(i,j)
+        beta^m_s  = Gamma(m,s) * sum_ij Im( c_ij ) * psi^(i,j)
+
+    where the c_ij are the coefficients of x^i y^j in the polynomial
+
+        (x + i y)^s (x^2 + y^2)^a,    a = (m+1-s)/2,
+
+    and Gamma(m,s) = -2^-m * binomial(m+1, a), halved when s = 0
+    (only alpha^m_0 is affected - beta^m_0 vanishes).  This is the
+    sum of the binomial*cfunc/sfunc terms of the legacy worker
+    without any symbolic integration;  the expressions in `indict`
+    (the rotated derivatives of psi) are the same.
+    """
+    x, y = sympy.symbols( "x y", real = True )
+    print( os.getpid(), "working" )
+    while True:
+        item = q.get()   # blocks until a job or a None sentinel is available
+        if item is None: break
+        m, s = item
+        try:
+            a = ( m + 1 - s ) // 2
+            gamma = -sympy.Rational( 1, 2 ) ** m * sympy.binomial( m + 1, a )
+            if s == 0:
+                gamma /= 2
+            poly = sympy.expand( ( x + sympy.I * y ) ** s
+                                       * ( x ** 2 + y ** 2 ) ** a )
+            alpha = 0
+            beta = 0
+            for term in sympy.Add.make_args( poly ):
+                coeff = sympy.Wild( "coeff" )
+                px, py = sympy.Wild( "px" ), sympy.Wild( "py" )
+                match = term.match( coeff * x ** px * y ** py )
+                i, j = int( match[px] ), int( match[py] )
+                alpha += ( sympy.re( match[coeff] ) * gamma
+                           * indict[( i, j )] )
+                beta += ( sympy.im( match[coeff] ) * gamma
+                           * indict[( i, j )] )
+            print( "III (fast).", os.getpid(), m, s )
+            sys.stdout.flush()
+            ampdict[(m,s)] = ( alpha, beta )
+        except Exception:
+            # Report the failure and carry on with the next job; the
+            # manager verifies at the end that every (m,s) was computed.
+            print( "III. FAILED on", (m,s), "-", os.getpid() )
+            traceback.print_exc()
+            sys.stdout.flush()
+    print( "III.", os.getpid(), "returning" )
+    sys.stdout.flush()
+
 
 def symdiff( dd ):
     x, y = sympy.symbols( "x y", real=True )
