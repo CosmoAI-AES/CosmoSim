@@ -44,8 +44,12 @@ public:
     virtual void setLens( Lens* lens ) ;
     // void setCentre( cv::Point2d ) ;
 protected:
-    std::array<std::array<double, 202>, 201> alphas_val;
-    std::array<std::array<double, 202>, 201> betas_val;
+    /** \brief The roulette amplitudes, zero-initialised.  Only orders
+     * set with setAlphaXi() take non-zero values. */
+    std::array<std::array<double, 202>, 201> alphas_val {};
+    /** \brief The roulette amplitudes, zero-initialised.  Only orders
+     * set with setBetaXi() take non-zero values. */
+    std::array<std::array<double, 202>, 201> betas_val {};
 
     /**
      * \brief The source-plane position observed at the polar

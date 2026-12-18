@@ -21,6 +21,10 @@
 
 ### Fixed
 
+- The roulette amplitude arrays of `RouletteModel`
+  (`alphas_val`/`betas_val`) are zero-initialised; reading an order
+  that was never set now yields zero instead of indeterminate
+  memory.
 - The resimulator (`Resim`) always deduces the number of roulette
   orders from the amplitude columns of the dataset instead of
   honouring the configured `nterms` (notably the stored `nterms`
