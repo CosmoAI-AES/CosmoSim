@@ -7,7 +7,8 @@
 #
 # Sets and exports:
 #   rootdir    - the repository root, located by walking up from the
-#                calling script's directory until .git is found; if
+#                calling script's directory until .git is found (a
+#                .git file, as in a linked worktree, counts); if
 #                rootdir is already set (e.g. by an earlier sourcing),
 #                the existing value is kept
 #   PYTHONPATH - $rootdir/src, so that `python -m CosmoSim` finds the
@@ -31,7 +32,7 @@
 # instead of creating a venv.
 
 test -n "$rootdir" || rootdir=`( cd \`dirname $0\` && \
-        while test ! -d .git -a "\`pwd\`" != "/" ; do cd .. ; done ; \
+        while test ! -e .git -a "\`pwd\`" != "/" ; do cd .. ; done ; \
         pwd )`
 PYTHONPATH=$rootdir/src
 export PYTHONPATH
