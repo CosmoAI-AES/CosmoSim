@@ -6,6 +6,7 @@
 #include <symengine/parser.h>
 #include <fstream>
 #include <string>
+#include <stdexcept>
 
 PsiFunctionLens::PsiFunctionLens() { 
    if (DEBUG>1) std::cout << "[PsiFunctionLens] init " << this->idString() << "\n" ;
@@ -26,6 +27,16 @@ void PsiFunctionLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
     if (DEBUG) std::cout 
               << "[PsiFunctionLens.calculateAlphaBeta()] " << nterms << "; " 
               << einsteinR << " - " << xi << "\n" ;
+
+    // Error check: make sure the amplitude file has all the terms
+    // that will be requested below.
+    if ( amp != NULL  &&  nterms > amp->getMaxOrder() ) {
+        throw std::out_of_range( 
+              "Cannot calculate Roulette amplitudes to order "
+              + std::to_string(nterms)
+              + ": the amplitudes file only defines orders up to "
+              + std::to_string( amp->getMaxOrder() ) + "." );
+    }
 
     // calculate all amplitudes for given xi, einsteinR
     for (int m = 0; m <= nterms; m++) {

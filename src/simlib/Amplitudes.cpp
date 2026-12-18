@@ -5,6 +5,7 @@
 
 #include <symengine/parser.h>
 #include <fstream>
+#include <stdexcept>
 
 Amplitudes::Amplitudes( std::string fn ) :
      filename(fn)
@@ -39,10 +40,16 @@ Amplitudes::Amplitudes( std::string fn ) :
         if (input) {
             auto alpha_sym = SymEngine::parse(alpha);
             auto beta_sym = SymEngine::parse(beta);
-            alphas_l[std::stoi(m)][std::stoi(s)].init({x, y, g, f, p}, *alpha_sym);
-            betas_l[std::stoi(m)][std::stoi(s)].init({x, y, g, f, p}, *beta_sym);
+            int mi = std::stoi(m), si = std::stoi(s);
+            alphas_l[mi][si].init({x, y, g, f, p}, *alpha_sym);
+            betas_l[mi][si].init({x, y, g, f, p}, *beta_sym);
+            defined[mi][si] = true ;
+            if ( mi > maxorder ) maxorder = mi ;
         }
     }
+
+    if (DEBUG) std::cout << "[Amplitudes] " << filename
+                        << " defines orders up to m=" << maxorder << "\n" ;
 
     if (DEBUG>1) std::cout << "[Amplitudes] init " << filename << "\n" ;
 
@@ -52,9 +59,30 @@ Amplitudes::~Amplitudes() {
    if (DEBUG>1) std::cout << "[Amplitudes] destructing " << filename << "\n" ;
 }
 
+int Amplitudes::getMaxOrder() const {
+   return maxorder ;
+}
+
+bool Amplitudes::isDefined( int m, int s ) const {
+   return ( m >= 0 && m <= 200 ) && ( s >= 0 && s <= 201 )
+          && defined[m][s] ;
+}
+
 double Amplitudes::alpha( cv::Point2d xi, int m, int s, double einsteinR, double ellipseratio, double theta ) {
+   if ( !isDefined(m,s) ) {
+      throw std::out_of_range(
+            "Amplitudes file " + filename + " does not define alpha("
+            + std::to_string(m) + "," + std::to_string(s)
+            + "); highest order is " + std::to_string(maxorder) ) ;
+   }
    return alphas_l[m][s].call({xi.x, xi.y, einsteinR, ellipseratio, theta});
 }
 double Amplitudes::beta( cv::Point2d xi, int m, int s, double einsteinR, double ellipseratio, double theta ) {
+   if ( !isDefined(m,s) ) {
+      throw std::out_of_range(
+            "Amplitudes file " + filename + " does not define beta("
+            + std::to_string(m) + "," + std::to_string(s)
+            + "); highest order is " + std::to_string(maxorder) ) ;
+   }
    return betas_l[m][s].call({xi.x, xi.y, einsteinR, ellipseratio, theta});
 }

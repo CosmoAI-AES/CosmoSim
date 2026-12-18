@@ -53,7 +53,7 @@ class FloatSlider:
         return self.var.get()
     def set(self,v): 
         """!@brief Set the value of the slider."""
-        return self.var.get(v)
+        self.var.set(v)
 class IntSlider:
     """!
     @brief A slider for integer values with a label.
@@ -96,4 +96,4 @@ class IntSlider:
         return self.var.get()
     def set(self,v): 
         """!@brief Set the value of the slider."""
-        return self.var.get(v)
+        self.var.set(v)

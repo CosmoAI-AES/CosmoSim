@@ -86,7 +86,7 @@ class SimImage(GenericSim):
             centrepoint = self.centrepoint
         else:
             centrepoint = (0,0)
-        maxm = self.param.get( ( "simulator", "nterms" ), 16 )
+        maxm = self.param.get( ( "simulator", "nterms" ), 10 )
         xireference = self.param.get( "xireference", True )
 
         releta = np.array(sim.getRelativeEta(centrepoint[0],centrepoint[1]))
@@ -188,7 +188,7 @@ class SimImage(GenericSim):
         if fn is None: 
             raise NotImplementedError( "Not implemented lookup of default amplitudes file." )
         return fn
-    def getAlphaBetas(self,maxm=2,pt=None):
+    def getAlphaBetas(self,maxm=10,pt=None):
         """!
         @brief Get the roulette amplitudes for a given point in the
         source plane.

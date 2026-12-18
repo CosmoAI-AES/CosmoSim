@@ -250,7 +250,7 @@ class LensPane(ttk.Frame):
         self.ntermsSlider = IntSlider( self, 
             text="Number of Terms (Roulettes only)", row=7,
             toval=50,
-            default=16 )
+            default=10 )
         self.einsteinSlider.var.trace_add( "write", self.pushLens ) 
         self.ratioSlider.var.trace_add( "write", self.pushLens ) 
         self.orientationSlider.var.trace_add( "write", self.pushLens ) 
@@ -264,12 +264,14 @@ class LensPane(ttk.Frame):
         self.sim.setLensMode(lensValues[self.lensVar.get()])
         self.sim.setModelMode(self.simVar.get())
         self.sim.setSampled(self.sampleVar.get())
+        self.updateNTermsRange()
         print ( "Pushed parameters to Simulator" )
 
         self.maskModeVar.trace_add( "write",self.push )
         lensVar.trace_add("write", lambda *_ : 
             ( self.sim.setLensMode(lensValues[self.lensVar.get()])
-            ,  self.sim.runSimulator() ) )
+            , self.updateNTermsRange()
+            , self.sim.runSimulator() ) )
         simVar.trace_add("write", lambda *_ : 
             ( self.sim.setModelMode(self.simVar.get())
             ,  self.sim.runSimulator() ) )
@@ -280,6 +282,20 @@ class LensPane(ttk.Frame):
     def getMaskModeVar(self):
         """!@brief The Tk variable for the mask mode check button."""
         return self.maskModeVar
+    def updateNTermsRange(self,*a):
+        """
+        Adapt the range of the nterms slider to the amplitudes file
+        of the current lens mode.
+
+        The user cannot select a higher number of terms than the
+        highest order available in the file; if the current value
+        exceeds it, the value is clamped to the maximum.
+        """
+        maxorder = self.sim.getMaxOrder()
+        if maxorder is None: return
+        self.ntermsSlider.slider.configure( to=maxorder )
+        if self.ntermsSlider.get() > maxorder:
+            self.ntermsSlider.var.set( maxorder )
     def pushLens(self,*a,runsim=True):
         """!
         @brief Push the lens parameters to the simulator.

@@ -43,7 +43,7 @@ class CosmoSim:
         self.resolution = self.imagesize
         self._sampling = False
 
-        self.simparam = { "nterms" : 5
+        self.simparam = { "nterms" : 10
              , "maskmode" : False
              } 
         self.lensparam = { "einsteinradius" : 30
@@ -56,6 +56,7 @@ class CosmoSim:
         self._sim = None
         self._lens = None
         self._psilens = None
+        self._amp = None
         self._src = None
         self.setLensMode( PsiSpec.SIS )
         self.makeSource( )
@@ -100,6 +101,9 @@ class CosmoSim:
         @brief Push the simulator parameters (number of terms, mask
         mode, mask radius) to the back end simulator.
 
+        The number of terms is never set higher than the maximum
+        order available in the amplitudes file of the current lens.
+
         @param param the parameter dict; the object attribute is
         used when omitted
         """
@@ -109,6 +113,11 @@ class CosmoSim:
             self.simparam = param
         nterms = param.get( "nterms", None ) 
         if nterms is not None:
+              maxorder = self.getMaxOrder()
+              if maxorder is not None and nterms > maxorder:
+                  print( f"[setSimParameters] nterms reduced to {maxorder}"
+                      " (highest order in the amplitudes file)" )
+                  nterms = maxorder
               self._sim.setNterms( nterms )
         mm = param.get( "maskmode", None ) 
         if mm is not None:
@@ -152,7 +161,8 @@ class CosmoSim:
             raise RuntimeError( "Invalid lens mode" )
         self._psilens_ = self._psilens # backup to prevent garbage collection
         self._psilens = lens
-        lens.setAmplitudes( ampmgr.getAmplitudesByMode( lensmode ) )
+        self._amp = ampmgr.getAmplitudesByMode( lensmode )
+        lens.setAmplitudes( self._amp )
         self.setLensParameters()
         if self._sim is not None:
             if self.verbose:
@@ -160,6 +170,25 @@ class CosmoSim:
             self._sim.setLens( self._lens )
         if self.verbose:
             print( f"[setLensMode({lensmode})] returns" )
+    def getMaxOrder(self):
+        """
+        Get the highest Roulette order available in the amplitudes
+        file of the current lens mode.
+
+        Returns None if the order cannot be determined, e.g. if
+        CosmoSimPy was built before getMaxOrder() was introduced;
+        in that case the number of terms cannot be limited.
+        """
+        if self._amp is None:
+            return None
+        try:
+            return self._amp.getMaxOrder()
+        except AttributeError:
+            print( "[CosmoSim] warning: getMaxOrder() is not available in"
+                , "CosmoSimPy; the number of terms cannot be limited."
+                , "Rebuild the module to enable the limit." )
+            return None
+
     def setLensParameters(self, param=None ):
         """!
         @brief Push the lens parameters (Einstein radius, ellipse
@@ -286,15 +315,22 @@ class CosmoSim:
         @brief This function repeatedly runs the simulator when the
         parameters have changed.  It is intended to run in a
         dedicated thread.
+
+        Errors in the simulation (e.g. requesting more Roulette terms
+        than the amplitudes file provides) are reported on standard
+        output; the thread survives so that the GUI stays responsive.
         """
         while self._continue:
             self.simEvent.wait()
             if self._continue:
                self.simEvent.clear()
-               _src = self._src
-               self._sim.setSource( _src )
-               self._sim.update()
-               self.updateEvent.set()
+               try:
+                   _src = self._src
+                   self._sim.setSource( _src )
+                   self._sim.update()
+                   self.updateEvent.set()
+               except Exception as err:
+                   print( "[CosmoSim] simulation failed:", err )
     def runSimulator(self):
         """!
         @brief Run the simulator; that is, tell it that the

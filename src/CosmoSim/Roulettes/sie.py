@@ -2,7 +2,8 @@
 # (C) 2024: Hans Georg Schaathun <georg@schaathun.net>
 
 """!
-@brief Symbolically differentiate the lens potential of the SIE lens.
+@brief Symbolically compute the derivatives and the roulette
+amplitudes of the lens potential of the SIE lens.
 
 This is the legacy implementation, used until v3.3.  The
 computation is organised in three stages of worker processes:
@@ -12,6 +13,10 @@ computation is organised in three stages of worker processes:
 2. secondworker() rotates the derivatives into the lens frame;
 3. thirdworker() combines the derivatives into the amplitudes
    @f$\\alpha_{m,s}@f$ and @f$\\beta_{m,s}@f$ (Theorem 4).
+
+RouletteManager and the workers are reused by other generator
+modules; the new `fastsie` module has its own, much faster
+thirdworker based on the closed form of the amplitudes.
 
 - `n` is the maximum number of terms
 - `nproc` is the number of threads
@@ -24,7 +29,7 @@ import sys
 import os
 import time
 import argparse
-import queue
+import traceback
 
 import sympy
 from .libamplitudes import *
@@ -79,13 +84,13 @@ def secondworker(q,psidiff,diff1,vars):
     @param vars the (x, y) symbols
     """
     print ( "secondworker", os.getpid(),"working" )
-    cont = True
     theta = symbols("p",real=True)
     x,y = vars
     x1,y1 = symbols("x1 y1",real=True)
-    while cont:
-      try:
-        m,n = q.get(False)   # does not block
+    while True:
+        item = q.get()   # blocks until a job or a None sentinel is available
+        if item is None: break
+        m,n = item
         res = sum( [
                   binomial( m, i )*
                   binomial( n, j )*
@@ -101,9 +106,6 @@ def secondworker(q,psidiff,diff1,vars):
         # res = sympy.simplify( res )  # This is too slow
         print( "II.", os.getpid(), m, n )
         psidiff[(m,n)] = res
-      except queue.Empty:
-        print ( "II.", os.getpid(), "completes" )
-        cont = False
     print ( "II.", os.getpid(),"returning" )
 def cworker(q,psidiff,diff1,vars):
     """!
@@ -116,11 +118,11 @@ def cworker(q,psidiff,diff1,vars):
     @param vars the (x, y) symbols
     """
     print ( "cworker", os.getpid(),"working" )
-    cont = True
     x,y = vars
-    while cont:
-      try:
-        m,n = q.get(False)   # does not block
+    while True:
+        item = q.get()   # blocks until a job or a None sentinel is available
+        if item is None: break
+        m,n = item
         res = sum( [
                   binomial( m, i )*
                   binomial( n, j )*
@@ -133,9 +135,6 @@ def cworker(q,psidiff,diff1,vars):
         # res = sympy.simplify( res )  # This is too slow
         print( "II. (circular)", os.getpid(), m, n )
         psidiff[(m,n)] = res
-      except queue.Empty:
-        print ( "II. (circular)", os.getpid(), "completes" )
-        cont = False
     print ( "II. (circular)", os.getpid(),"returning" )
 
 def thirdworker(q,ampdict,indict, var=[] ):
@@ -153,31 +152,34 @@ def thirdworker(q,ampdict,indict, var=[] ):
     @param var the symbols to collect the terms by
     """
     print ( os.getpid(),"working" )
-    cont = True
-    while cont:
-      try:
-        m,s = q.get(False)   # does not block
-        a = - sympy.collect( sum( [
-                  binomial( m, k ) *
-                  ( cfunc(m,k,s)*indict[(m-k+1,k)]
-                  + cfunc(m,k+1,s)*indict[(m-k,k+1)] )
-                  for k in range(m+1) ] ),
-                  var )
-        b = - sympy.collect( sum( [
-                  binomial( m, k ) *
-                  ( sfunc(m,k,s)*indict[(m-k+1,k)]
-                  + sfunc(m,k+1,s)*indict[(m-k,k+1)] )
-                  for k in range(m+1) ] ),
-                  var )
-        if s == 0:
-               a /= 2
-        print( "III (Chris).", os.getpid(), m, s )
-        sys.stdout.flush()
-        ampdict[(m,s)] = (a,b)
-      except queue.Empty:
-        print ( "III.", os.getpid(), "completes" )
-        cont = False
-
+    while True:
+        item = q.get()   # blocks until a job or a None sentinel is available
+        if item is None: break
+        m,s = item
+        try:
+            a = - sympy.collect( sum( [
+                      binomial( m, k ) *
+                      ( cfunc(m,k,s)*indict[(m-k+1,k)]
+                      + cfunc(m,k+1,s)*indict[(m-k,k+1)] )
+                      for k in range(m+1) ] ),
+                      var )
+            b = - sympy.collect( sum( [
+                      binomial( m, k ) *
+                      ( sfunc(m,k,s)*indict[(m-k+1,k)]
+                      + sfunc(m,k+1,s)*indict[(m-k,k+1)] )
+                      for k in range(m+1) ] ),
+                      var )
+            if s == 0:
+                   a /= 2
+            print( "III (Chris).", os.getpid(), m, s )
+            sys.stdout.flush()
+            ampdict[(m,s)] = (a,b)
+        except Exception:
+            # Report the failure and carry on with the next job; the
+            # manager verifies at the end that every (m,s) was computed.
+            print( "III. FAILED on", (m,s), "-", os.getpid() )
+            traceback.print_exc()
+            sys.stdout.flush()
     print ( "III.", os.getpid(),"returning" )
     sys.stdout.flush()
 
@@ -247,11 +249,22 @@ class RouletteManager():
 
         for k in self.diff1.keys():
            q.put( k )
+        # One None sentinel per worker, so that workers keep running
+        # until they are explicitly told to stop instead of exiting on
+        # a transiently empty queue and losing remaining jobs.
+        for _ in range(nproc):
+           q.put( None )
         # All jobs are submitted before the Pool starts
         pool = mp.Pool(nproc, self.secondworker,(q,psidiff,self.diff1,self.vars))
 
         pool.close()
         pool.join()
+
+        # Verify that every job was actually computed
+        missing = [ k for k in self.diff1.keys() if k not in psidiff ]
+        if missing:
+            raise RuntimeError( "getDiff: derivatives were not computed for "
+                  + str( sorted(missing) ) )
 
         self.psidiff = psidiff
 
@@ -279,13 +292,25 @@ class RouletteManager():
         rdict[(0,1)] = (-self.psidiff[1,0],
                         -self.psidiff[0,1] )
 
-        for m in range(1,n+1):
-           for s in range((m+1)%2,m+2,2):
-               q.put((m,s))
+        expected = [ (m,s) for m in range(1,n+1)
+                    for s in range((m+1)%2,m+2,2) ]
+        for (m,s) in expected:
+            q.put((m,s))
+        # One None sentinel per worker, so that workers keep running
+        # until they are explicitly told to stop instead of exiting on
+        # a transiently empty queue and losing remaining jobs.
+        for _ in range(nproc):
+            q.put( None )
         pool = mp.Pool(nproc, self.thirdworker,(q,rdict,self.psidiff,self.vars))
 
         pool.close()
         pool.join()
+
+        # Verify that every amplitude was actually computed
+        missing = [ ms for ms in expected if ms not in rdict ]
+        if missing:
+            raise RuntimeError( "getAmplitudes: no amplitudes were computed "
+                  "for " + str( sorted(missing) ) )
 
         print( "III getAmplitudes returns" )
         sys.stdout.flush()

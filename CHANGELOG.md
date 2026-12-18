@@ -6,9 +6,23 @@
 
 - API documentation (doxygen)
 - Several new validation test suites
+- Algebraic equivalence test for roulette amplitude tables
+  (`CosmoSim.Roulettes.ampcompare`), used by the amplitudes
+  regression test in place of the syntactic diff
+- Amplitudes regression test for the fast SIE generator
+  (`sie05f.status`) against the published SIE table
+
+### Changed
+
+- `CosmoSim.Roulettes.fastsie` computes the roulette amplitudes
+  with a closed-form sum instead of symbolic integration of the
+  trigonometric coefficients - a huge speedup of the amplitude
+  stage (from minutes to seconds at order 5)
 
 ### Fixed
 
+- Bug in the CosmoSim.Roulettes module where the resulting amplitude 
+  file was incomplete for SIE.
 - Thorough AI supported review, fixing a number of hidden bugs and
   inconsistencies
 - Removed some dead code

@@ -269,7 +269,13 @@ PYBIND11_MODULE(CosmoSimPy, m) {
             "Constructor: (filename); the file has one m:s:alpha:beta "
             "line per index pair, with SymEngine expressions in the "
             "variables x, y, g, f, and p.")
-        .def(py::init<std::string>()) ;
+        .def(py::init<std::string>())
+        .def("getMaxOrder", &Amplitudes::getMaxOrder,
+             "The highest Roulette order m for which amplitudes were "
+             "found in the file (-1 if none).")
+        .def("isDefined", &Amplitudes::isDefined,
+             "Test whether the amplitude (m, s) is defined in the file.",
+             py::arg("m"), py::arg("s")) ;
     py::class_<SimulatorModel>(m, "SimulatorModel",
             "Base class for the simulation models.\n\n"
             "Combines a Source and a Lens and produces the "

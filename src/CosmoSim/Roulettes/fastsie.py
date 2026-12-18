@@ -22,13 +22,84 @@ import os
 import time
 import argparse
 import queue
+import traceback
 
 import sympy
 from .libamplitudes import *
 
-from .sie import thirdworker, RouletteManager
-# def thirdworker(q,ampdict,indict, var=[] ):
+from .sie import RouletteManager
 from .sie2026 import find_exp_cof
+
+
+def thirdworker( q, ampdict, indict, var = [] ):
+    """!
+    @brief Compute the roulette amplitudes (alpha, beta) for each
+    (m, s) job taken from the queue @a q, and store them in
+    @a ampdict.
+
+    This replaces the trigonometric integrals of the legacy worker
+    (sie.py) with the closed form of the amplitudes:  each amplitude
+    is a scaled sum of the (m+1)-th order derivatives of @f$\\psi@f$,
+    @f[
+        \\alpha_s^m = \\Gamma(m,s)
+        \\sum_{i+j=m+1} \\Re(c_{ij})\\, \\psi^{(i,j)}, \\qquad
+        \\beta_s^m = \\Gamma(m,s)
+        \\sum_{i+j=m+1} \\Im(c_{ij})\\, \\psi^{(i,j)},
+    @f]
+    where the @f$c_{ij}@f$ are the coefficients of @f$x^i y^j@f$ in
+    the polynomial @f$(x+\\mathrm{i}y)^s (x^2+y^2)^{a}@f$ with
+    @f$a = (m+1-s)/2@f$, and
+    @f$\\Gamma(m,s) = -2^{-m}\\binom{m+1}{a}@f$, halved when @f$s=0@f$
+    (only @f$\\alpha_0^m@f$ is affected - @f$\\beta_0^m@f$ vanishes).
+    This is the sum of the binomial*cfunc/sfunc terms of the legacy
+    worker, without any symbolic integration;  the expressions in
+    @a indict (the rotated derivatives of @f$\\psi@f$) are the same.
+
+    @param q the input queue of (m, s) jobs; a None sentinel
+    terminates the worker
+    @param ampdict the shared dict collecting the (m, s) ->
+    (alpha, beta) results
+    @param indict the derivatives of @f$\\psi@f$ rotated to the lens
+    frame, as produced by RouletteManager.getDiff()
+    @param var unused; kept for compatibility with the signature of
+    the legacy worker
+    """
+    x, y = sympy.symbols( "x y", real = True )
+    print( os.getpid(), "working" )
+    while True:
+        item = q.get()   # blocks until a job or a None sentinel is available
+        if item is None: break
+        m, s = item
+        try:
+            a = ( m + 1 - s ) // 2
+            gamma = -sympy.Rational( 1, 2 ) ** m * sympy.binomial( m + 1, a )
+            if s == 0:
+                gamma /= 2
+            poly = sympy.expand( ( x + sympy.I * y ) ** s
+                                       * ( x ** 2 + y ** 2 ) ** a )
+            alpha = 0
+            beta = 0
+            for term in sympy.Add.make_args( poly ):
+                coeff = sympy.Wild( "coeff" )
+                px, py = sympy.Wild( "px" ), sympy.Wild( "py" )
+                match = term.match( coeff * x ** px * y ** py )
+                i, j = int( match[px] ), int( match[py] )
+                alpha += ( sympy.re( match[coeff] ) * gamma
+                           * indict[( i, j )] )
+                beta += ( sympy.im( match[coeff] ) * gamma
+                           * indict[( i, j )] )
+            print( "III (fast).", os.getpid(), m, s )
+            sys.stdout.flush()
+            ampdict[(m,s)] = ( alpha, beta )
+        except Exception:
+            # Report the failure and carry on with the next job; the
+            # manager verifies at the end that every (m,s) was computed.
+            print( "III. FAILED on", (m,s), "-", os.getpid() )
+            traceback.print_exc()
+            sys.stdout.flush()
+    print( "III.", os.getpid(), "returning" )
+    sys.stdout.flush()
+
 
 def symdiff( dd ):
     """!
