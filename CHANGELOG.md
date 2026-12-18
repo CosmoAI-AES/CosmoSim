@@ -23,6 +23,9 @@
 
 - Bug in the CosmoSim.Roulettes module where the resulting amplitude 
   file was incomplete for SIE.
+- The SIE amplitudes file `sie10.txt` was incomplete (missing five
+  amplitudes of orders 9 and 10);  it has been regenerated with the
+  fast generator and is complete through order 10.
 - Thorough AI supported review, fixing a number of hidden bugs and
   inconsistencies
 - Removed some dead code
