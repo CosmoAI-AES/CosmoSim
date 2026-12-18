@@ -20,5 +20,5 @@ then
    echo $baseline does not exist 
    exit 5 
 else
-   $PYTHON $rootdir/bin/compare.py --diff diff $baseline $dir --masked
+   $PYTHON $rootdir/bin/compare.py --diff diff $baseline $dir
 fi

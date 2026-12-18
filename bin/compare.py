@@ -14,24 +14,6 @@ import os
 import numpy as np
 import argparse
 
-def maskedCompare(im,fn):
-    print( "maskedCompare", im.shape )
-    (m,n) = im.shape[:2]
-    cx,cy = int(m/2), int(n/2)
-    radius = min(cx,cy)
-    for r in range(10,radius,10):
-        mask = np.zeros_like(im)
-        mask = cv.circle(mask, (cx,cy), r, (1,1,1), -1)
-        masked = im*mask
-        size = mask.sum()
-        norm = cv.norm(masked)
-        relnorm = norm/size
-        mskim = (masked+256)/2
-        print( f"{fn}({r}): {relnorm} ({norm}); size={size}" )
-        cv.imwrite( "test.png", mskim )
-
-
-
 def comparefiles(f1,f2,fout=None):
     im1 = cv.imread(f1).astype(np.float64)
     im2 = cv.imread(f2).astype(np.float64)
@@ -66,8 +48,6 @@ if __name__ == "__main__":
             help="Compare individual files")
     parser.add_argument('-t', '--threshold', default=0.001, type=float,
             help="Tolerance: the comparison fails if relnorm exceeds this")
-    parser.add_argument('-m', '--masked', action='store_true',
-            help="Masked comparison")
     parser.add_argument('dir1')
     parser.add_argument('dir2')
     parser.add_argument("-d",'--diff',required=False)
@@ -84,7 +64,6 @@ if __name__ == "__main__":
         comparefiles(args.dir1,args.dir2,args.diff)
     else:
       results = []
-      maskedresults = []
       for fn in os.listdir(args.dir1):
         f1 = os.path.join(args.dir1,fn)
         f2 = os.path.join(args.dir2,fn)
@@ -99,10 +78,8 @@ if __name__ == "__main__":
         else:
             r = comparefiles(f1,f2,f3) 
             results.append( r )
-            if args.masked and r["relnorm"] > threshold:
-                assert not f3 is None
-                maskedresults.append( maskedCompare( r["diff"], f3 ) )
-            # The dff image was needed for maskedCompare, but takes too much memory to keep
+            # The diff image is kept per result only long enough to write
+            # it out; holding one per image takes too much memory.
             r["diff"] = None   
       # Images with any pixel difference (informational).  Small
       # differences are expected across platforms: rounding noise and
