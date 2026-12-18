@@ -61,8 +61,6 @@ class Resim(GenericSim):
             raise RuntimeError( f"Unknown drawmode: {drawmode}" )
 
         self.sim = RouletteRegenerator(xi=xi,verbose=self.verbose)
-        self.nterms = self.param.get( "nterms" )
-        if self.verbose>1: print( "[Resim] nterms =", self.nterms )
 
         self.loadData( row )
         self.initSim()
@@ -130,9 +128,12 @@ class Resim(GenericSim):
         @brief Load data as a row from the dataset.
 
         The `Parameters` class does not support roulette amplitudes,
-        and hence they are handled separately.  The number of terms is
-        deduced from the amplitude columns unless given explicitly in
-        the parameters.
+        and hence they are handled separately.  The number of terms
+        is always deduced from the amplitude columns of the dataset:
+        the columns are authoritative, while a stored `nterms`
+        column may follow a different convention (a count of orders
+        rather than the highest order), and the regenerator must
+        never evaluate orders that the dataset does not define.
 
         @param row the dataset row as a pandas Series
         @throws RuntimeError if the row is not a pandas Series
@@ -145,19 +146,11 @@ class Resim(GenericSim):
     
         coefs = RouletteAmplitudes(cols)
 
-        nterms = self.param.get( ( "simulator", "nterms" ) )
-        if nterms is None:
-            if self.verbose: print( "[loadData] deducing nterms =", nterms )
-            nterms = coefs.getNterms()
-        else:
-            if nterms > coefs.getNterms():
-                raise RuntimeError( "[loadData] nterms="
-                        + str(nterms)
-                        + " exceeds the highest order in the dataset ("
-                        + str(coefs.getNterms()) + ")" )
-            if self.verbose: print( "[loadData] nterms =", nterms )
+        nterms = coefs.getNterms()
+        if self.verbose: print( "[loadData] deduced nterms =", nterms )
 
-        self.sim.setNterms( int(nterms) )
+        self.nterms = int(nterms)
+        self.sim.setNterms( self.nterms )
 
         self.param.setRow( row )
         self.coefs = coefs

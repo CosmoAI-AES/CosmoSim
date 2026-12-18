@@ -21,6 +21,12 @@
 
 ### Fixed
 
+- The resimulator (`Resim`) always deduces the number of roulette
+  orders from the amplitude columns of the dataset instead of
+  honouring the configured `nterms` (notably the stored `nterms`
+  column of each row).  The columns are authoritative; the stored
+  count can exceed the highest order and made the roulettegen
+  regression tests abort with "nterms exceeds the highest order".
 - Bug in the CosmoSim.Roulettes module where the resulting amplitude 
   file was incomplete for SIE.
 - The SIE amplitudes file `sie10.txt` was incomplete (missing five
