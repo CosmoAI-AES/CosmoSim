@@ -27,11 +27,11 @@
 # the production truncation's (nterms=8) own error against the
 # same baseline - finer must be no worse - and the reference
 # column gives the side-by-side convergence comparison that is
-# the probe's deliverable.  On the near-centred sources of the
-# sies* family the convergence is not monotone (the recorded run
-# has nterms=10 marginally worse than nterms=8 on sies10s and
-# sies28s), so the test is expected to fail there; the recorded
-# table (E, T, bound, radial profile) is the deliverable.
+# the probe's deliverable.  On the recorded run (December 2026,
+# after the sies* redesign) the test passes on all 82 systems
+# (nterms=10 is worse than nterms=8 on only three, marginally
+# and floor-bound); the recorded table (E, T, bound, radial
+# profile) documents the comparison.
 #
 # The dataset is the shared 82-system set of ../dataset.csv
 # (the legacy SIS and SIE test grids; see ../README.md for its

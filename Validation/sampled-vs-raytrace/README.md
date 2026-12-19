@@ -28,8 +28,8 @@ divided by the pixel count, as reported by
 
 on any image.  On the present dataset (see below) the observed
 maximum is 5.8e-4 (`sis-t15`, a point-source triangle system; the
-near-centred sources of the `sies*` family, which probe the steep
-potential at the lens centre, follow at 4.5e-4).  The bound
+redesigned `sies*` Einstein-cross systems follow at 4.3e-4,
+probing the strongly lensed centre of the potential).  The bound
 therefore has a margin of about 1.7.  A gross defect — a wrong
 gradient sign or scaling, or a shifted frame — produces norms of a
 different order of magnitude and is caught with certainty.

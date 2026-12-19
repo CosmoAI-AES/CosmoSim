@@ -32,15 +32,17 @@ negligible).  The reference column gives the side-by-side
 convergence comparison (E(10) against E(8)) that is the probe's
 deliverable.
 
-On the recorded run (December 2026) the nterms-10 truncation is
-more accurate than nterms 8 on 76 of the 82 systems, and the test
-**fails on 2**: `sies10s` and `sies28s` (E = 1.24 vs T = 1.16),
-the near-centred sources of the `sies*` family, where the
-convergence is not monotone — nterms 10 is marginally worse than
-the production setting there, which is precisely the kind of
-finding the probe exists to surface.  The recorded table (E, T,
-bound, and the radial error profile per system) is the
-deliverable; the test is not in the CI matrix while it fails.
+On the recorded run (December 2026, after the `sies*` redesign)
+the test **passes on all 82 systems**: the nterms-10 truncation
+is more accurate than nterms 8 on 78 of them, and worse on only
+three (`sis-e03`, `sis-e04`, `sis-s04`) — all marginally and all
+floor-bound, so far inside the bound.  The non-monotone
+convergence the probe used to surface (on the near-centred
+`sies*` sources of the old design) is gone with the Einstein-cross
+redesign: the new `sies*` systems, though strongly lensed, show
+E(10) between 7.0e-3 and 2.4e-2 with not one worse than the
+production setting.  The tightest margin of the run is `sie04`
+(E = 2.37e-1 vs bound 2.39e-1).  The test is in the CI matrix.
 
 ### History
 

@@ -27,11 +27,12 @@ by `bin/compare.py`) exceeds
 
     relnorm > 0.004
 
-on any image.  On the present dataset (December 2026, with the
-apparent-position guard in place; see below) the observed maximum
+on any image.  On the present dataset (December 2026, after the
+`sies*` redesign; see below) the observed maximum
 is 3.07e-3 (`sis-t13`, a point-source triangle system), so the
-bound has a margin of about 1.3; the runner-up is `sis-t15` at
-2.9e-3.  Because the errors scale with the series' own truncation
+bound has a margin of about 1.3; the runners-up are `sies16s` at
+3.0e-3 and `sis-t15` at 2.9e-3.  Because the errors scale with
+the series' own truncation
 error, the bound is necessarily looser than the raytrace test's
 0.001; a gross defect (blank images, shifted frames) produces
 norms of a different order of magnitude and is caught with
@@ -57,6 +58,14 @@ cap); the convergence probes of the series at other truncations
 are `../roulettes-5/` and `../roulettes-10/`.
 
 ## The near-centred sources and the apparent-position guard
+
+(This failure mode was found on the `sies*` systems as originally
+designed — sources at (0.1, 0), essentially at the lens centre.
+The family was redesigned in December 2026 as an Einstein-cross
+family with the source at (8, 4), off both symmetry axes, so the
+present dataset no longer exercises the guard directly; the
+guard remains necessary for any near-centred source, and the
+history is kept here.)
 
 A source position that falls on the pixel of the sampled ψ grid
 holding the lens singularity makes the symmetric Sobel stencil

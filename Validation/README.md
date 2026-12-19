@@ -106,20 +106,24 @@ truncations, without a verdict, is `Test/roulette-vs-raytrace/`.
   divergence regardless of the truncation, which motivated the
   conversion to the masked criterion the same month.
   `roulettes-5` bounds E(5) by max(2·T, 0.025) with T the finest
-  available truncation's (nterms 10) own error — **fails** on 12
-  of 82 (five `sie*`, five near-centred `sies*`, `sis01`,
-  `sisg01`), a genuine convergence finding at a coarse truncation;
+  available truncation's (nterms 10) own error — **fails** on 23
+  of 82 (16 of the redesigned `sies*` Einstein-cross systems plus
+  the same `sie14`, `sie21`–`sie24`, `sis01`, `sisg01`; E/2T up
+  to 1.95), a genuine convergence finding at a coarse truncation,
+  and not in the CI matrix while it fails;
   `roulettes-10` bounds E(10) by max(T, 0.025) with T the
   production truncation's (nterms 8) own error — finer must be no
-  worse — and **fails on 2** (`sies10s`/`sies28s`, E = 1.24 vs
-  T = 1.16), where the convergence is not monotone on near-centred
-  sources; nterms 10 beats nterms 8 on 76 of the 82 systems.  The
+  worse — and **passes on all 82** (recorded run December 2026,
+  after the `sies*` redesign):  nterms 10 beats nterms 8 on 78
+  systems, is marginally and floor-bound worse on three
+  (`sis-e03`, `sis-e04`, `sis-s04`), and the tightest margin is
+  `sie04` (E = 2.37e-1 vs bound 2.39e-1).  It is in the CI
+  matrix.  The
   SIE amplitudes define orders up to 10 only (fastsie
   regeneration, December 2026), so no finer reference exists.
   The recorded tables (E, T, bound, radial profile) in each test's
-  `test.log` are the deliverable; the probes are not in the CI
-  matrix while they fail.  The masked exploratory comparison of
-  several truncations, without a verdict, is
+  `test.log` are the deliverable.  The masked exploratory
+  comparison of several truncations, without a verdict, is
   `Test/roulette-vs-raytrace/`.
 
 ### The sampled lens potential
@@ -136,8 +140,9 @@ truncations, without a verdict, is `Test/roulette-vs-raytrace/`.
   sampled images must agree with the plain nterms-8 images over the
   whole raster (no mask needed, as the same series terms dominate
   inside and outside the convergence ring): relnorm ≤ 0.004.
-  **passes** — max relnorm 3.07e-3 (`sis-t15` is second at 2.9e-3;
-  bound 4e-3) on all 82 systems.  Created December 2026 with the
+  **passes** — max relnorm 3.07e-3 (`sies16s` second at 3.0e-3,
+  `sis-t15` third at 2.9e-3; bound 4e-3) on all 82 systems.
+  Created December 2026 with the
   relative criterion E ≤ max(2T, 0.025) against an exact-raytracing
   reference (superseded the same month by this fixed-tolerance
   form, preserved in the git history); the `sies*` systems had to be
@@ -234,25 +239,25 @@ The 82-system dataset lives in this directory
   criterion — is undefined (`maskedcompare` fails with a NaN ring
   centre).
 
-+ `sampled-vs-raytrace/` and `sampled-vs-roulette/` (created December
-  2026) validate the `--sampled` backends — the lens potential
-  sampled on the raster with discrete Sobel gradients — against the
-  analytic model, superseding the cross-backend consistency checks
-  of `LegacyTest/SIS` and `LegacyTest/SIE` (the `ss`/`pss`/`fs`/`rs`
-  configurations of the v3.0 era).  Both tests run on the same
-  82-system dataset (`dataset.csv` in this directory) and compare whole
-  rasters without a mask: the sampled lens is defined everywhere, and
-  in Roulette mode the same series terms dominate the sampled and
-  the plain images inside and outside the convergence ring alike.
-  The raytrace test needs only an absolute tolerance, since
-  Raytrace is exact up to the O(h²) discretisation error of the
-  sampling grid (observed maximum 5.8e-4 at `-Z 600`, bound 2.5e-3).
-  The roulette test needs the relative criterion
-  `E ≤ max(2T, 0.025)` with T measured against exact raytracing,
-  because the discretisation of the amplitudes perturbs the
-  highest-order series terms — the same terms that make the series'
-  own truncation error, which varies by two orders of magnitude
-  across the dataset.
+The `sies*` family (28 rows: the SIE lens rotated in 10° steps
+with one common source) is an **Einstein cross** family,
+redesigned as such in December 2026.  The original design — a
+`SersicSphere` at (0.1, 0), essentially at the lens centre — drew
+near-invisible specks: with the code defaults (Sérsic index 4,
+luminosity 10) the profile is only about one grey level bright at
+the half-light radius, and the dataset schema had no columns to
+tune it.  The redesign adds the `n_sersic` and `luminosity` columns
+to the schema (inert for the Gaussian sources of every other row)
+and places a Sérsic source (index 4, luminosity 500, σ 14) at
+(8, 4) — inside the astroid caustic of an ER-90 lens, off both
+symmetry axes — so each system lenses to four large, distinct
+images (about 5.2k bright pixels in total) instead of a ring.
+The off-axis position keeps the `getXi` iteration away from the
+symmetry-axis trap of [issue #251](https://github.com/CosmoAI-AES/CosmoSim/issues/251):
+the apparent position tracks one image continuously around the
+whole orientation sweep (|ν| = 99–106).  (Like every elliptical
+lens, the SIE is invariant under a 180° rotation, so the 28-row
+sweep contains each configuration twice — o ≡ o+180.)
 
 ```{admonition} AI caveat
 :class: warning

@@ -31,12 +31,13 @@ A coarse series is expected to exceed the bound on many systems —
 that is what convergence means — so the verdict is expected to
 fail; the masked table (E, T, bound, and the radial error profile
 per system) is the deliverable.  On the recorded run (December
-2026) the bound is exceeded on **12 of the 82 images** — five
-`sie*` systems (`sie14`, `sie21`–`sie24`), five near-centred
-`sies*` systems, and `sis01`/`sisg01` — with whole-ring errors E(5)
-spanning 2.7e-4 to 9.8e-1 (the largest on the near-centred
-`sies*` sources, where the series is least reliable).  The test is
-not in the CI matrix while it fails.
+2026, after the `sies*` redesign) the bound is exceeded on **23 of
+the 82 images** — 16 of the 28 redesigned `sies*` Einstein-cross
+systems (E(5) up to 1.95 times the bound: the coarse series
+struggles most on the strongly lensed crosses) and the same seven
+systems as always (`sie14`, `sie21`–`sie24`, `sis01`, `sisg01`) —
+with whole-ring errors E(5) spanning 2.7e-4 to 2.2e-1.  The test
+is not in the CI matrix while it fails.
 
 ### History
 
