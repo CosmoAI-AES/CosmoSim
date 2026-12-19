@@ -23,7 +23,11 @@ description: |
   Note: on.push.tags globs match *any* characters, so a plain 'v*'
   pattern would also fire on beta tags.  The routing is therefore
   done with job conditions on the tag name instead of per-workflow
-  tag patterns; a tag can never trigger two builds.
+  tag patterns; a tag can never trigger two builds.  The
+  final-vs-pre-release test is evaluated in bash -- the GitHub
+  Actions expression language rejects the '=~' operator at
+  workflow validation time -- and exported as the `route` job
+  output.
 
   Replaces pypideploy.yml, pypitest.yml and release.yml (branch-push
   and uncoordinated tag triggers).
@@ -42,10 +46,30 @@ jobs:
   build:
     uses: ./.github/workflows/wheels.yml
 
+  route:
+    name: Decide destination from the tag name
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      is_final: ${{ steps.decide.outputs.is_final }}
+    steps:
+      - name: decide
+        id: decide
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ; then
+            echo "Final release tag: $TAG"
+            echo "is_final=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pre-release tag: $TAG"
+            echo "is_final=false" >> "$GITHUB_OUTPUT"
+          fi
+
   testpypi:
     name: Upload to TestPyPI (pre-release)
-    if: ${{ !(github.ref_name =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/) }}
-    needs: build
+    if: needs.route.outputs.is_final == 'false'
+    needs: [build, route]
     runs-on: ubuntu-latest
     environment:
       name: pypitest
@@ -65,8 +89,8 @@ jobs:
 
   pypi:
     name: Upload to PyPI (final release)
-    if: ${{ github.ref_name =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ }}
-    needs: build
+    if: needs.route.outputs.is_final == 'true'
+    needs: [build, route]
     runs-on: ubuntu-latest
     environment:
       name: pypi-release
@@ -82,7 +106,7 @@ jobs:
 
   github-release:
     name: Release on github
-    if: ${{ github.ref_name =~ /^v[0-9]+\.[0-9]+\.[0-9]+$/ }}
+    if: needs.route.outputs.is_final == 'true'
     needs: pypi
     runs-on: ubuntu-latest
     permissions:
