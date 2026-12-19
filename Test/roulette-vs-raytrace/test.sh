@@ -21,7 +21,7 @@
 # information and the exit status is always zero once the
 # simulations succeed.
 #
-# The dataset is the validation test's dataset.csv; the number of
+# The dataset is the shared validation dataset (Validation/dataset.csv);
 # systems can be limited to the first $MAXCOUNT (e.g. MAXCOUNT=12
 # for a quick check); by default all systems are simulated.  The
 # limit is implemented in this script (by truncating the dataset),
@@ -88,7 +88,7 @@ capture() {
 clean
 mkdir -p Raytrace actual montage
 
-dss=$rootdir/Validation/roulette-vs-raytrace/dataset.csv
+dss=$rootdir/Validation/dataset.csv
 if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
 then
    head -n $((MAXCOUNT + 1)) $dss > dataset.tmp

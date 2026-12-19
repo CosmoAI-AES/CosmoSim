@@ -54,8 +54,8 @@ the masked criterion the same month.
 
 ## Dataset
 
-The 82-system dataset of `../roulette-vs-raytrace/` (see the
-README of that test).
+The shared 82-system dataset, `../dataset.csv` (see `../README.md`
+for its composition and provenance).
 
 ## Usage
 

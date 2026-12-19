@@ -32,9 +32,9 @@
 # 0.004).  The validation of the plain roulette series against
 # exact raytracing remains ../roulette-vs-raytrace/.
 #
-# The dataset is the 82-system set of ../roulette-vs-raytrace/,
-# which carries the legacy SIS and SIE test grids (see the README of
-# that test); this test supersedes LegacyTest/SIS and LegacyTest/SIE
+# The dataset is the shared 82-system set of ../dataset.csv
+# (the legacy SIS and SIE test grids; see ../README.md for its
+# composition and provenance); this test supersedes LegacyTest/SIS and LegacyTest/SIE
 # (v3.0 era), which cross-compared the sampled and non-sampled
 # roulette configurations (`ss` vs `fs`) of the named simulators.
 #

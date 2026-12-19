@@ -29,9 +29,9 @@
 # setting (nterms 8) is validated the same way by
 # ../roulette-vs-raytrace/.
 #
-# The dataset is the 82-system set of ../roulette-vs-raytrace/,
-# which carries the legacy SIS and SIE test grids (see the README of
-# that test).
+# The dataset is the shared 82-system set of ../dataset.csv
+# (the legacy SIS and SIE test grids; see ../README.md for its
+# composition and provenance).
 #
 # Output: ring-marked difference images in diff/, montages
 # (actual | raytrace / roulette | diff) in montage/, and the final

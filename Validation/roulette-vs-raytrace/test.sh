@@ -57,7 +57,7 @@ capture() {
 
 # --- optional limit on the number of systems ------------------------------
 rm -f dataset.tmp
-dss=dataset.csv
+dss=../dataset.csv
 if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
 then
    head -n $((MAXCOUNT + 1)) $dss > dataset.tmp

@@ -224,7 +224,10 @@ the convergence ring is in general *not* centred in the frame.
   verdict by `Test/roulette-vs-raytrace/` (created December 2026):
   a coarse series legitimately exceeds the bound on many systems,
   which is what convergence means, so a verdict would be
-  meaningless there.  The 82-system dataset comprises the SIE grid
+  meaningless there.  The 82-system dataset lives in this directory
+  as `dataset.csv`, shared with the sampled and convergence-probe
+  tests (it moved out of `roulette-vs-raytrace/` in December 2026,
+  when four tests came to depend on it); it comprises the SIE grid
   (`sie*`, `sis*`, `sies*`), the SIS point-source family
   (`sis-e/s/t*`, indices `se*`/`ss*`), and the `sisg*` family added
   in December 2026 from the legacy `Test/sis.csv` grid: the 10
@@ -242,7 +245,7 @@ the convergence ring is in general *not* centred in the frame.
   analytic model, superseding the cross-backend consistency checks
   of `LegacyTest/SIS` and `LegacyTest/SIE` (the `ss`/`pss`/`fs`/`rs`
   configurations of the v3.0 era).  Both tests run on the same
-  82-system dataset as `roulette-vs-raytrace/` and compare whole
+  82-system dataset (`dataset.csv` in this directory) and compare whole
   rasters without a mask: the sampled lens is defined everywhere, and
   in Roulette mode the same series terms dominate the sampled and
   the plain images inside and outside the convergence ring alike.

@@ -82,10 +82,10 @@ the dataset.
 
 ## Dataset and provenance
 
-The test uses the 82-system dataset of `../roulette-vs-raytrace/`,
-which carries the legacy SIS and SIE test grids (`sie*`, `sies*`,
-`sis*` families and the `sisg*` family from `LegacyTest/sis.csv`; see
-the README of that test).  It supersedes the cross-backend
+The test uses the shared 82-system dataset, `../dataset.csv` (the
+legacy SIS and SIE test grids: the `sie*`, `sies*`, `sis*` families
+and the `sisg*` family from `LegacyTest/sis.csv`; see `../README.md`
+for its composition and provenance).  It supersedes the cross-backend
 consistency checks of `LegacyTest/SIS` and `LegacyTest/SIE` (v3.0
 era), which compared the sampled and non-sampled roulette
 configurations (`ss` vs `fs`) of the named simulators on the same
