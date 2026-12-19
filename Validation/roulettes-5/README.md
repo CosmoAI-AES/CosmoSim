@@ -7,34 +7,45 @@ The truncated roulette series approximates exact raytracing
 (radius |lens − ν| in the default `--xireference` mode); outside
 the ring it diverges **by construction**.  This test compares the
 roulette images truncated at **nterms 5** against exact raytracing
-over the **whole raster, unmasked**, with a fixed tolerance — a
-deliberately simple sibling of the masked production validation
-(`../roulette-vs-raytrace/`, nterms 8).
+**masked to the interior of the ring** — a probe of the series'
+convergence at a coarse truncation, with the same criterion as the
+masked production validation (`../roulette-vs-raytrace/`,
+nterms 8).
 
 ## Criterion and expected behaviour
 
-The test fails if the relative norm (Euclidean distance per pixel,
-as reported by `bin/compare.py`) exceeds
+The comparison is made by `bin/maskedcompare.py`, with the ring
+drawn on the difference images.  The test fails if
 
-    relnorm > 0.004
+    E > max(2·T, 0.025)
 
-(the bound of `../sampled-vs-roulette/`, chosen so the unmasked
-roulette-vs-raytrace comparisons stay comparable) on any image.
-The norm measures the sum of two very different contributions: the
-series' truncation error inside the convergence ring, and the
-built-in divergence outside it.  A coarse series is expected to
-exceed the bound on many systems — that is what convergence means —
-so the verdict is expected to fail; the run is a probe of the
-series' convergence, and the recorded numbers (in `test.log`) are
-the deliverable.
+inside the ring, where E is the nterms-5 error against exact
+raytracing and T the finest available truncation's (nterms 10)
+own error against the same baseline; the floor catches gross
+errors on weakly lensed systems where T is negligible.  (The SIE
+amplitudes define orders up to 10 only, since the fastsie
+regeneration of the amplitude tables in December 2026, so
+nterms 10 is the finest available reference.)
 
-On the recorded run (December 2026) the bound is exceeded on **77
-of the 82 images**; the whole-raster norms span 1.1e-3 to 4.8e-2
-(median 2.0e-2), the maxima set by the outside-ring divergence
-rather than the truncation.  The production setting (nterms 8) is
-validated with the meaningful (masked) criterion by
-`../roulette-vs-raytrace/`; the masked exploratory comparison of
-several truncations is `Test/roulette-vs-raytrace/`.
+A coarse series is expected to exceed the bound on many systems —
+that is what convergence means — so the verdict is expected to
+fail; the masked table (E, T, bound, and the radial error profile
+per system) is the deliverable.  On the recorded run (December
+2026) the bound is exceeded on **12 of the 82 images** — five
+`sie*` systems (`sie14`, `sie21`–`sie24`), five near-centred
+`sies*` systems, and `sis01`/`sisg01` — with whole-ring errors E(5)
+spanning 2.7e-4 to 9.8e-1 (the largest on the near-centred
+`sies*` sources, where the series is least reliable).  The test is
+not in the CI matrix while it fails.
+
+### History
+
+Created December 2026 as an unmasked whole-raster probe with a
+fixed tolerance (0.004):  the recorded norms (77 of 82 images above
+the bound; 1.1e-3 to 4.8e-2, median 2.0e-2) demonstrated that the
+unmasked norm is dominated by the outside-ring divergence rather
+than the truncation — the maxima match nterms 8 and 10 — which
+motivated the conversion to the masked criterion the same month.
 
 ## Dataset
 
@@ -50,6 +61,6 @@ the run to the first N systems.  The commands being compared are
 stated in `validation.conf`; the simulation, comparison, montage,
 and reporting skeleton is provided by the shared driver
 `bin/validation.sh`.  The final report is also written to
-`test.log`; montages (actual | raytrace / roulette | diff) go to
-`montage/` (requires ImageMagick; skipped with a message if it is
-not installed).
+`test.log`; montages (actual | raytrace / roulette | diff, with the
+ring marked) go to `montage/` (requires ImageMagick; skipped with a
+message if it is not installed).

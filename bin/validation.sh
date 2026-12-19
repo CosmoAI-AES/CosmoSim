@@ -22,12 +22,21 @@
 #                   directory (-D), and CosmoSim options
 #   TEST_LABEL, TEST_DIR, TEST_CMD - the test simulation likewise
 #   REFERENCE_LABEL, REFERENCE_DIR, REFERENCE_CMD - optional third
-#                   simulation; required by the max2t criterion,
-#                   whose T is the baseline's error against it
-#   CRITERION     - "tolerance" (fixed relnorm bound) or "max2t"
-#                   (fail if E > max(FACTOR*T, FLOOR))
+#                   simulation; required by the max2t and masked
+#                   criteria, whose T is the baseline's error
+#                   against it (for masked, also the conventional
+#                   carrier of --outfile)
+#   CRITERION     - "tolerance" (fixed relnorm bound), "max2t"
+#                   (fail if E > max(FACTOR*T, FLOOR)), or "masked"
+#                   (the convergence-ring criterion of
+#                   bin/maskedcompare.py:  fail if E > max(FACTOR*T,
+#                   FLOOR) inside the ring)
 #   TOLERANCE     - the bound for criterion=tolerance
-#   FACTOR, FLOOR - the parameters for criterion=max2t
+#   FACTOR, FLOOR - the parameters for criterion=max2t and masked
+#   MASKED_ARGS   - the maskedcompare.py options for criterion=masked
+#                   (--mode, --amps, --input, optionally --centred),
+#                   a free-form string with $dss available; the
+#                   comparison directories are appended by the driver
 #   SUCCESS_MSG, FAIL_MSG - the verdict messages for test.log
 #   MONTAGE_DESC  - caption logged for the montage layout
 #
@@ -70,6 +79,17 @@ do
       echo "validation.sh: $var is not set in $conf" >&2 ; exit 64 ; }
 done
 
+# The relative criteria need the reference simulation (the T error).
+case $CRITERION in
+masked|max2t)
+   for var in REFERENCE_DIR REFERENCE_CMD
+   do
+      eval "test -n \"\$$var\"" || {
+         echo "validation.sh: $var is not set in $conf (required for criterion $CRITERION)" >&2 ; exit 64 ; }
+   done
+   ;;
+esac
+
 # --- optional dataset ------------------------------------------------------
 # DATASET is optional:  tests whose two commands carry their own
 # different --csvfile files (e.g. cluster-raytrace) do not set it,
@@ -109,7 +129,7 @@ run_sim 2 "$BASELINE_LABEL" $BASELINE_DIR "$BASELINE_CMD"
 run_sim 3 "$TEST_LABEL" $TEST_DIR "$TEST_CMD"
 
 # --- comparison -----------------------------------------------------------
-# compare.py / boundcompare.py give the verdict.
+# compare.py / boundcompare.py / maskedcompare.py give the verdict.
 case $CRITERION in
 tolerance)
    echo "== Comparison ($TEST_LABEL vs $BASELINE_LABEL; tolerance $TOLERANCE) ==" | tee test.log
@@ -122,6 +142,15 @@ max2t)
    capture $PYTHON $rootdir/bin/boundcompare.py \
            --factor $FACTOR --floor $FLOOR --diff diff \
            $TEST_DIR $BASELINE_DIR $REFERENCE_DIR
+   status=$?
+   ;;
+masked)
+   echo "== Masked comparison: $TEST_LABEL vs $BASELINE_LABEL, E <= max($FACTOR*T, $FLOOR) ==" | tee test.log
+   # MASKED_ARGS goes through eval so that $dss expands in the config
+   # string (like the simulation command variables).
+   eval capture \$PYTHON $rootdir/bin/maskedcompare.py $MASKED_ARGS \
+           --factor $FACTOR --floor $FLOOR --diff diff \
+           $BASELINE_DIR $TEST_DIR $REFERENCE_DIR
    status=$?
    ;;
 *)

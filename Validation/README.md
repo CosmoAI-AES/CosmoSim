@@ -85,22 +85,31 @@ full rationale.
   have been verified on their own); tightest margin `sis-e15`
   (E = 1.4e-1 vs bound 1.5e-1).
 + `roulettes-5/` and `roulettes-10/` — Convergence probes of the
-  series at nterms 5 and 10 against exact raytracing, whole raster
-  unmasked, fixed tolerance 0.004 (the bound of
-  `sampled-vs-roulette/`).  The norm sums the truncation error
-  inside the convergence ring and the built-in divergence outside
-  it, so a coarse series is expected to exceed the bound on many
-  systems — that is what convergence means; the recorded numbers in
-  each test's `test.log` are the deliverable, and the tests are not
-  in the CI matrix while they fail.  On the recorded run
-  (December 2026) the bound is exceeded on 77 of 82 images at
-  nterms 5 (norms 1.1e-3–4.8e-2) and 70 of 82 at nterms 10
-  (7.7e-4–4.8e-2):  the finer truncation improves the minimum and
-  median, but the maxima are set by the outside-ring divergence and
-  match the recorded nterms-8 errors (8.4e-4–4.8e-2).  The masked
-  production validation is `roulette-vs-raytrace/` above, and the
-  masked exploratory comparison of several truncations is
-  `Test/roulette-vs-raytrace/`.
+  series at nterms 5 and 10 against exact raytracing, **masked to
+  the convergence ring** (`bin/maskedcompare.py`, the ring drawn on
+  the difference images).  Created December 2026 as unmasked
+  whole-raster probes with a fixed tolerance (0.004); the recorded
+  norms (77/82 images above the bound at nterms 5, 70/82 at
+  nterms 10, maxima 4.8e-2 throughout) demonstrated that the
+  unmasked norm is dominated by the built-in outside-ring
+  divergence regardless of the truncation, which motivated the
+  conversion to the masked criterion the same month.
+  `roulettes-5` bounds E(5) by max(2·T, 0.025) with T the finest
+  available truncation's (nterms 10) own error — **fails** on 12
+  of 82 (five `sie*`, five near-centred `sies*`, `sis01`,
+  `sisg01`), a genuine convergence finding at a coarse truncation;
+  `roulettes-10` bounds E(10) by max(T, 0.025) with T the
+  production truncation's (nterms 8) own error — finer must be no
+  worse — and **fails on 2** (`sies10s`/`sies28s`, E = 1.24 vs
+  T = 1.16), where the convergence is not monotone on near-centred
+  sources; nterms 10 beats nterms 8 on 76 of the 82 systems.  The
+  SIE amplitudes define orders up to 10 only (fastsie
+  regeneration, December 2026), so no finer reference exists.
+  The recorded tables (E, T, bound, radial profile) in each test's
+  `test.log` are the deliverable; the probes are not in the CI
+  matrix while they fail.  The masked production validation is
+  `roulette-vs-raytrace/` above, and the masked exploratory
+  comparison of several truncations is `Test/roulette-vs-raytrace/`.
 
 ### The sampled lens potential
 

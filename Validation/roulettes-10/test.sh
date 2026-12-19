@@ -2,27 +2,42 @@
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 #
 # Roulette series vs. exact raytracing, nterms=10 - convergence
-# probe.
+# probe, masked to the convergence ring.
 #
 # The truncated roulette series approximates exact raytracing
 # within the convergence ring around the reference point; outside
-# the ring it diverges by construction.  This test compares the
-# whole raster unmasked with a fixed tolerance (0.004, the same
-# bound as ../sampled-vs-roulette/), so it measures the sum of the
-# truncation error (inside the ring) and the built-in divergence
-# (outside):  the finer truncation reduces the inside-ring error
-# but not the outside-ring divergence, so it is an empirical
-# question whether the whole-raster norm improves over nterms 8
-# and 5.  The production setting (nterms 8) is validated inside the
-# convergence ring by ../roulette-vs-raytrace/; the masked
-# exploratory comparison of several truncations is
-# ../../../Test/roulette-vs-raytrace/.
+# the ring it diverges by construction - an unmasked whole-raster
+# comparison is therefore dominated by the built-in divergence
+# regardless of the truncation (the unmasked probe of December 2026
+# recorded norms of 7.7e-4 to 4.8e-2 at nterms 10, the maxima
+# matching nterms 5 and 8; see the git history and README.md).
+#
+# The comparison is hence masked to the interior of the ring, with
+# the ring drawn on the difference images, by bin/maskedcompare.py.
+# The candidate (nterms=10) is itself the finest available
+# truncation - the SIE amplitudes define orders up to 10 only,
+# since the fastsie regeneration of the amplitude tables
+# (December 2026) - so a relative criterion against a finer
+# reference is not available.  The bound is instead the production
+# truncation's own error (FACTOR=1):  inside the ring,
+#
+#     E > max(T, 0.025)
+#
+# where E is the nterms=10 error against exact raytracing and T
+# the production truncation's (nterms=8) own error against the
+# same baseline - finer must be no worse - and the reference
+# column gives the side-by-side convergence comparison that is
+# the probe's deliverable.  On the near-centred sources of the
+# sies* family the convergence is not monotone (the recorded run
+# has nterms=10 marginally worse than nterms=8 on sies10s and
+# sies28s), so the test is expected to fail there; the recorded
+# table (E, T, bound, radial profile) is the deliverable.
 #
 # The dataset is the 82-system set of ../roulette-vs-raytrace/,
 # which carries the legacy SIS and SIE test grids (see the README of
 # that test).
 #
-# Output: difference images in diff/, montages
+# Output: ring-marked difference images in diff/, montages
 # (actual | raytrace / roulette | diff) in montage/, and the final
 # report on stdout and in test.log.
 #
