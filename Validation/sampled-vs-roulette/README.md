@@ -36,15 +36,39 @@ fails if
 on any image.  The floor catches gross errors (blank images, shifted
 frames) on weakly lensed systems where T is negligible.
 
-On the present dataset the largest error ratios (E/T ≈ 0.9) occur
-on the near-centred sources of the `sies*` family, where the series
-is used to the limit of its convergence and the discretisation
-perturbs the images by up to 0.9·T — within the factor two that the
-2·T part of the criterion allows (margin 2.2×, the tightest in the
-dataset).  Similar ratios occur on the point-source triangle
-systems (`sis-t1*`), but there the 0.025 floor dominates the bound
-and the margin is eight-fold.  The remaining systems are far inside
-the bound.
+On the present dataset the largest error ratio is E/T = 0.93
+(`sis-t13`, a point-source triangle system), where the 0.025 floor
+dominates the bound and the margin is eight-fold.  The near-centred
+sources of the `sies*` family sit at E/T ≈ 0.02–0.04 — they probe
+the steep potential at the lens centre, and (see the note below)
+their apparent position is recovered correctly.  The remaining
+systems are far inside the bound.
+
+## The near-centred sources and the apparent-position guard
+
+A source position that falls on the pixel of the sampled ψ grid
+holding the lens singularity makes the symmetric Sobel stencil
+return a zero gradient there, so the fixed-point iteration for the
+apparent position (`Lens::getXi`) used to converge immediately at
+the source position itself — anchoring the roulette series on the
+singularity.  On the `sies*` systems (sources at (0.1, 0)) this
+collapsed the apparent position from about (65, 0) to (0.1, 0),
+turned the amplitudes into the finite differences of the cusp
+(α[1][0] = −42 instead of −0.29), and replaced the drawn image by a
+small spurious source blob at the lens centre with the Einstein
+ring lost (E ≈ 0.035 against the plain images).
+
+`SampledLens::getXi()` now detects the stuck iteration, probes the
+gradient on a ring of neighbouring pixels to tell the singularity
+apart from a genuinely flat field (a source far outside the lens,
+whose apparent position is the source position itself), and
+restarts the iteration off the singularity, keeping the source-side
+(primary) image.  A source exactly at the lens centre — where the
+apparent position is undefined (an Einstein ring) — throws instead
+of silently anchoring on the singularity.  With the guard, the
+`sies*` errors drop to E/T ≈ 0.02–0.04, in line with the rest of
+the dataset; `../sampled-vs-roulette-tolerance/` records the effect
+the guard removed.
 
 ## Dataset and provenance
 

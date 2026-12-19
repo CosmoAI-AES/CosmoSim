@@ -18,19 +18,25 @@ tolerance**.  The amplitude discretisation perturbs the same
 (highest-order) series terms that make the series' own truncation
 error, which varies by two orders of magnitude across the dataset —
 that is why `../sampled-vs-roulette` uses the relative criterion
-`E ≤ max(2·T, 0.025)`.  On the recorded run (December 2026) **30 of
-the 82 images** exceed the tolerance:
+`E ≤ max(2·T, 0.025)`.  After the apparent-position guard in
+`SampledLens::getXi()` (December 2026; see the note in
+`../sampled-vs-roulette/README.md`), **2 of the 82 images** exceed
+the tolerance on the recorded run:
 
-+ all 28 `sies*` systems: E = 0.021–0.035 (up to fourteen times the
-  tolerance), where the series is used to the limit of its
-  convergence;
-+ `sis-t13` (E = 3.1e-3) and `sis-t15` (E = 2.9e-3).
++ `sis-t13` (E = 3.1e-3) and `sis-t15` (E = 2.9e-3) — point-source
+  triangle systems where the perturbation is of the order of the
+  series' own (small) truncation error, just above the bound.
 
-The remaining 52 images lie between 3.5e-4 and 2.4e-3 and would pass.
-The test is kept, failing, for review of the minimal pattern and of
-what the fixed tolerance does and does not catch here; it is **not
-in the CI matrix** while it fails.  The passing validation of this
-comparison remains `../sampled-vs-roulette/`.
+The remaining 80 images lie between 3.5e-4 and 2.4e-3 and pass.
+Before the guard, 30 of the 82 images failed: the 28 `sies*`
+systems (sources within one ψ-grid pixel of the lens) collapsed
+their apparent position onto the sampled singularity, and their
+sampled images deviated by E = 0.021–0.035; the guard reduced those
+to E = 6.5e-4–2.0e-3 (E/T ≈ 0.02–0.04).  The test is kept, failing,
+for review of the minimal pattern and of what the fixed tolerance
+does and does not catch here; it is **not in the CI matrix** while
+it fails.  The passing validation of this comparison remains
+`../sampled-vs-roulette/`.
 
 ## Dataset
 

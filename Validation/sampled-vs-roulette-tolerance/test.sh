@@ -15,12 +15,13 @@
 #
 # EXPECTED TO FAIL on the present dataset: the amplitude
 # discretisation perturbs the same (highest-order) series terms
-# that make the series' own truncation error, which reaches 0.048
-# on the sies* family, so the sampled-vs-plain errors reach 0.035
-# there - fourteen times the tolerance.  On the recorded run
-# (December 2026) 30 of the 82 images exceed 0.0025: all 28
-# sies* systems (E = 0.021-0.035) and sis-t13 (3.1e-3) and sis-t15
-# (2.9e-3).  See README.md.
+# that make the series' own truncation error.  On the recorded run
+# (December 2026, after the apparent-position guard in
+# SampledLens::getXi) 2 of the 82 images exceed 0.0025: sis-t13
+# (3.1e-3) and sis-t15 (2.9e-3).  Before the guard, the 28 sies*
+# systems (sources within one psi-grid pixel of the lens) also
+# failed, with E up to 0.035, because their apparent position
+# collapsed onto the sampled singularity.  See README.md.
 #
 # The commands being compared and the criterion are stated in
 # validation.conf; the skeleton (simulations, comparison, montage,
