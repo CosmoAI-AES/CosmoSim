@@ -139,6 +139,7 @@ jobs:
         os: [ ubuntu-latest ]
         test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
           'cluster-raytrace', 'cluster-roulette', 'roulettes-10',
+          'roulettes-5',
           'sampled-vs-raytrace', 'sampled-vs-roulette',
           'cluster' ]
     steps:

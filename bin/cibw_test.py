@@ -36,10 +36,8 @@ What it does, in order:
    failures are recorded but do NOT fail the build; see
    COSMOSIM_TEST_REGRESSION below.
 
-3. Validation tests: every Validation/ subdirectory with a test.sh,
-   except the convergence probes whose verdict is expected to fail
-   (DEFAULT_EXCLUDE below - the same tests that regressiontest.yml
-   leaves out of its matrix).  The included tests check mathematical
+3. Validation tests: every Validation/ subdirectory with a test.sh.
+   The included tests check mathematical
    invariants and are expected to pass deterministically, so a
    failure is always fatal.
 
@@ -54,8 +52,12 @@ Environment variables:
   COSMOSIM_TEST_DIRS        optional space-separated list of test
                             directory names (regression or
                             validation); default: all of them
-  COSMOSIM_TEST_EXCLUDE     space-separated test directories to skip
-                            (default: DEFAULT_EXCLUDE below)
+  COSMOSIM_TEST_EXCLUDE     optional space-separated test directories
+                            to skip (default: none).  Kept for
+                            expected-to-fail probes like roulettes-5
+                            before its dataset was pruned (December
+                            2026) to exclude the systems where the
+                            coarse series exceeds the bound.
 
 The child test scripts are the same POSIX shell scripts used by the
 regressiontest.yml workflow.  On Linux and macOS they run under the
@@ -157,18 +159,18 @@ def copytree_if_exists(src, dest):
 # ----------------------------------------------------------------------
 #  Test discovery
 # ----------------------------------------------------------------------
-# Convergence probes whose verdict is expected to fail by design: a
-# coarse roulette series exceeds the bound on many systems - the
-# masked error table is the deliverable, not a pass/fail gate (see
-# Validation/roulettes-5/README.md).  regressiontest.yml leaves
-# these out of its matrix; the wheel tests do the same.
-DEFAULT_EXCLUDE = "roulettes-5"
+# COSMOSIM_TEST_EXCLUDE names test directories to skip (default:
+# none).  The mechanism is kept for expected-to-fail probes:
+# roulettes-5 was excluded until its dataset was pruned (December
+# 2026) to the systems where the coarse nterms=5 series stays within
+# the masked bound.
+DEFAULT_EXCLUDE = ""
 
 
 def excluded():
     """Test directories to skip, from COSMOSIM_TEST_EXCLUDE."""
-    return set(os.environ.get("COSMOSIM_TEST_EXCLUDE",
-                              DEFAULT_EXCLUDE).split())
+    return set((os.environ.get("COSMOSIM_TEST_EXCLUDE",
+                               DEFAULT_EXCLUDE) or "").split())
 
 
 def selected(names):

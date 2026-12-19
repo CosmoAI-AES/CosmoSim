@@ -61,9 +61,7 @@ blocks deployment.  Regression failures are historically flaky
 across platforms, so they are only recorded unless
 `COSMOSIM_TEST_REGRESSION=hard` is set; `off` skips them.
 `COSMOSIM_TEST_DIRS` can restrict the run to named test directories,
-and `COSMOSIM_TEST_EXCLUDE` skips named ones (default: the
-`roulettes-5` convergence probe, whose verdict is expected to fail -
-the same exclusion as the `regressiontest` workflow's matrix).
+and `COSMOSIM_TEST_EXCLUDE` skips named ones (default: none).
 
 The scripts test the installed wheel rather than the source tree
 when `COSMOSIM_TEST_INSTALLED` is set; `cibw_test.py` sets this for
