@@ -209,6 +209,33 @@ public:
     /** \brief A short human-readable name of the lens model, used for
      * logging and debugging. */
     virtual std::string idString() ;
+
+protected:
+    /**
+     * \brief The fixed-point iteration of the lens equation,
+     * \f$\xi_{n+1} = \eta + \nabla\psi(\xi_n)\f$, anchored at the
+     * source position \a eta and started at \a x0.
+     *
+     * This is the iteration underlying getXi(); subclasses that need
+     * to start the iteration elsewhere (e.g. SampledLens::getXi(),
+     * which restarts off the sampled singularity) share it through
+     * this member.
+     *
+     * Non-finite gradient components are handled as in getXi():
+     * NaN reads as zero, and an infinite component stops the
+     * iteration.  The final point is returned also when the
+     * iteration does not converge within 200 steps.
+     *
+     * \param eta position in the source plane (the anchor of the
+     * iteration)
+     * \param x0 the start point of the iteration
+     * \param ok if non-null, set to true when the iteration
+     * converged (the last step moved less than 1e-9), false
+     * otherwise
+     * \return the final point \f$\xi\f$
+     */
+    cv::Point2d iterateXi( cv::Point2d eta, cv::Point2d x0,
+                           bool *ok = nullptr ) ;
 };
 
 /**

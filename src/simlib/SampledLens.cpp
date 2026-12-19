@@ -24,31 +24,6 @@ static const int xiProbeOffsets[][2] = {
 /* The number of probe directions in xiProbeOffsets. */
 static const int xiProbeCount = 8 ;
 
-/* Run the fixed-point iteration xi <- eta + grad psi(xi) of the
- * lens equation, starting from x0.  This is the same iteration as
- * Lens::getXi(), with the start point made explicit.  Returns the
- * final point; *ok reports whether the iteration converged. */
-static cv::Point2d iterateXi( Lens *lens, cv::Point2d eta,
-                              cv::Point2d x0, bool *ok ) {
-    cv::Point2d xi0, xi1 = x0 ;
-    int count = 0, maxcount = 200 ;
-    double dist, threshold = 1e-9 ;
-    *ok = false ;
-    while ( true ) {
-       xi0 = xi1 ;
-       double x = lens->psiXvalue( xi0.x, xi0.y ),
-              y = lens->psiYvalue( xi0.x, xi0.y ) ;
-       if ( std::isnan( x ) ) x = 0 ;
-       if ( std::isnan( y ) ) y = 0 ;
-       if ( std::isinf( x ) || std::isinf( y ) ) break ;
-       xi1 = eta + cv::Point2d( x, y ) ;
-       dist = cv::norm( cv::Mat(xi1-xi0), cv::NORM_L2 ) ;
-       if ( dist < threshold ) { *ok = true ; break ; }
-       if ( ++count > maxcount ) break ;
-    }
-    return xi1 ;
-}
-
 cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
     /* Thresholds.  An iteration that moves the point less than
      * xiStuck is treated as stuck - the deflection at a genuine
@@ -60,8 +35,7 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
     static const double xiProbeMin = 1e-3 ;
     static const double xiCentre = 1e-6 ;
 
-    bool ok = false ;
-    cv::Point2d xi = iterateXi( this, eta, eta, &ok ) ;
+    cv::Point2d xi = iterateXi( eta, eta ) ;
     if ( cv::norm( cv::Mat(xi-eta), cv::NORM_L2 ) > xiStuck ) return xi ;
 
     /* The iteration did not move.  Either the field is flat at eta -
@@ -110,7 +84,7 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
         cv::Point2d xy ;
         if ( !probeXY( i, &xy ) ) continue ;
         bool cok = false ;
-        cv::Point2d cand = iterateXi( this, eta, xy, &cok ) ;
+        cv::Point2d cand = iterateXi( eta, xy, &cok ) ;
         if ( !cok ) continue ;
         if ( cv::norm( cv::Mat(cand-eta), cv::NORM_L2 ) <= xiStuck ) continue ;
         if ( cand.dot( eta ) <= 0 ) continue ;
