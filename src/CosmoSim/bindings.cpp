@@ -145,6 +145,9 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              "Evaluate d(psi)/dx, the x-component of the deflection.")
         .def("psiYvalue", &Lens::psiYvalue,
              "Evaluate d(psi)/dy, the y-component of the deflection.")
+        .def("detA", &Lens::detA,
+             "Evaluate the determinant of the amplification matrix "
+             "det A(x, y); the critical curve is its zero contour.")
         .def("criticalXi", &Lens::criticalXi,
              "Radius of the critical curve in the given direction (radians).")
         .def("caustic", &Lens::caustic,
