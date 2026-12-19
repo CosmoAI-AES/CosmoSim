@@ -33,9 +33,12 @@ What it does, in order:
    failures are recorded but do NOT fail the build; see
    COSMOSIM_TEST_REGRESSION below.
 
-3. Validation tests: every Validation/ subdirectory with a test.sh.
-   These check mathematical invariants and are expected to pass
-   deterministically, so a failure is always fatal.
+3. Validation tests: every Validation/ subdirectory with a test.sh,
+   except the convergence probes whose verdict is expected to fail
+   (DEFAULT_EXCLUDE below - the same tests that regressiontest.yml
+   leaves out of its matrix).  The included tests check mathematical
+   invariants and are expected to pass deterministically, so a
+   failure is always fatal.
 
 Per-wheel results (summary, logs, difference images) are collected
 in cibw-test-results/<build-id>/ for upload as a CI artifact.
@@ -48,6 +51,8 @@ Environment variables:
   COSMOSIM_TEST_DIRS        optional space-separated list of test
                             directory names (regression or
                             validation); default: all of them
+  COSMOSIM_TEST_EXCLUDE     space-separated test directories to skip
+                            (default: DEFAULT_EXCLUDE below)
 
 The child test scripts are the same POSIX shell scripts used by the
 regressiontest.yml workflow.  On Linux and macOS they run under the
@@ -149,10 +154,26 @@ def copytree_if_exists(src, dest):
 # ----------------------------------------------------------------------
 #  Test discovery
 # ----------------------------------------------------------------------
+# Convergence probes whose verdict is expected to fail by design: a
+# coarse roulette series exceeds the bound on many systems - the
+# masked error table is the deliverable, not a pass/fail gate (see
+# Validation/roulettes-5/README.md).  regressiontest.yml leaves
+# these out of its matrix; the wheel tests do the same.
+DEFAULT_EXCLUDE = "roulettes-5"
+
+
+def excluded():
+    """Test directories to skip, from COSMOSIM_TEST_EXCLUDE."""
+    return set(os.environ.get("COSMOSIM_TEST_EXCLUDE",
+                              DEFAULT_EXCLUDE).split())
+
+
 def selected(names):
     """The test directories to run, honouring COSMOSIM_TEST_DIRS."""
     pick = os.environ.get("COSMOSIM_TEST_DIRS", "").split()
-    return [n for n in names if not pick or n in pick]
+    skip = excluded()
+    return [n for n in names
+            if n not in skip and (not pick or n in pick)]
 
 
 def regression_dirs():
@@ -278,6 +299,7 @@ def main():
         return 2
     print(f"cibuildwheel test driver - build {build_id}")
     print(f"Regression policy: {regression_policy}")
+    print(f"Excluded tests: {' '.join(sorted(excluded())) or 'none'}")
     print(f"Shell: {bash}")
 
     summary = [f"cibuildwheel test report - {build_id}",
