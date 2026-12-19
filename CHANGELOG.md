@@ -12,6 +12,16 @@
   GIL was never re-acquired and pybind11's error translation
   segfaulted the interpreter (issue #245).  The errors now surface
   as proper Python exceptions.
+- `SimulatorModel::setSource()`/`setLens()`, `RouletteModel::setLens()`,
+  `SourceConstellation::addSource()`, `ClusterLens::addLens()`, and
+  `PsiFunctionLens::setAmplitudes()` store the raw pointer of the
+  Python argument without taking ownership; when the argument was an
+  inline temporary, CPython could free it immediately after the call
+  and the simulator/lens/cluster was left with a dangling pointer,
+  segfaulting on later use (issue #246).  The bindings now carry a
+  `py::keep_alive<1, 2>()` call guard, which keeps the argument alive
+  as long as the receiving object lives, and the docstrings state
+  this.
 
 ## 3.5.0b1 - 2026-12-19
 
