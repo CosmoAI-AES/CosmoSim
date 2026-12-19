@@ -139,7 +139,8 @@ jobs:
         os: [ ubuntu-latest ]
         test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
           'cluster-raytrace', 'cluster-roulette', 'roulettes-10',
-          'sampled-vs-raytrace', 'sampled-vs-roulette' ]
+          'sampled-vs-raytrace', 'sampled-vs-roulette',
+          'cluster' ]
     steps:
       - name: apt-installations
         run: |
