@@ -1,6 +1,6 @@
 # CosmoSim Change Log
 
-## 3.5.0 - 2026-12-XX  Unreleased
+## 3.5.0b1 - 2026-12-19
 
 ### Added
 
