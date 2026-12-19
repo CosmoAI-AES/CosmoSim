@@ -18,9 +18,10 @@
 # The dataset (December 2026:  12 systems - SIS, Point Mass, and
 # SIE lenses with a range of source types) previously included a
 # second CSV with five cluster systems; the clusters were dropped
-# when this test moved onto the shared driver, and cluster
-# resimulation remains covered by ../resim-centred/ and
-# ../resim-no-xireference/.
+# when this test moved onto the shared driver, and likewise from
+# the two resim-* variants - no resim test now covers cluster
+# lenses (cluster superposition without resimulation is covered
+# by ../cluster-raytrace/ and ../cluster-roulette/).
 #
 # Output: difference images in diff/, montages
 # (actual | one-step / resim | diff) in montage/, and the final

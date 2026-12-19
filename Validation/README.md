@@ -64,8 +64,10 @@ full rationale.
   0.01% of the pixels — the CSV round-trip may flip a borderline
   pixel).  **passes** — pixel-identical on all 12 systems (moved
   onto the shared driver December 2026, when the cluster systems
-  of the former second dataset were dropped; cluster resimulation
-  remains covered by `resim-centred/` and `resim-no-xireference/`).
+  of the former second dataset were dropped; no resim test now
+  covers cluster lenses — cluster superposition without
+  resimulation remains covered by `cluster-raytrace/` and
+  `cluster-roulette/`).
 + `resim-centred/` — The default (`--xireference`) pipeline with
   images centred on the centre of light (`--centred`), validated
   against exact raytracing, masked within the convergence ring;
@@ -78,7 +80,10 @@ full rationale.
   the same way: amplitudes anchored at the centre of light (off the
   lens singularity), resimulated, and compared to exact raytracing
   within the convergence ring.  **passes** — E ≤ max(2T, 0.025) on
-  all 17 systems.
+  all 12 systems (moved onto the shared driver December 2026, when
+  the cluster systems were dropped; E spans 6.3e-3 to 2.5e-1,
+  tightest margin `sis01` at 0.88 of the bound, four systems
+  floor-bound).
 
 ### The roulette series against exact raytracing
 
@@ -161,14 +166,18 @@ v3.0 era) when it moved onto the shared driver.
 
 All three resimulation tests (`resim/`, `resim-centred/`, and
 `resim-no-xireference/`) use the same systems: `resim/dataset.csv`
-(plain lenses) and `resim/clusters.csv` (multi-lens clusters) — 17
-systems in total, with arbitrary lens and source positions, covering
-SIS, Point Mass, and SIE lenses (several axis ratios and
-orientations) and Gaussian, Sérsic, and triangle sources.  The plain
-lenses sit at the origin (the CLI cannot offset a plain lens; the
-source position varies), and the cluster strings list the member
-positions; `cluster-vs-singleton/` validates that one-member
-clusters are pixel-identical to plain lenses.
+— 12 systems with arbitrary source positions, covering SIS, Point
+Mass, and SIE lenses (several axis ratios and orientations) and
+Gaussian, Sérsic, and triangle sources.  The plain lenses sit at
+the origin (the CLI cannot offset a plain lens; the source position
+varies).  Until December 2026 the tests also ran on a second CSV
+of five cluster systems (two two-member clusters and three
+single-member clusters); the clusters were dropped as the tests
+moved onto the shared driver, and no resim test now covers cluster
+lenses — cluster superposition without resimulation is validated
+by `cluster-raytrace/` and `cluster-roulette/` (which also
+establish that one-member clusters are pixel-identical to plain
+lenses).
 
 The two centred tests centre the images **after simulation** with
 `--centred`, which shifts the raster so that the centre of light
@@ -183,8 +192,8 @@ the convergence ring is in general *not* centred in the frame.
 ## Notes on individual tests
 
 + `resim/` validates the export/import round trip on a wide sample
-  of systems (plain lenses and multi-lens clusters, all source
-  models), without reference to exact physics.  The amplitudes are
+  of systems (plain lenses, all source models), without reference
+  to exact physics.  The amplitudes are
   written by `pandas` with finite precision, so a round trip is not
   bit-exact; tiny differences (up to 16 grey levels on 0.01% of the
   pixels) are tolerated.
@@ -201,10 +210,9 @@ the convergence ring is in general *not* centred in the frame.
   difference images in the montage.  The masked comparison is
   implemented by `bin/maskedcompare.py`, shared by
   all tests using this criterion.  Inside the ring the residual is
-  the n=8 truncation error of the series, which varies by two orders
-  of magnitude across the dataset (from 2e-3 for weakly lensed
-  systems to 3.4e-1 for `dbl02`, whose images lie near the
-  convergence boundary).  The tests therefore bound each system's
+  the n=8 truncation error of the series, which varies by orders of
+  magnitude across the dataset (from below 1e-3 for weakly lensed
+  systems to above 2e-1 for strongly lensed ones).  The tests therefore bound each system's
   resim-vs-raytrace error by twice the same system's one-step
   truncation error plus a floor (`E ≤ max(2T, 0.025)`, norm over
   pixel count); the floor catches gross misplacement on weakly

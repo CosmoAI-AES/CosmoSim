@@ -44,9 +44,10 @@ The dataset covers a wide range of models:
 The dataset also included cluster lenses — two two-member clusters
 and three single-member clusters in a separate CSV — until
 December 2026, when the clusters were dropped as the test moved
-onto the shared driver; cluster resimulation remains covered by
-`../resim-centred/` and `../resim-no-xireference/`, which carry
-their own dataset copies.
+onto the shared driver, and the same happened to the two
+`resim-*` variants.  No resim test now covers cluster lenses;
+cluster superposition without resimulation remains covered by
+`../cluster-raytrace/` and `../cluster-roulette/`.
 
 ## Usage
 
