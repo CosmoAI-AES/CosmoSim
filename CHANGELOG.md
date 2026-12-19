@@ -21,6 +21,16 @@
 
 ### Fixed
 
+- `SimulatorModel::setSource()`/`setLens()`, `RouletteModel::setLens()`,
+  `SourceConstellation::addSource()`, `ClusterLens::addLens()`, and
+  `PsiFunctionLens::setAmplitudes()` store the raw pointer of the
+  Python argument without taking ownership; when the argument was an
+  inline temporary, CPython could free it immediately after the call
+  and the simulator/lens/cluster was left with a dangling pointer,
+  segfaulting on later use (issue #246).  The bindings now carry a
+  `py::keep_alive<1, 2>()` call guard, which keeps the argument alive
+  as long as the receiving object lives, and the docstrings state
+  this.
 - The roulette amplitude arrays of `RouletteModel`
   (`alphas_val`/`betas_val`) are zero-initialised; reading an order
   that was never set now yields zero instead of indeterminate

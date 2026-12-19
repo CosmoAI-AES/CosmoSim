@@ -108,7 +108,9 @@ PYBIND11_MODULE(CosmoSimPy, m) {
             "addSource(source, xshift, yshift).")
         .def(py::init<int>())
         .def("addSource", &SourceConstellation::addSource,
-             "Add a member source at the given offset from the centre.")
+             py::keep_alive<1, 2>(),
+             "Add a member source at the given offset from the centre.\n\n"
+             "The member is kept alive as long as the constellation.")
         ;
     py::class_<TriangleSource,Source>(m, "TriangleSource",
             "Triangular source, mainly for debugging and testing.\n\n"
@@ -194,7 +196,9 @@ PYBIND11_MODULE(CosmoSimPy, m) {
         .def("setFile", &PsiFunctionLens::setFile,
              "Load Roulette amplitudes from the given file.")
         .def("setAmplitudes", &PsiFunctionLens::setAmplitudes,
-             "Use the given Amplitudes object (not owned by the lens).")
+             py::keep_alive<1, 2>(),
+             "Use the given Amplitudes object (not owned by the lens, but "
+             "kept alive as long as the lens lives).")
         .def("getEinsteinR", &PsiFunctionLens::getEinsteinR,
              "Get the Einstein radius.")
         ;
@@ -252,7 +256,9 @@ PYBIND11_MODULE(CosmoSimPy, m) {
             "of the component potentials.")
         .def(py::init<>())
         .def("addLens", &ClusterLens::addLens,
-             "Add a component lens at the given offset in the lens plane.")
+             py::keep_alive<1, 2>(),
+             "Add a component lens at the given offset in the lens plane.\n\n"
+             "The component is kept alive as long as the cluster.")
         .def("calculateAlphaBeta", &ClusterLens::calculateAlphaBeta,
              "Calculate and cache the cluster Roulette amplitudes, "
              "summing over the components.")
@@ -284,7 +290,8 @@ PYBIND11_MODULE(CosmoSimPy, m) {
         .def("update", py::overload_cast<>(&SimulatorModel::update),
              "Recalculate the distorted image from the current state.")
         .def("setSource", &SimulatorModel::setSource,
-             "Set the light source.")
+             py::keep_alive<1, 2>(),
+             "Set the light source (kept alive as long as the simulator).")
         .def("setXY", &SimulatorModel::setXY,
              "Set the actual source position using Cartesian coordinates.")
         .def("setPolar", &SimulatorModel::setPolar,
@@ -319,7 +326,9 @@ PYBIND11_MODULE(CosmoSimPy, m) {
         .def("drawCaustics", &SimulatorModel::drawCaustics,
              "Draw the caustics on the given image.")
         .def("setLens", &SimulatorModel::setLens,
-             "Set the gravitational lens model.") ;
+             py::keep_alive<1, 2>(),
+             "Set the gravitational lens model (kept alive as long as "
+             "the simulator).") ;
     py::class_<RouletteModel,SimulatorModel>(m, "RouletteModel",
             "Simulation model using the Roulettes approximation.\n\n"
             "The distorted image is computed from the Roulette "
@@ -327,7 +336,9 @@ PYBIND11_MODULE(CosmoSimPy, m) {
             "setNterms().")
         .def(py::init<>())
         .def("setLens", &RouletteModel::setLens,
-             "Set the lens providing the Roulette amplitudes.") ;
+             py::keep_alive<1, 2>(),
+             "Set the lens providing the Roulette amplitudes (kept alive "
+             "as long as the simulator).") ;
     py::class_<RouletteRegenerator,RouletteModel>(m, "RouletteRegenerator",
             "Roulette model regenerating an image from externally "
             "given amplitudes.\n\n"
