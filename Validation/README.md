@@ -51,15 +51,75 @@ fixed-tolerance criterion in December 2026.
 
 ## The tests
 
-| Test | Purpose | Status |
-|------|---------|--------|
-| `resim/` | Roulette amplitudes exported to CSV and reloaded must reproduce the original one-step image (`RouletteRegenerator` vs `--model Roulette`). | **passes** — 16/17 images pixel-identical; one differs on 1 of 360,000 pixels (CSV float precision) |
-| `resim-centred/` | The default (`--xireference`) pipeline with images centred on the centre of light (`--centred`), validated against exact raytracing, masked within the convergence ring; the error must not exceed twice the series' own truncation error. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
-| `resim-no-xireference/` | The ML data path (`--no-xireference`) the same way: amplitudes anchored at the centre of light (off the lens singularity), resimulated, and compared to exact raytracing within the convergence ring. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
-| `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
-| `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 82 systems (72 original plus the 10 `sisg*` systems added from the legacy `Test/sis.csv` grid in December 2026; the 10 have been verified on their own); tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
-| `sampled-vs-raytrace/` | The `--sampled` option replaces the analytic ψ by a sampling on the raster with discrete (Sobel) gradients; in Raytrace mode the sampled images must agree with the analytic ones over the whole raster (no mask needed): relnorm ≤ 0.001. | **passes** (created December 2026, bound tightened from 0.0025 to 0.001 the same month) — max relnorm 5.8e-4 (`sis-t15`, bound 1e-3) on all 82 systems |
-| `sampled-vs-roulette/` | In Roulette mode `--sampled` computes the amplitudes from the sampled ψ grid by repeated discrete gradients; the sampled images must agree with the plain nterms-8 images over the whole raster (no mask needed, as the same series terms dominate inside and outside the convergence ring): relnorm ≤ 0.004. | **passes** — max relnorm 3.07e-3 (`sis-t15` is second at 2.9e-3; bound 4e-3) on all 82 systems.  Created December 2026 with the relative criterion E ≤ max(2T, 0.025) against an exact-raytracing reference (superseded the same month by this fixed-tolerance form, preserved in the git history); the `sies*` systems had to be brought in line first by the apparent-position guard in `SampledLens::getXi()` (see that test's README) |
+The tests are grouped by what they validate.  Each entry states the
+purpose and the recorded status; see each test's README for the
+full rationale.
+
+### Resimulation tests — the amplitude export/import round trip
+
++ `resim/` — Roulette amplitudes exported to CSV and reloaded must
+  reproduce the original one-step image (`RouletteRegenerator` vs
+  `--model Roulette`).  **passes** — 16/17 images pixel-identical;
+  one differs on 1 of 360,000 pixels (CSV float precision).
++ `resim-centred/` — The default (`--xireference`) pipeline with
+  images centred on the centre of light (`--centred`), validated
+  against exact raytracing, masked within the convergence ring;
+  the error must not exceed twice the series' own truncation error.
+  **passes** — E ≤ max(2T, 0.025) on all 17 systems.
++ `resim-no-xireference/` — The ML data path (`--no-xireference`)
+  the same way: amplitudes anchored at the centre of light (off the
+  lens singularity), resimulated, and compared to exact raytracing
+  within the convergence ring.  **passes** — E ≤ max(2T, 0.025) on
+  all 17 systems.
+
+### The roulette series against exact raytracing
+
++ `roulette-vs-raytrace/` — The production setting of the Roulette
+  model (nterms 8) must match exact raytracing inside the
+  convergence ring under the same bound as the centred tests:
+  E ≤ max(2·T, 0.025), where T is the error of the finest
+  truncation (nterms 15) against the same raytraced baseline.
+  **passes** (criterion adopted December 2026) — E(8) ≤ max(2T,
+  0.025) on all 82 systems (72 original plus the 10 `sisg*` systems
+  added from the legacy `Test/sis.csv` grid in December 2026; the 10
+  have been verified on their own); tightest margin `sis-e15`
+  (E = 1.4e-1 vs bound 1.5e-1).
+
+### The sampled lens potential
+
++ `sampled-vs-raytrace/` — The `--sampled` option replaces the
+  analytic ψ by a sampling on the raster with discrete (Sobel)
+  gradients; in Raytrace mode the sampled images must agree with
+  the analytic ones over the whole raster (no mask needed):
+  relnorm ≤ 0.001.  **passes** (created December 2026, bound
+  tightened from 0.0025 to 0.001 the same month) — max relnorm
+  5.8e-4 (`sis-t15`, bound 1e-3) on all 82 systems.
++ `sampled-vs-roulette/` — In Roulette mode `--sampled` computes
+  the amplitudes from the sampled ψ grid by repeated gradients; the
+  sampled images must agree with the plain nterms-8 images over the
+  whole raster (no mask needed, as the same series terms dominate
+  inside and outside the convergence ring): relnorm ≤ 0.004.
+  **passes** — max relnorm 3.07e-3 (`sis-t15` is second at 2.9e-3;
+  bound 4e-3) on all 82 systems.  Created December 2026 with the
+  relative criterion E ≤ max(2T, 0.025) against an exact-raytracing
+  reference (superseded the same month by this fixed-tolerance
+  form, preserved in the git history); the `sies*` systems had to be
+  brought in line first by the apparent-position guard in
+  `SampledLens::getXi()` (see that test's README).
+
+### Cluster superposition
+
+A one-member cluster with the member at the origin must be
+pixel-identical to the plain lens (`ψ_cluster = ψ_lens`), in both
+parameterisations.  Split from the former single
+`cluster-vs-singleton/` test (modernised from `LegacyTest/Cluster`,
+v3.0 era) when it moved onto the shared driver.
+
++ `cluster-raytrace/` — the potential identity in **Raytrace** mode.
+  **passes** — pixel-identical.
++ `cluster-roulette/` — the same in **Roulette** mode, additionally
+  exercising the `ClusterLens` amplitude bookkeeping.
+  **passes** — pixel-identical.
 
 ## The shared resim dataset
 

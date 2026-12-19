@@ -138,7 +138,7 @@ jobs:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
         test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
-          'cluster-vs-singleton', 'roulette-vs-raytrace',
+          'cluster-raytrace', 'cluster-roulette', 'roulette-vs-raytrace',
           'sampled-vs-raytrace', 'sampled-vs-roulette' ]
     steps:
       - name: apt-installations

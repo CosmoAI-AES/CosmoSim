@@ -13,7 +13,10 @@
 # this script; CONFIGFILE (validation.conf, kept in the test
 # directory) is sourced and states the commands being compared:
 #
-#   DATASET       - the systems file passed as --csvfile
+#   DATASET       - optional systems file, passed as --csvfile through
+#                   the $dss placeholder; tests whose commands carry
+#                   their own different CSV files leave it unset
+#                   (MAXCOUNT then does not apply)
 #   BASELINE_LABEL, BASELINE_DIR, BASELINE_CMD
 #                 - the baseline simulation: log label, output
 #                   directory (-D), and CosmoSim options
@@ -61,21 +64,29 @@ test -n "$conf" || { echo "validation.sh: no config file given" >&2 ; exit 64 ; 
 test -f "$conf" || { echo "validation.sh: no such config file: $conf" >&2 ; exit 64 ; }
 . ./"$conf"
 
-for var in DATASET BASELINE_DIR BASELINE_CMD TEST_DIR TEST_CMD CRITERION
+for var in BASELINE_DIR BASELINE_CMD TEST_DIR TEST_CMD CRITERION
 do
    eval "test -n \"\$$var\"" || {
       echo "validation.sh: $var is not set in $conf" >&2 ; exit 64 ; }
 done
 
-# --- optional limit on the number of systems ------------------------------
-# The limit is implemented here (by truncating the dataset), as the
-# simulator's --maxcount option applies to the resim path only.
-dss=$DATASET
+# --- optional dataset ------------------------------------------------------
+# DATASET is optional:  tests whose two commands carry their own
+# different --csvfile files (e.g. cluster-raytrace) do not set it,
+# and the MAXCOUNT truncation is skipped.  When set, $dss (possibly
+# truncated to the first $MAXCOUNT systems, as the simulator's
+# --maxcount option applies to the resim path only) is available to
+# the command templates.
+dss=""
 rm -f dataset.tmp
-if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
+if test -n "$DATASET"
 then
-   head -n $((MAXCOUNT + 1)) $dss > dataset.tmp
-   dss=dataset.tmp
+   dss=$DATASET
+   if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
+   then
+      head -n $((MAXCOUNT + 1)) $dss > dataset.tmp
+      dss=dataset.tmp
+   fi
 fi
 
 # --- output directories ---------------------------------------------------

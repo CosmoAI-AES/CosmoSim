@@ -1,0 +1,40 @@
+# Cluster superposition, Raytrace mode
+
+## Purpose
+
+A one-member cluster with the member at the origin must be
+mathematically identical to the corresponding plain lens:
+
+    ψ_cluster(θ) = ψ_member(θ − 0) = ψ_lens(θ).
+
+In **Raytrace** mode the deflection is the gradient of ψ, so the
+images of the two parameterisations must be **pixel-identical**.
+The test simulates the same systems (`reference.csv`, plain lenses)
+and as single-member clusters (`singleton.csv`, member at the
+origin) and fails if any image differs beyond compare.py's default
+tolerance (relnorm ≤ 0.001) — pixel identity is expected, so any
+nonzero norm indicates a defect.
+
+This is the potential identity without the roulette machinery; the
+Roulette counterpart, `../cluster-roulette/`, additionally
+exercises the `ClusterLens` amplitude bookkeeping.  Shifted cluster
+members are covered by `RegressionTest/cluster-roulette`.
+
+## Dataset and provenance
+
+`reference.csv` and `singleton.csv` list the same two systems (a
+SIS and an SIE lens) in the two parameterisations.  Modernised from
+`LegacyTest/Cluster` (v3.0 era), which ran both modes in one
+script.
+
+## Usage
+
+`./test.sh` from this directory, or
+`sh Validation/cluster-raytrace/test.sh` from the repository root.
+The commands being compared are stated in `validation.conf`; the
+simulation, comparison, montage, and reporting skeleton is provided
+by the shared driver `bin/validation.sh`.  The final report is also
+written to `test.log`; for each image a montage
+(actual | plain lens / singleton cluster | diff) is written to
+`montage/` (requires ImageMagick; skipped with a message if it is
+not installed).
