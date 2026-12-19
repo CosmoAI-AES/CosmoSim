@@ -49,6 +49,18 @@ build = [ "*-manylinux_x86_64", "*-manylinux_i686", "*-macosx_*", "*-win_amd64" 
 # instead of python315t.lib (LNK1104).  Skipping "*t-win_amd64" covers
 # cp314t, cp315t and any future free-threaded release.
 skip = [ "*t-win_amd64" ]
+# Tests run for each built wheel (issue #185): the driver exercises the
+# installed wheel - smoke check + Validation/ (fatal failures) and
+# RegressionTest/ (recorded, not fatal; see COSMOSIM_TEST_REGRESSION in
+# bin/cibw_test.py, default soft).  Free-threaded wheels are built but
+# not tested: opencv-python has no free-threaded wheels, so the test
+# dependencies cannot even be installed.  i686 wheels are not tested -
+# the emulated 32-bit runs are slow and add little information.
+# {project}: cibuildwheel runs the test command in a temporary
+# directory, not in the project directory, so the driver's path must
+# be absolute.
+test-command = "python {project}/bin/cibw_test.py"
+test-skip = [ "cp3??t-*", "*-manylinux_i686" ]
 
 [tool.cibuildwheel.windows]
 # CosmoSim's C++ only uses cv::imread (imgcodecs), so OpenCV video I/O is not
@@ -77,6 +89,13 @@ before-all = [
   "python Setup/conan_win_profile.py",
   ]
 environment = { CC="gcc", CXX="g++" }
+# The test driver writes its results to cibw-test-results/ in the
+# project directory, but inside the Linux container the project is a
+# copy whose contents are discarded.  Pass the project's host path
+# through (the workflow sets COSMOSIM_TEST_HOST_PROJECT to the GitHub
+# workspace) so the driver can write to the host via the /host mount
+# that cibuildwheel provides.
+environment-pass = [ "COSMOSIM_TEST_HOST_PROJECT" ]
 manylinux-x86_64-image = "manylinux_2_28"
 manylinux-i686-image = "manylinux_2_28"
 

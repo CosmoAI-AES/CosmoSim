@@ -38,5 +38,39 @@ There are three sets of tests included with the source.
   usually by comparing two different simulation modes against each other.
 - RegressionTest directory.  The regression test compare output to stored
   output from previous versions and check for changes.
-- Test directory with exploratory tests which require manual validation.  
+- Test directory with exploratory tests which require manual validation. 
+
+## Wheel testing (cibuildwheel)
+
+Every wheel built by cibuildwheel (the `cibuildwheel` workflow) is
+tested after it is built: cibuildwheel installs the wheel with all
+its dependencies into a fresh virtual environment and runs
+`bin/cibw_test.py` as the test command (see `pyproject.toml`).
+This runs on Linux, macOS and Windows, so the tests are applied to
+every artifact, as called for in issue #185.
+
++ cibw_test.py - test driver: a smoke check (import and tiny render
+  against the installed wheel), then the validation tests
+  (Validation/) and the regression tests (RegressionTest/) via the
+  same shell scripts as the `regressiontest` workflow.  On Windows
+  the scripts run under Git Bash.  Per-wheel results (summaries,
+  logs, difference images) are written to cibw-test-results/.
+
+A smoke or validation failure fails the wheel build and therefore
+blocks deployment.  Regression failures are historically flaky
+across platforms, so they are only recorded unless
+`COSMOSIM_TEST_REGRESSION=hard` is set; `off` skips them.
+`COSMOSIM_TEST_DIRS` can restrict the run to named test directories.
+
+The scripts test the installed wheel rather than the source tree
+when `COSMOSIM_TEST_INSTALLED` is set; `cibw_test.py` sets this for
+all child processes, and `bin/env.sh` then leaves `PYTHONPATH` alone
+so `src/` does not shadow the installed package.  Free-threaded and
+i686 wheels are built but not tested (see `pyproject.toml`).
+
+To test one wheel locally, e.g.:
+
+    CIBW_BUILD=cp313-manylinux_x86_64 python -m cibuildwheel --output-dir wheelhouse
+
+(requires Docker; see the cibuildwheel documentation). 
 

@@ -473,5 +473,6 @@ _skbuild
 *.egg-info
 *.err
 wheelhouse
+cibw-test-results
 venv-*
 test
