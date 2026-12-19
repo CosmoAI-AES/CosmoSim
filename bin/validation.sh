@@ -3,7 +3,7 @@
 #
 # Shared driver for the validation tests that compare two sets of
 # images made with two different CosmoSim commands - a baseline
-# command and a test command - plus, for the relative criterion, a
+# command and a test command - plus, for the masked criterion, a
 # third reference command providing the baseline's own error.
 #
 # Usage:  validation.sh CONFIGFILE
@@ -26,12 +26,10 @@
 #                   --outfile for tests whose later commands read the
 #                   exported file (e.g. the resim tests' amplitudes)
 #   REFERENCE_LABEL, REFERENCE_DIR, REFERENCE_CMD - optional third
-#                   simulation; required by the max2t and masked
-#                   criteria, whose T is the baseline's error
-#                   against it (for masked, also the conventional
-#                   carrier of --outfile)
-#   CRITERION     - "tolerance" (fixed relnorm bound), "max2t"
-#                   (fail if E > max(FACTOR*T, FLOOR)), "masked"
+#                   simulation; required by the masked criterion,
+#                   whose T is the baseline's error
+#                   against it
+#   CRITERION     - "tolerance" (fixed relnorm bound), "masked"
 #                   (the convergence-ring criterion of
 #                   bin/maskedcompare.py:  fail if E > max(FACTOR*T,
 #                   FLOOR) inside the ring), or "pixeldiff"
@@ -39,7 +37,7 @@
 #                   more than MAXDIFF grey levels, or more than
 #                   MAXFRAC of the pixels differ at all)
 #   TOLERANCE     - the bound for criterion=tolerance
-#   FACTOR, FLOOR - the parameters for criterion=max2t and masked
+#   FACTOR, FLOOR - the parameters for criterion=masked
 #   MASKED_ARGS   - the maskedcompare.py options for criterion=masked
 #                   (--mode, --amps, --input, optionally --centred),
 #                   a free-form string with $dss available; the
@@ -60,8 +58,8 @@
 # report helpers (writing test.log), the MAXCOUNT dataset
 # truncation, output cleanup, the simulation runs (moving --actual
 # images to actual/), the comparison verdict (bin/compare.py for
-# tolerance, bin/boundcompare.py for max2t, bin/maskedcompare.py for
-# masked, bin/pixeldiff.py for pixeldiff), the montage, and the
+# tolerance, bin/maskedcompare.py for masked, bin/pixeldiff.py for
+# pixeldiff), the montage, and the
 # final report.  See Validation/sampled-vs-* for examples.
 
 # --- locate the repository root and the python interpreter -------------
@@ -94,7 +92,7 @@ done
 
 # The relative criteria need the reference simulation (the T error).
 case $CRITERION in
-masked|max2t)
+masked)
    for var in REFERENCE_DIR REFERENCE_CMD
    do
       eval "test -n \"\$$var\"" || {
@@ -144,19 +142,12 @@ run_sim 2 "$BASELINE_LABEL" $BASELINE_DIR "$BASELINE_CMD"
 run_sim 3 "$TEST_LABEL" $TEST_DIR "$TEST_CMD"
 
 # --- comparison -----------------------------------------------------------
-# compare.py / boundcompare.py / maskedcompare.py give the verdict.
+# compare.py / maskedcompare.py / pixeldiff.py give the verdict.
 case $CRITERION in
 tolerance)
    echo "== Comparison ($TEST_LABEL vs $BASELINE_LABEL; tolerance $TOLERANCE) ==" | tee test.log
    capture $PYTHON $rootdir/bin/compare.py -t $TOLERANCE --diff diff \
            $TEST_DIR $BASELINE_DIR
-   status=$?
-   ;;
-max2t)
-   echo "== Verdict: $TEST_LABEL vs $BASELINE_LABEL, E <= max($FACTOR*T, $FLOOR) ==" | tee test.log
-   capture $PYTHON $rootdir/bin/boundcompare.py \
-           --factor $FACTOR --floor $FLOOR --diff diff \
-           $TEST_DIR $BASELINE_DIR $REFERENCE_DIR
    status=$?
    ;;
 masked)

@@ -35,8 +35,10 @@ sets `PYTHONPATH`, and selects the testing environment interpreter
 present, falling back to `python3` with a warning if it is not
 (the CI workflows rely on this fallback).
 The masked (convergence-ring) comparisons likewise share one
-program, `bin/maskedcompare.py`, and the relative unmasked
-criterion (E ≤ max(2T, floor)) shares `bin/boundcompare.py`.
+program, `bin/maskedcompare.py`.  (An unmasked relative criterion,
+`E ≤ max(2T, floor)` by `bin/boundcompare.py`, existed until
+December 2026; it was retired when no test used it any more, and
+is preserved in the git history.)
 
 The tests that compare two sets of images made with two different
 CosmoSim commands - a baseline and a test - share the driver
@@ -44,10 +46,6 @@ CosmoSim commands - a baseline and a test - share the driver
 and the commands being compared are stated in a brief local config
 file, `validation.conf`, in the test directory (see
 `sampled-vs-raytrace/` and `sampled-vs-roulette/` for examples).
-The driver also supports a relative criterion (`CRITERION=max2t`
-with a reference simulation, verdict by `bin/boundcompare.py`),
-currently unused since `sampled-vs-roulette/` adopted its
-fixed-tolerance criterion in December 2026.
 
 ## The tests
 
