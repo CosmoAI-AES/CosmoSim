@@ -61,5 +61,5 @@ jobs:
         with:
           draft: false
           files: |
-             dist/*.tar.gz
-             dist/*.zip
+             dist/**/*.tar.gz
+             dist/**/*.zip
