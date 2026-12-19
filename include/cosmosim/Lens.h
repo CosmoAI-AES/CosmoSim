@@ -273,6 +273,31 @@ public:
     /** \brief The sampled potential map. */
     cv::Mat getPsi( ) const ;
 
+    /**
+     * \brief Solve the lens equation for a given source position,
+     * guarded against the sampled singularity.
+     *
+     * The base-class fixed-point iteration
+     * \f$\xi_{n+1} = \eta + \nabla\psi(\xi_n)\f$ is degenerate when
+     * \a eta falls on the pixel of the sampled grid that holds the
+     * lens singularity: the symmetric Sobel stencil returns a zero
+     * gradient there, so the iteration is stuck at a spurious fixed
+     * point at \a eta itself, and the roulette amplitudes would be
+     * calculated at the singularity.  This override detects the
+     * degenerate case - by probing the gradient on a ring of
+     * neighbouring pixels, where the singularity shows its steep
+     * flank - and recovers the apparent position by restarting the
+     * iteration off the singularity, keeping the fixed point on the
+     * source side (the primary image).
+     *
+     * \param eta position in the source plane
+     * \return the image position \f$\xi\f$
+     * \throw std::runtime_error if the source is at the lens centre,
+     * where the apparent position is undefined (an Einstein ring),
+     * or if no restart converges to a source-side image.
+     */
+    virtual cv::Point2d getXi( cv::Point2d eta ) ;
+
     virtual std::string idString() ;
 } ;
 

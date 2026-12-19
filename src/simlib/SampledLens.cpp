@@ -5,9 +5,122 @@
 #include "cosmosim/Lens.h"
 #include "simaux.h"
 
+#include <stdexcept>
+#include <cmath>
+
 std::string SampledLens::idString() {
    return "SampledLens (Generic)" ;
 };
+
+/* Pixel offsets (row, col) used by SampledLens::getXi() to probe the
+ * sampled gradient around a source position where the fixed-point
+ * iteration got stuck.  Three pixels is far enough to step off the
+ * singularity pixel of any sensible sampling, and negligible
+ * compared to the image scales. */
+static const int xiProbeOffsets[][2] = {
+   { 0, 3 }, { 0, -3 }, { 3, 0 }, { -3, 0 },
+   { 3, 3 }, { 3, -3 }, { -3, 3 }, { -3, -3 } } ;
+
+/* The number of probe directions in xiProbeOffsets. */
+static const int xiProbeCount = 8 ;
+
+/* Run the fixed-point iteration xi <- eta + grad psi(xi) of the
+ * lens equation, starting from x0.  This is the same iteration as
+ * Lens::getXi(), with the start point made explicit.  Returns the
+ * final point; *ok reports whether the iteration converged. */
+static cv::Point2d iterateXi( Lens *lens, cv::Point2d eta,
+                              cv::Point2d x0, bool *ok ) {
+    cv::Point2d xi0, xi1 = x0 ;
+    int count = 0, maxcount = 200 ;
+    double dist, threshold = 1e-9 ;
+    *ok = false ;
+    while ( true ) {
+       xi0 = xi1 ;
+       double x = lens->psiXvalue( xi0.x, xi0.y ),
+              y = lens->psiYvalue( xi0.x, xi0.y ) ;
+       if ( std::isnan( x ) ) x = 0 ;
+       if ( std::isnan( y ) ) y = 0 ;
+       if ( std::isinf( x ) || std::isinf( y ) ) break ;
+       xi1 = eta + cv::Point2d( x, y ) ;
+       dist = cv::norm( cv::Mat(xi1-xi0), cv::NORM_L2 ) ;
+       if ( dist < threshold ) { *ok = true ; break ; }
+       if ( ++count > maxcount ) break ;
+    }
+    return xi1 ;
+}
+
+cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
+    /* Thresholds.  An iteration that moves the point less than
+     * xiStuck is treated as stuck - the deflection at a genuine
+     * image is of the order of the Einstein radius, never tiny.
+     * A probe gradient above xiProbeMin reveals the steep flank of
+     * a singularity; a flat field gives small probes as well as a
+     * small central gradient. */
+    static const double xiStuck = 1e-6 ;
+    static const double xiProbeMin = 1e-3 ;
+    static const double xiCentre = 1e-6 ;
+
+    bool ok = false ;
+    cv::Point2d xi = iterateXi( this, eta, eta, &ok ) ;
+    if ( cv::norm( cv::Mat(xi-eta), cv::NORM_L2 ) > xiStuck ) return xi ;
+
+    /* The iteration did not move.  Either the field is flat at eta -
+     * a source far outside the lens, whose apparent position is eta
+     * itself - or eta falls on the pixel holding the lens
+     * singularity, where the symmetric Sobel stencil returns a zero
+     * gradient and the fixed point at eta is spurious.  Probe the
+     * gradient on a ring of neighbouring pixels to tell the two
+     * apart: around the singularity the flank gradient is orders of
+     * magnitude larger than the stencil value at the cusp. */
+    cv::Point2d ij = imageCoordinate( eta, psi ) ;
+    auto probeXY = [&]( int i, cv::Point2d *xy ) -> bool {
+        cv::Point pij( (int)ij.x + xiProbeOffsets[i][0],
+                       (int)ij.y + xiProbeOffsets[i][1] ) ;
+        if ( pij.x < 0 || pij.y < 0
+                || pij.x >= psi.cols || pij.y >= psi.rows )
+            return false ;
+        *xy = pointCoordinate( cv::Point2d( pij.x, pij.y ), psi ) ;
+        return true ;
+    } ;
+    double gmax = 0 ;
+    for ( int i = 0 ; i < xiProbeCount ; ++i ) {
+        cv::Point2d xy ;
+        if ( !probeXY( i, &xy ) ) continue ;
+        double gx = psiXvalue( xy.x, xy.y ),
+               gy = psiYvalue( xy.x, xy.y ) ;
+        double g = sqrt( gx*gx + gy*gy ) ;
+        if ( g > gmax ) gmax = g ;
+    }
+    if ( gmax < xiProbeMin ) return xi ;   /* flat field: keep eta */
+
+    /* eta sits on the singularity of the sampled potential.  For a
+     * source exactly at the lens centre the apparent position is
+     * undefined (the image is an Einstein ring); fail loudly rather
+     * than anchor the roulette series on the singularity. */
+    if ( eta.x*eta.x + eta.y*eta.y < xiCentre*xiCentre ) {
+        throw std::runtime_error(
+              "SampledLens::getXi: source at the lens centre; "
+              "the apparent position is undefined" ) ;
+    }
+
+    /* Recover the apparent position by restarting the iteration
+     * from the probe points off the singularity, keeping the fixed
+     * point on the source side - the primary image. */
+    for ( int i = 0 ; i < xiProbeCount ; ++i ) {
+        cv::Point2d xy ;
+        if ( !probeXY( i, &xy ) ) continue ;
+        bool cok = false ;
+        cv::Point2d cand = iterateXi( this, eta, xy, &cok ) ;
+        if ( !cok ) continue ;
+        if ( cv::norm( cv::Mat(cand-eta), cv::NORM_L2 ) <= xiStuck ) continue ;
+        if ( cand.dot( eta ) <= 0 ) continue ;
+        return cand ;
+    }
+    throw std::runtime_error(
+          "SampledLens::getXi: the source is on the sampled "
+          "singularity and the apparent position could not be "
+          "recovered" ) ;
+}
 
 void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
 
