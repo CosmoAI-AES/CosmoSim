@@ -191,11 +191,46 @@ public:
      * \throws NotImplemented in the base class. */
     virtual double psiYvalue( double x, double y ) const ; /* Not Implemented */
 
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x^2\f$.
+     * \throws NotImplemented in the base class. */
+    virtual double psiXXvalue( double x, double y ) const ; /* Not Implemented */
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x\,\partial y\f$.
+     * \throws NotImplemented in the base class. */
+    virtual double psiXYvalue( double x, double y ) const ; /* Not Implemented */
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial y^2\f$.
+     * \throws NotImplemented in the base class. */
+    virtual double psiYYvalue( double x, double y ) const ; /* Not Implemented */
+
+    /**
+     * \brief The determinant of the amplification matrix,
+     * \f$\det\mathcal{A}(x,y)\f$.
+     *
+     * The amplification matrix is
+     * \f$\mathcal{A} = I - \mathcal{H}_\psi\f$, where
+     * \f$\mathcal{H}_\psi\f$ is the Hessian of the lensing
+     * potential, so
+     * \f[
+     *   \det\mathcal{A} =
+     *   (1-\psi_{xx})(1-\psi_{yy}) - \psi_{xy}^2 .
+     * \f]
+     * The critical curve is the zero contour of this function; see
+     * the cosmowiki (Critical Curves).  Subclasses provide the
+     * second derivatives; the base implementation combines them.
+     */
+    virtual double detA( double x, double y ) const ;
+
     /**
      * \brief The radius of the critical curve in the direction \a phi.
      * \param phi polar angle in radians
-     * \return the critical radius, found as the fixed point of
-     * \f$r = |\nabla\psi(r\cos\phi, r\sin\phi)|\f$ by iteration.
+     * \return the innermost radius at which
+     * \f$\det\mathcal{A}=0\f$ on the ray
+     * \f$\boldsymbol\theta=\xi(\cos\phi,\sin\phi)\f$, found by
+     * bisection on the sign change of \f$\det\mathcal{A}\f$.
+     * \throws std::runtime_error if the ray does not cross the
+     * critical curve.
      */
     virtual double criticalXi( double phi ) const ;
     /**
@@ -209,6 +244,33 @@ public:
     /** \brief A short human-readable name of the lens model, used for
      * logging and debugging. */
     virtual std::string idString() ;
+
+protected:
+    /**
+     * \brief The fixed-point iteration of the lens equation,
+     * \f$\xi_{n+1} = \eta + \nabla\psi(\xi_n)\f$, anchored at the
+     * source position \a eta and started at \a x0.
+     *
+     * This is the iteration underlying getXi(); subclasses that need
+     * to start the iteration elsewhere (e.g. SampledLens::getXi(),
+     * which restarts off the sampled singularity) share it through
+     * this member.
+     *
+     * Non-finite gradient components are handled as in getXi():
+     * NaN reads as zero, and an infinite component stops the
+     * iteration.  The final point is returned also when the
+     * iteration does not converge within 200 steps.
+     *
+     * \param eta position in the source plane (the anchor of the
+     * iteration)
+     * \param x0 the start point of the iteration
+     * \param ok if non-null, set to true when the iteration
+     * converged (the last step moved less than 1e-9), false
+     * otherwise
+     * \return the final point \f$\xi\f$
+     */
+    cv::Point2d iterateXi( cv::Point2d eta, cv::Point2d x0,
+                           bool *ok = nullptr ) ;
 };
 
 /**
@@ -225,6 +287,7 @@ private:
     std::array<std::array<double, 202>, 201> betas_val {};
 protected:
     cv::Mat psi, psiX, psiY ;
+    cv::Mat psiXX, psiXY, psiYY ;
 public:
     /**
      * \brief Calculate and cache all Roulette amplitudes up to order
@@ -258,6 +321,26 @@ public:
     virtual double psiXvalue( double x, double y ) const ;
     /** \brief The derivative \f$\partial\psi/\partial y\f$ sampled from the map. */
     virtual double psiYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$
+     * sampled from the map. */
+    virtual double psiXXvalue( double x, double y ) const ;
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x\,\partial y\f$ sampled from the
+     * map. */
+    virtual double psiXYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$
+     * sampled from the map. */
+    virtual double psiYYvalue( double x, double y ) const ;
+
+    /**
+     * \brief Regenerate the derivative maps from the potential map
+     * by Sobel filtering.
+     *
+     * Fills psiX/psiY and the second-derivative maps psiXX/psiXY/
+     * psiYY; called by updatePsi() in the subclasses that sample
+     * the potential.
+     */
+    void updateDerivatives( ) ;
 
     /**
      * \brief Regenerate the sampled potential (and derivative) maps at
@@ -272,6 +355,31 @@ public:
     virtual void updatePsi( ) ;
     /** \brief The sampled potential map. */
     cv::Mat getPsi( ) const ;
+
+    /**
+     * \brief Solve the lens equation for a given source position,
+     * guarded against the sampled singularity.
+     *
+     * The base-class fixed-point iteration
+     * \f$\xi_{n+1} = \eta + \nabla\psi(\xi_n)\f$ is degenerate when
+     * \a eta falls on the pixel of the sampled grid that holds the
+     * lens singularity: the symmetric Sobel stencil returns a zero
+     * gradient there, so the iteration is stuck at a spurious fixed
+     * point at \a eta itself, and the roulette amplitudes would be
+     * calculated at the singularity.  This override detects the
+     * degenerate case - by probing the gradient on a ring of
+     * neighbouring pixels, where the singularity shows its steep
+     * flank - and recovers the apparent position by restarting the
+     * iteration off the singularity, keeping the fixed point on the
+     * source side (the primary image).
+     *
+     * \param eta position in the source plane
+     * \return the image position \f$\xi\f$
+     * \throw std::runtime_error if the source is at the lens centre,
+     * where the apparent position is undefined (an Einstein ring),
+     * or if no restart converges to a source-side image.
+     */
+    virtual cv::Point2d getXi( cv::Point2d eta ) ;
 
     virtual std::string idString() ;
 } ;
@@ -422,6 +530,13 @@ public:
     virtual double psiXvalue( double x, double y ) const ;
     /** \brief The derivative \f$\partial\psi/\partial y\f$. */
     virtual double psiYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$. */
+    virtual double psiXXvalue( double x, double y ) const ;
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x\,\partial y\f$. */
+    virtual double psiXYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$. */
+    virtual double psiYYvalue( double x, double y ) const ;
 
     /** \brief The image position for the source position \a eta
      * (closed-form solution of the lens equation). */
@@ -449,6 +564,13 @@ public:
     virtual double psiXvalue( double x, double y ) const ;
     /** \brief The derivative \f$\partial\psi/\partial y\f$. */
     virtual double psiYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$. */
+    virtual double psiXXvalue( double x, double y ) const ;
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x\,\partial y\f$. */
+    virtual double psiXYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$. */
+    virtual double psiYYvalue( double x, double y ) const ;
 
     /** \brief The image position for the source position \a eta. */
     virtual cv::Point2d getXi( cv::Point2d eta ) ;
@@ -497,6 +619,14 @@ public:
     virtual double psiXvalue( double x, double y ) const ;
     /** \brief The derivative \f$\partial\psi/\partial y\f$. */
     virtual double psiYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$,
+     * in the closed form of the cosmowiki (lemma-sie-second). */
+    virtual double psiXXvalue( double x, double y ) const ;
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x\,\partial y\f$. */
+    virtual double psiXYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$. */
+    virtual double psiYYvalue( double x, double y ) const ;
 
     /** \brief The radius of the critical curve at the angle \a phi. */
     virtual double criticalXi( double phi ) const ;
@@ -545,6 +675,16 @@ public:
     virtual double psiXvalue( double x, double y ) const ;
     /** \brief The derivative \f$\partial\psi/\partial y\f$ of the cluster potential. */
     virtual double psiYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$
+     * of the cluster potential, the sum over the components. */
+    virtual double psiXXvalue( double x, double y ) const ;
+    /** \brief The second derivative
+     * \f$\partial^2\psi/\partial x\,\partial y\f$ of the cluster
+     * potential, the sum over the components. */
+    virtual double psiXYvalue( double x, double y ) const ;
+    /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$
+     * of the cluster potential, the sum over the components. */
+    virtual double psiYYvalue( double x, double y ) const ;
 
     /**
      * \brief Evaluate the cluster amplitude \f$\alpha_{m,s}\f$ at the

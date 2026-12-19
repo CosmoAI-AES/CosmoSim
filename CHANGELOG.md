@@ -4,6 +4,37 @@
 
 ### Added
 
+- Second derivatives of the lensing potential
+  (`psiXXvalue()`, `psiXYvalue()`, `psiYYvalue()`) and the
+  determinant of the amplification matrix (`detA()`) for every lens
+  model: closed forms for SIS, SIE, PointMass, and ClusterLens, and
+  Sobel-filtered maps for the sampled lenses.  `detA()` is exposed
+  to Python.  (Issue #233.)
+- Validation test for the critical curve (`Test/criticalxi.py`).
+
+### Fixed
+
+- The generic `Lens::criticalXi()` solved $\|\alpha\| = \|\theta\|$
+  (the fixed point of the deflection), which coincides with the
+  critical-curve condition $\det\mathcal{A}=0$ only for circular
+  lenses.  It now finds the innermost zero of $\det\mathcal{A}$ on
+  the ray by a geometric bracket search and bisection, and is
+  correct for every lens model, including `ClusterLens`.  Rays that
+  do not cross the critical curve raise `std::runtime_error`
+  instead of returning a bogus radius (issue #233).
+- `SimulatorModel::update()` releases the GIL around `updateInner()`
+  with pybind11's RAII guard (`py::gil_scoped_release`) instead of
+  the `Py_BEGIN/END_ALLOW_THREADS` macros.  The macros are not
+  exception safe: when `updateInner()` threw (e.g. a lens without
+  amplitudes, or `nterms` beyond the loaded amplitude order), the
+  GIL was never re-acquired and pybind11's error translation
+  segfaulted the interpreter (issue #245).  The errors now surface
+  as proper Python exceptions.
+
+## 3.5.0b1 - 2026-12-19
+
+### Added
+
 - API documentation (doxygen)
 - Several new validation test suites
 - Algebraic equivalence test for roulette amplitude tables

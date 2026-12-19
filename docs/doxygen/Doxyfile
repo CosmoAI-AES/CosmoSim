@@ -16,7 +16,7 @@
 
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "CosmoSim"
-PROJECT_NUMBER         = 3.4.0
+PROJECT_NUMBER         = 3.5.0b1
 PROJECT_BRIEF          = "Simulator of Gravitational Lenses"
 OUTPUT_DIRECTORY       = build/doxygen
 CREATE_SUBDIRS         = NO

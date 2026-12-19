@@ -91,6 +91,43 @@ double SIE::psiYvalue( double x, double y ) const {
 }
 
 
+/* Second derivatives in the closed form of the cosmowiki
+ * (lemma-sie-second), with R = sqrt(x^2+y^2) and
+ * R' = sqrt(x_r^2 + f^2 y_r^2) in the frame rotated by the
+ * orientation:
+ *   psi_xx = xi0 sqrt(f) y^2 / (R^2 R'),
+ *   psi_xy = -xi0 sqrt(f) x y / (R^2 R'),
+ *   psi_yy = xi0 sqrt(f) x^2 / (R^2 R') .
+ */
+double SIE::psiXXvalue( double x, double y ) const {
+    double orientation_rad = orientation * PI / 180;
+    double cos_o = cos(orientation_rad), sin_o = sin(orientation_rad);
+    double xr = cos_o*x + sin_o*y ;
+    double yr = -sin_o*x + cos_o*y ;
+    double R2 = x*x + y*y ;
+    double Rp = sqrt( xr*xr + ellipseratio*ellipseratio*yr*yr ) ;
+    return einsteinR * sqrt(ellipseratio) * y*y / ( R2 * Rp ) ;
+}
+double SIE::psiXYvalue( double x, double y ) const {
+    double orientation_rad = orientation * PI / 180;
+    double cos_o = cos(orientation_rad), sin_o = sin(orientation_rad);
+    double xr = cos_o*x + sin_o*y ;
+    double yr = -sin_o*x + cos_o*y ;
+    double R2 = x*x + y*y ;
+    double Rp = sqrt( xr*xr + ellipseratio*ellipseratio*yr*yr ) ;
+    return -einsteinR * sqrt(ellipseratio) * x*y / ( R2 * Rp ) ;
+}
+double SIE::psiYYvalue( double x, double y ) const {
+    double orientation_rad = orientation * PI / 180;
+    double cos_o = cos(orientation_rad), sin_o = sin(orientation_rad);
+    double xr = cos_o*x + sin_o*y ;
+    double yr = -sin_o*x + cos_o*y ;
+    double R2 = x*x + y*y ;
+    double Rp = sqrt( xr*xr + ellipseratio*ellipseratio*yr*yr ) ;
+    return einsteinR * sqrt(ellipseratio) * x*x / ( R2 * Rp ) ;
+}
+
+
 double SIE::criticalXi( double phi ) const {
     double cos_phi = cos(phi);
     double sin_phi = sin(phi);
