@@ -88,14 +88,25 @@ double Lens::detA( double x, double y ) const {
    return (1-xx)*(1-yy) - xy*xy ;
 }
 
+double Lens::psiSampleStep() const { return 0 ; }
+double Lens::psiSampleExtent() const { return 0 ; }
+
 double Lens::criticalXi( double phi ) const {
    double c = cos(phi), s = sin(phi) ;
+   double dmax = psiSampleExtent() ;
+   double rmax = ( dmax > 0 ) ? dmax : 1e9 ;
+
+   /* det A is not meaningful at radii smaller than a few sampling
+    * steps (sampled lenses), so the search starts beyond them. */
+   double rmin = 5*psiSampleStep() ;
+   if ( rmin < 1e-6 ) rmin = 1e-6 ;
+   if ( rmin > rmax ) rmin = rmax/2 ;
 
    /* Geometric search outward for a sign change of det A along the
     * ray.  For singular lens models det A < 0 near the centre and
     * det A -> 1 at infinity, so a sign change exists whenever the
     * ray crosses the critical curve. */
-   double rprev = 1e-6, r = 1e-6 ;
+   double rprev = rmin, r = rmin ;
    double dprev = detA( rprev*c, rprev*s ) ;
    double d = dprev ;
    int n = 0 ;
@@ -126,6 +137,92 @@ double Lens::criticalXi( double phi ) const {
    if (DEBUG) std::cout << "[Lens::criticalXi] phi=" << phi
              << "; xi=" << 0.5*(rprev+r) << "\n" ;
    return 0.5*(rprev+r) ;
+}
+
+/* Refine the grid point \a p on the critical curve to the zero of
+ * det A, searching along the radial direction within a few grid
+ * cells (\a cell is the grid step).  This gives sub-cell accuracy;
+ * \a p is returned unchanged when no sign change is found locally. */
+static cv::Point2d refineCriticalPoint( Lens const * lens,
+                                        cv::Point2d p, double cell ) {
+   double r = sqrt( p.x*p.x + p.y*p.y ) ;
+   if ( r < 10*cell ) return p ;
+   double s = cell/r ;
+   double d0 = lens->detA( p.x, p.y ) ;
+   for ( int dir = 1 ; dir >= -1 ; dir -= 2 ) {
+      /* Walk away from the point, first outward, then inward, until
+       * det A changes sign; the point sits on the boundary of the
+       * negative region, so one of the two directions brackets the
+       * crossing. */
+      double t1 = 1.0, t2 = 1.0 ;
+      double d1 = d0, d2 = d0 ;
+      int steps = 0 ;
+      while ( ( (d2 < 0) == (d0 < 0) ) && steps < 4 ) {
+         t1 = t2 ; t2 += dir*s ; ++steps ;
+         d2 = lens->detA( t2*p.x, t2*p.y ) ;
+      }
+      if ( steps > 0 && ( (d2 < 0) != (d0 < 0) ) ) {
+         /* Bisection between the bracketing points. */
+         for ( int i=0 ; i<25 ; ++i ) {
+            double tm = 0.5*(t1+t2) ;
+            double dm = lens->detA( tm*p.x, tm*p.y ) ;
+            if ( (dm < 0) == (d1 < 0) ) { t1 = tm ; }
+            else { t2 = tm ; }
+         }
+         double tm = 0.5*(t1+t2) ;
+         return tm*p ;
+      }
+   }
+   return p ;
+}
+
+std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
+        double extent, int resolution ) const {
+   std::vector<std::vector<cv::Point2d>> curves ;
+   if ( resolution < 4 || extent <= 0 ) return curves ;
+
+   /* Sampled potentials must not be evaluated outside the map. */
+   double dmax = psiSampleExtent() ;
+   if ( dmax > 0 && extent > dmax ) extent = dmax ;
+
+   /* The critical curve is the boundary of the region where the
+    * amplification is negative, i.e. det A < 0.  Points closer than
+    * a few sampling steps to the centre are not meaningful (sampled
+    * lenses); the centre is assumed to be inside the region, as it
+    * is for the singular lens models, so that the cut-out does not
+    * appear as a spurious contour. */
+   double rmin = 5*psiSampleStep() ;
+   cv::Mat mask = cv::Mat::zeros( resolution, resolution, CV_8UC1 ) ;
+   double scale = 2*extent/(resolution-1) ;
+   for ( int row=0 ; row<resolution ; ++row ) {
+      double y = extent - row*scale ;
+      for ( int col=0 ; col<resolution ; ++col ) {
+         double x = -extent + col*scale ;
+         if ( x*x + y*y < rmin*rmin ) {
+            mask.at<uchar>(row,col) = 255 ;
+            continue ;
+         }
+         if ( detA(x,y) < 0 ) mask.at<uchar>(row,col) = 255 ;
+      }
+   }
+
+   std::vector<std::vector<cv::Point>> contours ;
+   cv::findContours( mask, contours, cv::RETR_LIST,
+                     cv::CHAIN_APPROX_NONE ) ;
+   for ( auto &contour : contours ) {
+      std::vector<cv::Point2d> curve ;
+      curve.reserve( contour.size() ) ;
+      for ( auto &ij : contour ) {
+         /* findContours returns (col,row); invert the grid mapping
+          * and refine the point to the zero of det A. */
+         cv::Point2d p( -extent + ij.x*scale, extent - ij.y*scale ) ;
+         curve.push_back( refineCriticalPoint( this, p, scale ) ) ;
+      }
+      if ( curve.size() > 2 ) curves.push_back( curve ) ;
+   }
+   if (DEBUG) std::cout << "[Lens::criticalCurves] " << curves.size()
+             << " curve(s) found\n" ;
+   return curves ;
 }
 
 std::string Lens::idString() {
