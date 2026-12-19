@@ -87,16 +87,16 @@ full rationale.
 
 ### The roulette series against exact raytracing
 
-+ `roulette-vs-raytrace/` — The production setting of the Roulette
-  model (nterms 8) must match exact raytracing inside the
-  convergence ring under the same bound as the centred tests:
-  E ≤ max(2·T, 0.025), where T is the error of the finest
-  truncation (nterms 15) against the same raytraced baseline.
-  **passes** (criterion adopted December 2026) — E(8) ≤ max(2T,
-  0.025) on all 82 systems (72 original plus the 10 `sisg*` systems
-  added from the legacy `Test/sis.csv` grid in December 2026; the 10
-  have been verified on their own); tightest margin `sis-e15`
-  (E = 1.4e-1 vs bound 1.5e-1).
+The production setting of the Roulette model (nterms 8) is no
+longer validated against exact raytracing by a standalone test:
+`roulette-vs-raytrace/` was removed in December 2026, as its
+reference leg (the nterms-15 series) had been impossible since
+the fastsie regeneration capped the SIE amplitudes at order 10.
+The nearest check is `roulettes-10/`, whose reference error T is
+the production truncation's (nterms 8) own error against exact
+raytracing; the masked exploratory comparison of several
+truncations, without a verdict, is `Test/roulette-vs-raytrace/`.
+
 + `roulettes-5/` and `roulettes-10/` — Convergence probes of the
   series at nterms 5 and 10 against exact raytracing, **masked to
   the convergence ring** (`bin/maskedcompare.py`, the ring drawn on
@@ -120,9 +120,9 @@ full rationale.
   regeneration, December 2026), so no finer reference exists.
   The recorded tables (E, T, bound, radial profile) in each test's
   `test.log` are the deliverable; the probes are not in the CI
-  matrix while they fail.  The masked production validation is
-  `roulette-vs-raytrace/` above, and the masked exploratory
-  comparison of several truncations is `Test/roulette-vs-raytrace/`.
+  matrix while they fail.  The masked exploratory comparison of
+  several truncations, without a verdict, is
+  `Test/roulette-vs-raytrace/`.
 
 ### The sampled lens potential
 
@@ -221,21 +221,7 @@ the convergence ring is in general *not* centred in the frame.
   degrades the representation by at most a modest factor — the
   property that makes the ML mode viable.
 
-+ `roulette-vs-raytrace/` (criterion adopted December 2026) uses the
-  same masked criterion to validate the **production setting** of
-  the Roulette model: the nterms-8 image must satisfy
-  `E ≤ max(2T, 0.025)` inside the convergence ring, where T is the
-  error of the finest truncation, nterms 15, against the same
-  raytraced baseline — n=8 must not leave more than a factor two on
-  the table relative to the best the series can do inside the ring.
-  nterms 15 has no finer reference and contributes only its
-  ring-marked difference image to the montage; the mean unmasked
-  relative norms per nterms are reported as information.  The
-  coarser truncations (nterms 3 and 5) are explored without a
-  verdict by `Test/roulette-vs-raytrace/` (created December 2026):
-  a coarse series legitimately exceeds the bound on many systems,
-  which is what convergence means, so a verdict would be
-  meaningless there.  The 82-system dataset lives in this directory
+The 82-system dataset lives in this directory
   as `dataset.csv`, shared with the sampled and convergence-probe
   tests (it moved out of `roulette-vs-raytrace/` in December 2026,
   when four tests came to depend on it); it comprises the SIE grid

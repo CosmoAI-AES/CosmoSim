@@ -29,8 +29,9 @@
 # E <= max(2*T, 0.025) against an exact-raytracing reference
 # (superseded; preserved in the git history), then converted to
 # this fixed-tolerance form (0.0025 while under review, then
-# 0.004).  The validation of the plain roulette series against
-# exact raytracing remains ../roulette-vs-raytrace/.
+# 0.004).  The plain roulette series against exact raytracing
+# has no standalone production test (the former
+# ../roulette-vs-raytrace was removed in December 2026).
 #
 # The dataset is the shared 82-system set of ../dataset.csv
 # (the legacy SIS and SIE test grids; see ../README.md for its

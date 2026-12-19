@@ -3,10 +3,11 @@
 #
 # Roulette convergence - exploratory test for human inspection.
 #
-# Created December 2026, when Validation/roulette-vs-raytrace adopted
-# the masked convergence-ring criterion on the production setting
-# (nterms 8 validated against the finest truncation, nterms 15).
-# The coarser truncations (nterms 3 and 5) are explored here
+# Created December 2026, alongside the (since removed)
+# Validation/roulette-vs-raytrace, which validated the production
+# setting (nterms 8) against the finest truncation, nterms 15,
+# with the masked convergence-ring criterion.  The coarser
+# truncations (nterms 3 and 5) are explored here
 # instead:  the same systems are raytraced and simulated with the
 # Roulette model at nterms 3, 5, and 15, and the convergence is
 # documented with per-image statistics, masked (convergence-ring)

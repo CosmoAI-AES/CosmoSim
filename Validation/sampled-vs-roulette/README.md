@@ -50,10 +50,11 @@ machinery, while the recorded ratios (E/T up to 0.93 on
 `sis-t13`, far below elsewhere) show that the absolute bound
 separates the same systems at two simulations instead of three.
 The relative-criterion version is preserved in the git history.
-The validation of the plain roulette series against exact
-raytracing remains `../roulette-vs-raytrace/`; the convergence
-probes of the series at other truncations are `../roulettes-5/`
-and `../roulettes-10/`.
+The plain roulette series against exact raytracing has no
+standalone production test (the former `../roulette-vs-raytrace`
+was removed in December 2026, blocked on the SIE amplitude order
+cap); the convergence probes of the series at other truncations
+are `../roulettes-5/` and `../roulettes-10/`.
 
 ## The near-centred sources and the apparent-position guard
 

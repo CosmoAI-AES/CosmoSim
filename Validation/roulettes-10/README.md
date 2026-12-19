@@ -8,8 +8,8 @@ The truncated roulette series approximates exact raytracing
 the ring it diverges **by construction**.  This test compares the
 roulette images truncated at **nterms 10** against exact raytracing
 **masked to the interior of the ring** — a probe of the series'
-convergence at a finer-than-production truncation, sibling of the
-masked production validation (`../roulette-vs-raytrace/`, nterms 8).
+convergence at a finer-than-production truncation, whose reference
+error is the production truncation's (nterms 8) own error.
 
 ## Criterion and expected behaviour
 

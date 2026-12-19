@@ -26,8 +26,11 @@
 # to exceed the bound on many systems - that is what convergence
 # means - so the verdict is expected to fail and the masked table
 # (E, T, bound, radial profile) is the deliverable.  The production
-# setting (nterms 8) is validated the same way by
-# ../roulette-vs-raytrace/.
+# setting (nterms 8) has no standalone validation against exact
+# raytracing (the former ../roulette-vs-raytrace was removed in
+# December 2026, blocked on the SIE amplitude order cap); the
+# nearest check is ../roulettes-10, whose reference error is the
+# production truncation's own error.
 #
 # The dataset is the shared 82-system set of ../dataset.csv
 # (the legacy SIS and SIE test grids; see ../README.md for its
