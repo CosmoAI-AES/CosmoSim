@@ -9,9 +9,12 @@ mathematically identical to the corresponding plain lens:
 
 The test simulates the same systems (`reference.csv`, plain lenses)
 and as single-member clusters (`singleton.csv`, member at the
-origin) in **Roulette** mode and requires the images to be
-**pixel-identical** (compare.py's default tolerance, relnorm ≤
-0.001, is the formal bound; pixel identity is expected).
+origin) in **Roulette** mode and fails if any pixel differs at
+all — the exact-identity criterion of `bin/pixeldiff.py`
+(MAXDIFF 0, MAXFRAC 0).  (Until December 2026 the bound was
+compare.py's relnorm ≤ 0.001, which tolerates a small cluster of
+wrong pixels; pixel identity is what the test means and what it
+now enforces.)
 
 This also validates that `ClusterLens::calculateAlphaBeta()`
 evaluates member amplitudes consistently with the member potential:

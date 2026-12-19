@@ -11,9 +11,11 @@ In **Raytrace** mode the deflection is the gradient of ψ, so the
 images of the two parameterisations must be **pixel-identical**.
 The test simulates the same systems (`reference.csv`, plain lenses)
 and as single-member clusters (`singleton.csv`, member at the
-origin) and fails if any image differs beyond compare.py's default
-tolerance (relnorm ≤ 0.001) — pixel identity is expected, so any
-nonzero norm indicates a defect.
+origin) and fails if any pixel differs at all — the exact-identity
+criterion of `bin/pixeldiff.py` (MAXDIFF 0, MAXFRAC 0).  (Until
+December 2026 the bound was compare.py's relnorm ≤ 0.001, which
+tolerates a small cluster of wrong pixels; pixel identity is what
+the test means and what it now enforces.)
 
 This is the potential identity without the roulette machinery; the
 Roulette counterpart, `../cluster-roulette/`, additionally

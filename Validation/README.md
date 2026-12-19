@@ -146,11 +146,13 @@ parameterisations.  Split from the former single
 `cluster-vs-singleton/` test (modernised from `LegacyTest/Cluster`,
 v3.0 era) when it moved onto the shared driver.
 
-+ `cluster-raytrace/` — the potential identity in **Raytrace** mode.
-  **passes** — pixel-identical.
++ `cluster-raytrace/` — the potential identity in **Raytrace**
+  mode, enforced pixel-for-pixel (the `pixeldiff` criterion with
+  zero tolerance: any differing pixel fails).  **passes** —
+  pixel-identical.
 + `cluster-roulette/` — the same in **Roulette** mode, additionally
-  exercising the `ClusterLens` amplitude bookkeeping.
-  **passes** — pixel-identical.
+  exercising the `ClusterLens` amplitude bookkeeping, likewise
+  enforced pixel-for-pixel.  **passes** — pixel-identical.
 
 ## The shared resim dataset
 

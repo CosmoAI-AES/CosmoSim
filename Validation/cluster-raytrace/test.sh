@@ -9,8 +9,9 @@
 # In Raytrace mode the deflection is the gradient of psi, so the
 # images of the two parameterisations must be pixel-identical.  The
 # test simulates the same systems as a plain lens (reference.csv)
-# and as a single-member cluster (singleton.csv) and requires the
-# images to be pixel-identical.
+# and as a single-member cluster (singleton.csv) and fails if any
+# pixel differs at all; the verdict is computed by bin/pixeldiff.py
+# with zero tolerance.
 #
 # The Roulette counterpart of this test is ../cluster-roulette/,
 # which additionally exercises the ClusterLens amplitude

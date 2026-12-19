@@ -8,7 +8,8 @@
 #     psi_cluster(theta) = psi_member(theta - 0) = psi_lens(theta).
 # The test simulates the same systems as a plain lens (reference.csv)
 # and as a single-member cluster (singleton.csv) in Roulette mode
-# and requires the images to be pixel-identical.
+# and fails if any pixel differs at all; the verdict is computed by
+# bin/pixeldiff.py with zero tolerance.
 #
 # This also validates that ClusterLens::calculateAlphaBeta()
 # evaluates member amplitudes consistently with the member
