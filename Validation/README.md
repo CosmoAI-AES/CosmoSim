@@ -84,6 +84,23 @@ full rationale.
   added from the legacy `Test/sis.csv` grid in December 2026; the 10
   have been verified on their own); tightest margin `sis-e15`
   (E = 1.4e-1 vs bound 1.5e-1).
++ `roulettes-5/` and `roulettes-10/` — Convergence probes of the
+  series at nterms 5 and 10 against exact raytracing, whole raster
+  unmasked, fixed tolerance 0.004 (the bound of
+  `sampled-vs-roulette/`).  The norm sums the truncation error
+  inside the convergence ring and the built-in divergence outside
+  it, so a coarse series is expected to exceed the bound on many
+  systems — that is what convergence means; the recorded numbers in
+  each test's `test.log` are the deliverable, and the tests are not
+  in the CI matrix while they fail.  On the recorded run
+  (December 2026) the bound is exceeded on 77 of 82 images at
+  nterms 5 (norms 1.1e-3–4.8e-2) and 70 of 82 at nterms 10
+  (7.7e-4–4.8e-2):  the finer truncation improves the minimum and
+  median, but the maxima are set by the outside-ring divergence and
+  match the recorded nterms-8 errors (8.4e-4–4.8e-2).  The masked
+  production validation is `roulette-vs-raytrace/` above, and the
+  masked exploratory comparison of several truncations is
+  `Test/roulette-vs-raytrace/`.
 
 ### The sampled lens potential
 
