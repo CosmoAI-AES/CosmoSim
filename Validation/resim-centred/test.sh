@@ -22,7 +22,10 @@
 # 5. Masked comparison of the resimulated and raytraced images.
 #
 # Frame conventions.  The raytraced image is shifted by -c1 (read from
-# the CSV) so that both images live in the centred frame.  Planar
+# the CSV) so that both images live in the centred frame.  The shift is
+# applied in memory by the comparison; the baseline files are never
+# modified, and colour copies of the shifted baselines are written to
+# Raytrace-centred/ for the montages.  Planar
 # coordinates map to pixels as (col,row) = (w/2 + x, h/2 - y).
 #
 # The roulette series around the reference point converges within the
@@ -48,7 +51,9 @@
 # is covered by ../cluster-raytrace/ and ../cluster-roulette/).
 #
 # Output: masked difference images with the convergence ring marked
-# in diff/, montages (actual | raytrace / resim | diff) in montage/,
+# in diff/, colour copies of the -c1 shifted baselines in
+# Raytrace-centred/, montages
+# (actual | raytrace-centred / resim | diff) in montage/,
 # and the final report on stdout and in test.log.
 #
 # The commands and the criterion are stated in validation.conf; the

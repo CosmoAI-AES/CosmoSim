@@ -46,7 +46,7 @@
 # is covered by ../cluster-raytrace/ and ../cluster-roulette/).
 #
 # Output: masked difference images with the convergence ring marked
-# in diff/, montages (actual | raytrace / resim | diff) in montage/,
+# in diff/, montages (actual | raytrace-centred / resim | diff) in montage/,
 # and the final report on stdout and in test.log.
 #
 # The commands and the criterion are stated in validation.conf; the

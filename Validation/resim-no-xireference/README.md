@@ -22,7 +22,10 @@ CSV — is validated against **exact raytracing**:
    uncentred (reference) — provides the series' own truncation
    error T (see below).
 3. **Raytrace** — exact images of the same systems (baseline,
-   uncentred; shifted into the centred frame by the comparison).
+   uncentred; the comparison shifts them by `-c1` in memory and
+   writes colour copies of the shifted baselines to
+   `Raytrace-centred/` for the montages — the baseline files
+   themselves are never modified).
 4. **Resimulation** from the CSV with `--no-xireference` (test).
 5. **Masked comparison** of the resimulated and raytraced images.
 
@@ -51,10 +54,15 @@ pixels.)
 
 The resimulator draws around the origin in the centred frame, so
 the comparison shifts the raytraced image by `-c1` to the same
-frame.  Note that the centre of light generally differs from the
-apparent position ν, so the convergence ring is *not* centred in
-the frame in the companion test `../resim-centred/`; here the
-reference point `c1` is the frame centre by construction.
+frame — in memory, writing colour copies of the shifted baselines
+to `Raytrace-centred/` for the montages (the baseline files
+themselves are never modified; until December 2026 the comparison
+rewrote them in place from a greyscale copy, which greyed out the
+colour triangle sources).  Note that the centre of light generally
+differs from the apparent position ν, so the convergence ring is
+*not* centred in the frame in the companion test
+`../resim-centred/`; here the reference point `c1` is the frame
+centre by construction.
 
 ## The convergence ring and masking
 
@@ -69,8 +77,8 @@ come from the dataset (plain lenses sit at the origin).  Outside
 the ring the truncated series produces artefacts by construction,
 so the comparison is masked to the interior of the ring.  The ring
 actually used is drawn on the difference image, so the montage
-(actual | raytrace / resim | diff) shows the compared region at a
-glance.
+(actual | raytrace-centred / resim | diff) shows the compared
+region at a glance.
 
 ## Criterion
 
@@ -117,7 +125,8 @@ compared are stated in `validation.conf` in this directory; the
 simulation, comparison, montage, and reporting skeleton is
 provided by the shared driver `bin/validation.sh` (the resimulation
 reads the amplitudes file that the preparation step exports).  The
-final report is also written to `test.log`; montages (actual |
-raytrace / resim | diff, with the convergence ring marked) go to
-`montage/` (requires ImageMagick; skipped with a message if it is
-not installed).
+final report is also written to `test.log`; the -c1 shifted baseline
+copies go to `Raytrace-centred/`, and montages (actual |
+raytrace-centred / resim | diff, with the convergence ring marked)
+go to `montage/` (requires ImageMagick; skipped with a message if
+it is not installed).

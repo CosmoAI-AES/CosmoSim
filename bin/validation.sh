@@ -41,7 +41,12 @@
 #   MASKED_ARGS   - the maskedcompare.py options for criterion=masked
 #                   (--mode, --amps, --input, optionally --centred),
 #                   a free-form string with $dss available; the
-#                   comparison directories are appended by the driver
+#                   comparison directories are appended by the driver.
+#                   With --centred, maskedcompare.py shifts the
+#                   baseline by -c1 in memory and writes colour
+#                   copies to $BASELINE_DIR-centred, which the
+#                   montage uses as the baseline panel (the original
+#                   baseline files are never modified)
 #   MAXDIFF, MAXFRAC - the parameters for criterion=pixeldiff
 #   SUCCESS_MSG, FAIL_MSG - the verdict messages for test.log
 #   MONTAGE_DESC  - caption logged for the montage layout
@@ -121,7 +126,8 @@ then
 fi
 
 # --- output directories ---------------------------------------------------
-rm -rf $PREP_DIR $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff montage
+rm -rf $PREP_DIR $BASELINE_DIR $BASELINE_DIR-centred $TEST_DIR \
+       $REFERENCE_DIR actual diff montage
 rm -f test.log test.tmp
 mkdir -p $PREP_DIR $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff
 
@@ -188,11 +194,20 @@ then
 else
    rm -rf montage
    mkdir -p montage
+   # With the centred masked criterion, the baseline panel of the
+   # montage is the -c1 shifted copy that maskedcompare.py writes to
+   # $BASELINE_DIR-centred, so that it aligns with the test and diff
+   # panels; the original baseline images stay in the default frame.
+   bdir=$BASELINE_DIR
+   if test -n "$(ls -A $BASELINE_DIR-centred 2>/dev/null)"
+   then
+      bdir=$BASELINE_DIR-centred
+   fi
    for f in $BASELINE_DIR/*
    do
       ff=`basename $f`
       $rootdir/bin/montage.sh 2 montage/$ff \
-              actual/actual-$ff $BASELINE_DIR/$ff $TEST_DIR/$ff diff/$ff
+              actual/actual-$ff $bdir/$ff $TEST_DIR/$ff diff/$ff
    done
    log "Montages written to montage/ ($MONTAGE_DESC)."
 fi

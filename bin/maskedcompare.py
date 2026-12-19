@@ -26,11 +26,14 @@
 # Frame conventions.  Planar coordinates map to pixels as
 # (col,row) = (w/2 + x, h/2 - y).  With --centred the candidate images
 # are centred on the centre of light c1, and the baseline and reference
-# images are shifted by -c1 (read from the amplitude CSV) to match; the
-# baseline images are rewritten in place so that montages show the
-# centred frame.  Without --centred all images share the default frame,
-# centred on the planar origin, and the centre of light in the CSV is
-# zero.
+# images are shifted by -c1 (read from the amplitude CSV) to match.
+# The shift is applied in memory only - the input files are never
+# modified; instead a colour-preserving copy of each shifted baseline
+# image is written to the centred directory (default:
+# <raytrace>-centred, option --centred-dir) for inspection and for
+# the montages, which show the centred frame.  Without --centred all
+# images share the default frame, centred on the planar origin, and
+# the centre of light in the CSV is zero.
 #
 # The convergence ring is centred on the series' reference point:  the
 # apparent position nu (mode xi), or the centre of light c1 (mode noxi),
@@ -90,8 +93,13 @@ def main():
     ap.add_argument("--centred", action="store_true",
                     help="candidate images are centred on the centre of "
                          "light; shift the baseline and reference images "
-                         "by -c1 (the baseline images are rewritten in "
-                         "place)")
+                         "by -c1 in memory (the input files are not "
+                         "modified; colour copies of the shifted "
+                         "baselines go to --centred-dir)")
+    ap.add_argument("--centred-dir", metavar="DIR",
+                    help="directory for the colour copies of the -c1 "
+                         "shifted baseline images with --centred "
+                         "(default: <raytrace>-centred)")
     ap.add_argument("--profile", default="0.5,0.6,0.7,0.8,0.9,1.0",
                     help="radial error profile radii as fractions of R "
                          "(default: 0.5,0.6,0.7,0.8,0.9,1.0)")
@@ -113,6 +121,11 @@ def main():
     amps = read_csvs(args.amps.split(",")).set_index("filename")
     inp = read_csvs(args.input.split(",")).set_index("filename")
     fracs = [float(f) for f in args.profile.split(",")]
+    centreddir = None
+    if args.centred:
+        centreddir = (args.centred_dir if args.centred_dir
+                      else args.raytrace + "-centred")
+        os.makedirs(centreddir, exist_ok=True)
 
     print(f"Masked comparison: candidate {args.candidate} vs baseline "
           f"{args.raytrace},")
@@ -173,14 +186,19 @@ def main():
             one = one.astype(np.float64)
         h, w = ray.shape
 
-        # centred images: shift the baseline and reference frames by -c1
+        # centred images: shift the baseline and reference frames by
+        # -c1, in memory - the input files are never modified.  A
+        # colour copy of the shifted baseline is written to the
+        # centred directory for inspection and the montages.
         if args.centred:
             M = np.float32([[1, 0, -C[0]], [0, 1, C[1]]])
             ray = cv.warpAffine(ray, M, (w, h))
             if one is not None:
                 one = cv.warpAffine(one, M, (w, h))
-            cv.imwrite(os.path.join(args.raytrace, fn),
-                       ray.astype(np.uint8))
+            base = cv.imread(os.path.join(args.raytrace, fn),
+                             cv.IMREAD_COLOR)
+            cv.imwrite(os.path.join(centreddir, fn),
+                       cv.warpAffine(base, M, (w, h)))
 
         d = ray - cand                    # candidate vs exact
         ys, xs = np.mgrid[:h, :w]
