@@ -27,28 +27,36 @@
 #                   against it (for masked, also the conventional
 #                   carrier of --outfile)
 #   CRITERION     - "tolerance" (fixed relnorm bound), "max2t"
-#                   (fail if E > max(FACTOR*T, FLOOR)), or "masked"
+#                   (fail if E > max(FACTOR*T, FLOOR)), "masked"
 #                   (the convergence-ring criterion of
 #                   bin/maskedcompare.py:  fail if E > max(FACTOR*T,
-#                   FLOOR) inside the ring)
+#                   FLOOR) inside the ring), or "pixeldiff"
+#                   (bin/pixeldiff.py:  fail if any pixel differs by
+#                   more than MAXDIFF grey levels, or more than
+#                   MAXFRAC of the pixels differ at all)
 #   TOLERANCE     - the bound for criterion=tolerance
 #   FACTOR, FLOOR - the parameters for criterion=max2t and masked
 #   MASKED_ARGS   - the maskedcompare.py options for criterion=masked
 #                   (--mode, --amps, --input, optionally --centred),
 #                   a free-form string with $dss available; the
 #                   comparison directories are appended by the driver
+#   MAXDIFF, MAXFRAC - the parameters for criterion=pixeldiff
 #   SUCCESS_MSG, FAIL_MSG - the verdict messages for test.log
 #   MONTAGE_DESC  - caption logged for the montage layout
 #
 # The *_CMD strings are evaluated by the shell at run time; quoted
 # with single quotes in the config, they may use $dss - the dataset
-# path, honouring MAXCOUNT.
+# path, honouring MAXCOUNT.  The commands run in the test directory,
+# and the baseline (and reference, if any) run before the test, so
+# files they export (e.g. --outfile) are available to the test
+# command by file name - the chaining Validation/resim relies on.
 #
 # The driver provides the whole skeleton these tests share: the
 # report helpers (writing test.log), the MAXCOUNT dataset
 # truncation, output cleanup, the simulation runs (moving --actual
 # images to actual/), the comparison verdict (bin/compare.py for
-# tolerance, bin/boundcompare.py for max2t), the montage, and the
+# tolerance, bin/boundcompare.py for max2t, bin/maskedcompare.py for
+# masked, bin/pixeldiff.py for pixeldiff), the montage, and the
 # final report.  See Validation/sampled-vs-* for examples.
 
 # --- locate the repository root and the python interpreter -------------
@@ -151,6 +159,13 @@ masked)
    eval capture \$PYTHON $rootdir/bin/maskedcompare.py $MASKED_ARGS \
            --factor $FACTOR --floor $FLOOR --diff diff \
            $BASELINE_DIR $TEST_DIR $REFERENCE_DIR
+   status=$?
+   ;;
+pixeldiff)
+   echo "== Pixel-wise comparison: $TEST_LABEL vs $BASELINE_LABEL, max |diff| <= $MAXDIFF on <= $MAXFRAC of the pixels ==" | tee test.log
+   capture $PYTHON $rootdir/bin/pixeldiff.py \
+           --maxdiff $MAXDIFF --maxfrac $MAXFRAC --diff diff \
+           $BASELINE_DIR $TEST_DIR
    status=$?
    ;;
 *)

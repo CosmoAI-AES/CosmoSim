@@ -59,10 +59,13 @@ full rationale.
 
 + `resim/` — Roulette amplitudes exported to CSV and reloaded must
   reproduce the original one-step image (`RouletteRegenerator` vs
-  `--model Roulette`).  **passes** — pixel-identical on all 12
-  systems (the cluster systems of the former second dataset were
-  dropped in December 2026; cluster resimulation remains covered by
-  `resim-centred/` and `resim-no-xireference/`).
+  `--model Roulette`), under the pixel criterion of
+  `bin/pixeldiff.py` (max grey-level difference 16 on at most
+  0.01% of the pixels — the CSV round-trip may flip a borderline
+  pixel).  **passes** — pixel-identical on all 12 systems (moved
+  onto the shared driver December 2026, when the cluster systems
+  of the former second dataset were dropped; cluster resimulation
+  remains covered by `resim-centred/` and `resim-no-xireference/`).
 + `resim-centred/` — The default (`--xireference`) pipeline with
   images centred on the centre of light (`--centred`), validated
   against exact raytracing, masked within the convergence ring;
