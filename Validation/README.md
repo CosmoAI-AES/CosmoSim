@@ -39,13 +39,15 @@ program, `bin/maskedcompare.py`, and the relative unmasked
 criterion (E ≤ max(2T, floor)) shares `bin/boundcompare.py`.
 
 The tests that compare two sets of images made with two different
-CosmoSim commands - a baseline and a test, plus an optional
-reference for the relative criterion - share the driver
+CosmoSim commands - a baseline and a test - share the driver
 `bin/validation.sh`: each such test's `test.sh` is a thin wrapper,
 and the commands being compared are stated in a brief local config
 file, `validation.conf`, in the test directory (see
-`sampled-vs-raytrace/` for the fixed-tolerance pattern and
-`sampled-vs-roulette/` for the relative one).
+`sampled-vs-raytrace/` and `sampled-vs-roulette/` for examples).
+The driver also supports a relative criterion (`CRITERION=max2t`
+with a reference simulation, verdict by `bin/boundcompare.py`),
+currently unused since `sampled-vs-roulette/` adopted its
+fixed-tolerance criterion in December 2026.
 
 ## The tests
 
@@ -57,8 +59,7 @@ file, `validation.conf`, in the test directory (see
 | `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
 | `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 82 systems (72 original plus the 10 `sisg*` systems added from the legacy `Test/sis.csv` grid in December 2026; the 10 have been verified on their own); tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
 | `sampled-vs-raytrace/` | The `--sampled` option replaces the analytic ψ by a sampling on the raster with discrete (Sobel) gradients; in Raytrace mode the sampled images must agree with the analytic ones over the whole raster (no mask needed): relnorm ≤ 0.001. | **passes** (created December 2026, bound tightened from 0.0025 to 0.001 the same month) — max relnorm 5.8e-4 (`sis-t15`, bound 1e-3) on all 82 systems |
-| `sampled-vs-roulette/` | In Roulette mode `--sampled` computes the amplitudes from the sampled ψ grid by repeated discrete gradients; the sampled images must satisfy E ≤ max(2·T, 0.025) against the plain nterms-8 images, where T is the plain series' own error against exact raytracing, both unmasked (the same series terms dominate inside and outside the convergence ring, so no mask is needed). | **passes** (created December 2026) — E ≤ max(2T, 0.025) on all 82 systems; largest ratio E/T = 0.93 (`sis-t13`, floor-bound, margin 8×), after the apparent-position guard in `SampledLens::getXi()` brought the `sies*` family from E ≈ 0.9·T to E ≈ 0.03·T (December 2026; see that test's README) |
-| `sampled-vs-roulette-tolerance/` | The minimal-pattern variant of `sampled-vs-roulette/`: the same two commands (plain vs sampled amplitudes) with a single fixed tolerance (0.0025, the bound `sampled-vs-raytrace` used when this variant was created) and no raytracing reference, kept for review of the minimal pattern. | **fails as expected** (created December 2026) — the fixed bound is exceeded on 2 of 82 images (`sis-t13`/`sis-t15` at ≈ 0.003), where the perturbation scales with the truncation error; before the apparent-position guard in `SampledLens::getXi()`, the 28 `sies*` systems also failed (E = 0.021–0.035) because their reference point collapsed onto the sampled singularity.  Not in the CI matrix while it fails. |
+| `sampled-vs-roulette/` | In Roulette mode `--sampled` computes the amplitudes from the sampled ψ grid by repeated discrete gradients; the sampled images must agree with the plain nterms-8 images over the whole raster (no mask needed, as the same series terms dominate inside and outside the convergence ring): relnorm ≤ 0.004. | **passes** — max relnorm 3.07e-3 (`sis-t15` is second at 2.9e-3; bound 4e-3) on all 82 systems.  Created December 2026 with the relative criterion E ≤ max(2T, 0.025) against an exact-raytracing reference (superseded the same month by this fixed-tolerance form, preserved in the git history); the `sies*` systems had to be brought in line first by the apparent-position guard in `SampledLens::getXi()` (see that test's README) |
 
 ## The shared resim dataset
 

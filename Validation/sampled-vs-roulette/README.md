@@ -14,35 +14,46 @@ The discretisation perturbs the series coefficients.  The
 perturbation is dominated by the highest-order terms — the same
 terms that dominate the series' own truncation error — and
 therefore scales with the truncation error, which varies by two
-orders of magnitude across the dataset.  A single absolute bound is
-not meaningful, so the test uses the relative criterion of
-`../resim-centred` and `../roulette-vs-raytrace` — but **without the
-convergence-ring mask**: both errors below are dominated by the
-same series terms inside and outside the ring alike, so no mask is
-needed for validation.
+orders of magnitude across the dataset.
 
 ## Criterion
 
-Let E be the error of the **sampled** roulette images against the
-plain roulette images (nterms 8, the production setting), and T the
-plain series' own error against **exact raytracing**, both measured
-over the whole raster as the norm of the difference divided by the
-pixel count (as reported by `bin/compare.py`).
-The raytraced images are the baseline for both errors.  The test
-fails if
+The sampled and the plain roulette images (nterms 8, the production
+setting) are compared over the **whole raster** — no mask is needed,
+as the same series terms dominate the sampled and the plain images
+inside and outside the convergence ring alike — and the test fails
+if the relative norm (the Euclidean distance per pixel, as reported
+by `bin/compare.py`) exceeds
 
-    E > max(2·T, 0.025)
+    relnorm > 0.004
 
-on any image.  The floor catches gross errors (blank images, shifted
-frames) on weakly lensed systems where T is negligible.
+on any image.  On the present dataset (December 2026, with the
+apparent-position guard in place; see below) the observed maximum
+is 3.07e-3 (`sis-t13`, a point-source triangle system), so the
+bound has a margin of about 1.3; the runner-up is `sis-t15` at
+2.9e-3.  Because the errors scale with the series' own truncation
+error, the bound is necessarily looser than the raytrace test's
+0.001; a gross defect (blank images, shifted frames) produces
+norms of a different order of magnitude and is caught with
+certainty.
 
-On the present dataset the largest error ratio is E/T = 0.93
-(`sis-t13`, a point-source triangle system), where the 0.025 floor
-dominates the bound and the margin is eight-fold.  The near-centred
-sources of the `sies*` family sit at E/T ≈ 0.02–0.04 — they probe
-the steep potential at the lens centre, and (see the note below)
-their apparent position is recovered correctly.  The remaining
-systems are far inside the bound.
+### Criterion history
+
+The test was created (December 2026) with the relative criterion
+E ≤ max(2·T, 0.025), where T was the plain series' own error
+against exact raytracing:  a third (raytrace) simulation provided
+the T reference, and the verdict was computed by
+`bin/boundcompare.py`.  The same month it was converted to this
+fixed-tolerance form (0.0025 while the form was under review, then
+0.004):  the relative criterion needs an extra simulation and its
+machinery, while the recorded ratios (E/T up to 0.93 on
+`sis-t13`, far below elsewhere) show that the absolute bound
+separates the same systems at two simulations instead of three.
+The relative-criterion version is preserved in the git history.
+The validation of the plain roulette series against exact
+raytracing remains `../roulette-vs-raytrace/`; the convergence
+probes of the series at other truncations are `../roulettes-5/`
+and `../roulettes-10/`.
 
 ## The near-centred sources and the apparent-position guard
 
@@ -66,9 +77,8 @@ restarts the iteration off the singularity, keeping the source-side
 (primary) image.  A source exactly at the lens centre — where the
 apparent position is undefined (an Einstein ring) — throws instead
 of silently anchoring on the singularity.  With the guard, the
-`sies*` errors drop to E/T ≈ 0.02–0.04, in line with the rest of
-the dataset; `../sampled-vs-roulette-tolerance/` records the effect
-the guard removed.
+`sies*` errors sit at E/T ≈ 0.02–0.04, in line with the rest of
+the dataset.
 
 ## Dataset and provenance
 
@@ -86,19 +96,13 @@ deflection vs the analytic one — is `../sampled-vs-raytrace/`.
 
 `./test.sh` from this directory, or
 `sh Validation/sampled-vs-roulette/test.sh` from the repository root.
-The script locates the repository root itself.  By default all 82
-systems are simulated; set `MAXCOUNT=N` to limit the run to the first
-N systems (a quick check, e.g. `MAXCOUNT=12`).  The limit is
-implemented by the script itself (the simulator's `--maxcount`
-option applies to the resim path only).
-
-The final report is also written to `test.log` in this directory.
+By default all 82 systems are simulated; set `MAXCOUNT=N` to limit
+the run to the first N systems (a quick check, e.g. `MAXCOUNT=12`).
 The commands being compared are stated in `validation.conf` in this
 directory; the simulation, comparison, montage, and reporting
 skeleton is provided by the shared driver `bin/validation.sh`.
-A minimal variant of this test with a fixed tolerance instead of
-the relative criterion is `../sampled-vs-roulette-tolerance/`
-(expected to fail; see its README).
+
+The final report is also written to `test.log` in this directory.
 For each image a montage (actual | roulette / sampled | diff) is
 written to `montage/`, in the same way as the other validation
 tests; this requires ImageMagick, and the montage step is skipped

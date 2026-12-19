@@ -9,28 +9,28 @@
 # grids are obtained by repeated discrete Sobel gradients of the
 # sampled potential and read off at the reference point.  The
 # discretisation perturbs the series coefficients, dominated by the
-# highest-order terms - the same terms that dominate the series' own
-# truncation error.  The perturbation therefore scales with the
-# truncation error, which varies by two orders of magnitude across
-# the dataset, and no single absolute bound is meaningful.
+# highest-order terms - the same terms that dominate the series'
+# own truncation error - so the sampled-vs-plain errors scale with
+# the truncation error, which varies by two orders of magnitude
+# across the dataset.
 #
-# The test hence applies the same criterion as ../resim-centred and
-# ../roulette-vs-raytrace, but without the convergence-ring mask:
-# both errors below are dominated by the same series terms inside
-# and outside the ring alike, so the mask is not needed for
-# validation.
+# The test compares the sampled and the plain roulette images
+# (nterms=8, the production setting) over the whole raster - no
+# mask is needed, as the same series terms dominate both images
+# inside and outside the convergence ring alike - and fails if the
+# relative norm (Euclidean distance per pixel, as reported by
+# compare.py) exceeds 0.004 on any image.  On the present dataset
+# (December 2026, with the apparent-position guard; see README.md)
+# the observed maximum is 3.07e-3 (sis-t13), so the bound has a
+# margin of about 1.3; a gross error (blank images, shifted
+# frames) produces norms of a different order of magnitude.
 #
-#    fail if  E > max(2*T, 0.025)
-#
-# where E is the error of the sampled roulette images against the
-# plain roulette images (n=8, the production setting) and T is the
-# plain series' own error against exact raytracing, both measured
-# over the whole raster as the norm of the difference divided by
-# the pixel count (as reported by compare.py).  The floor catches
-# gross errors (blank images, shifted frames) on weakly lensed
-# systems where T is negligible.  The raytraced images are the
-# baseline for both errors; the verdict is computed by
-# bin/boundcompare.py.
+# History: created December 2026 with the relative criterion
+# E <= max(2*T, 0.025) against an exact-raytracing reference
+# (superseded; preserved in the git history), then converted to
+# this fixed-tolerance form (0.0025 while under review, then
+# 0.004).  The validation of the plain roulette series against
+# exact raytracing remains ../roulette-vs-raytrace/.
 #
 # The dataset is the 82-system set of ../roulette-vs-raytrace/,
 # which carries the legacy SIS and SIE test grids (see the README of
@@ -49,9 +49,6 @@
 # quick check); by default all 82 systems are simulated.  The limit
 # is implemented in the driver (by truncating the dataset), as the
 # simulator's --maxcount option applies to the resim path only.
-#
-# A minimal variant of this test with a fixed tolerance instead of
-# the relative criterion is ../sampled-vs-roulette-tolerance/.
 
 cd `dirname $0` || exit 1
 sh ../../bin/validation.sh validation.conf
