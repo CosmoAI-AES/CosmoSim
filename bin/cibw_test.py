@@ -26,9 +26,12 @@ What it does, in order:
 2. Regression tests: every RegressionTest/ subdirectory that has a
    committed baseline.config (the same set the regressiontest.yml
    workflow runs; amplitudes/ has none and is excluded).  Each test
-   generates today's images and compares them against the stored
-   baseline via bin/makeimages.sh and bin/compareimages.sh.  The
-   verdict is the exit status of compareimages.sh.  Regression tests
+   generates today's output via bin/makeimages.sh and compares it
+   with the stored baseline: bin/compareimages.sh for the image-
+   based tests, and the CSV diff from the directory's Makefile for
+   rouletteoutput, which compares exported amplitudes instead of
+   images.  The verdict is the exit status of the comparison.
+   Regression tests
    are known to fail inexplicably across platforms, so by default
    failures are recorded but do NOT fail the build; see
    COSMOSIM_TEST_REGRESSION below.
@@ -235,20 +238,33 @@ def smoke_check(build_dir, env):
 
 
 def run_regression(name, build_dir, bash, env):
-    """One regression test: generate today's images and compare with
-    the baseline.  Returns True on success."""
+    """One regression test: generate today's output and compare it
+    with the baseline.  Returns True on success.
+
+    Most tests are image-based: bin/compareimages.sh compares the
+    generated image directory against the baseline directory named
+    in baseline.config.  The exception is rouletteoutput, which
+    compares the exported roulette amplitudes (roulette.csv, see
+    its local.config) against the baseline CSV - exactly what its
+    Makefile's compare.status does; the baseline.config entry names
+    the CSV stem and there is no image baseline directory at all.
+    """
     tdir = REGRESSION_PARENT / name
     rdir = build_dir / "regression" / name
     rdir.mkdir(parents=True, exist_ok=True)
+    if name == "rouletteoutput":
+        compare = [bash, "-c", 'diff "$(cat baseline.config).csv" roulette.csv']
+    else:
+        compare = [bash, "../../bin/compareimages.sh"]
     ok = True
-    for script, label in [("../../bin/makeimages.sh", "makeimages"),
-                          ("../../bin/compareimages.sh", "compare")]:
-        status = run_logged([bash, script], tdir, rdir / f"{label}.log", env)
+    for cmd, label in [([bash, "../../bin/makeimages.sh"], "makeimages"),
+                       (compare, "compare")]:
+        status = run_logged(cmd, tdir, rdir / f"{label}.log", env)
         verdict = "PASS" if status == 0 else f"FAIL (exit {status})"
         print(f"[regression {name}] {label}: {verdict}")
         if status != 0:
             ok = False
-            break  # comparison without images is pointless
+            break  # comparison without output is pointless
     # difference images are the interesting evidence
     copytree_if_exists(tdir / "diff", rdir / "diff")
     return ok
