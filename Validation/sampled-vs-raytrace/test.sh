@@ -16,9 +16,9 @@
 # images are compared over the whole raster - no mask is needed,
 # as there is no series that diverges anywhere - and the test fails
 # if the relative norm (Euclidean distance per pixel, as reported by
-# compare.py) exceeds 0.0025 on any image.  On the present dataset
+# compare.py) exceeds 0.001 on any image.  On the present dataset
 # the observed maximum is 5.8e-4 (sis-t15), so the bound has a
-# margin of more than four; a gross error (wrong gradient sign or
+# margin of about 1.7; a gross error (wrong gradient sign or
 # scaling, shifted frame) produces norms of a different order of
 # magnitude.
 #

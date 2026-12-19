@@ -24,13 +24,13 @@ The test fails if the relative norm — the Euclidean distance
 divided by the pixel count, as reported by
 `bin/compare.py` — exceeds
 
-    relnorm > 0.0025
+    relnorm > 0.001
 
 on any image.  On the present dataset (see below) the observed
 maximum is 5.8e-4 (`sis-t15`, a point-source triangle system; the
 near-centred sources of the `sies*` family, which probe the steep
 potential at the lens centre, follow at 4.5e-4).  The bound
-therefore has a margin of more than four.  A gross defect — a wrong
+therefore has a margin of about 1.7.  A gross defect — a wrong
 gradient sign or scaling, or a shifted frame — produces norms of a
 different order of magnitude and is caught with certainty.
 

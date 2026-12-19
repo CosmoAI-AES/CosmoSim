@@ -8,7 +8,8 @@ This is the same comparison as `../sampled-vs-roulette` — the
 images — but written with the **minimal pattern** of
 `../sampled-vs-raytrace`: two simulations only (baseline and test; no
 exact-raytracing reference) and a single fixed tolerance
-(`relnorm ≤ 0.0025`) instead of the relative criterion.
+(`relnorm ≤ 0.0025`, the bound `sampled-vs-raytrace` used when this
+variant was created) instead of the relative criterion.
 
 ## Expected failure
 
