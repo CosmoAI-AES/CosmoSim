@@ -21,6 +21,10 @@
 #                 - the baseline simulation: log label, output
 #                   directory (-D), and CosmoSim options
 #   TEST_LABEL, TEST_DIR, TEST_CMD - the test simulation likewise
+#   PREP_LABEL, PREP_DIR, PREP_CMD - optional preparation simulation
+#                   run before all others; conventional carrier of
+#                   --outfile for tests whose later commands read the
+#                   exported file (e.g. the resim tests' amplitudes)
 #   REFERENCE_LABEL, REFERENCE_DIR, REFERENCE_CMD - optional third
 #                   simulation; required by the max2t and masked
 #                   criteria, whose T is the baseline's error
@@ -47,9 +51,10 @@
 # The *_CMD strings are evaluated by the shell at run time; quoted
 # with single quotes in the config, they may use $dss - the dataset
 # path, honouring MAXCOUNT.  The commands run in the test directory,
-# and the baseline (and reference, if any) run before the test, so
-# files they export (e.g. --outfile) are available to the test
-# command by file name - the chaining Validation/resim relies on.
+# and the preparation (PREP), baseline, and reference simulations run
+# before the test, so files they export (e.g. --outfile) are
+# available to the test command by file name - the chaining the
+# resim tests rely on.
 #
 # The driver provides the whole skeleton these tests share: the
 # report helpers (writing test.log), the MAXCOUNT dataset
@@ -118,9 +123,9 @@ then
 fi
 
 # --- output directories ---------------------------------------------------
-rm -rf $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff montage
+rm -rf $PREP_DIR $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff montage
 rm -f test.log test.tmp
-mkdir -p $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff
+mkdir -p $PREP_DIR $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff
 
 # --- simulations ----------------------------------------------------------
 # run_sim CODE LABEL DIR CMD : simulate with the given options (-D DIR)
@@ -131,6 +136,8 @@ run_sim() {
    eval \$PYTHON -m CosmoSim $4 -D $3 || exit $1
    mv $3/actual*png actual 2>/dev/null
 }
+test -z "$PREP_CMD" || \
+   run_sim 4 "$PREP_LABEL" $PREP_DIR "$PREP_CMD"
 test -z "$REFERENCE_CMD" || \
    run_sim 1 "$REFERENCE_LABEL" $REFERENCE_DIR "$REFERENCE_CMD"
 run_sim 2 "$BASELINE_LABEL" $BASELINE_DIR "$BASELINE_CMD"
