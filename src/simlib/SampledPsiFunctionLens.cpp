@@ -32,10 +32,7 @@ void SampledPsiFunctionLens::updatePsi( cv::Size size ) {
    updateDerivatives( ) ;
 
    if (DEBUG) std::cout << "[SampledPsiFunctionLens] (" << size << ") updatePsi() returns\n" ;
-   return ; 
-}
-double SampledPsiFunctionLens::criticalXi( double phi ) const {
-   return lens->criticalXi( phi ) ;
+   return ;
 }
 cv::Point2d SampledPsiFunctionLens::caustic( double phi ) const {
    return lens->caustic( phi ) ;

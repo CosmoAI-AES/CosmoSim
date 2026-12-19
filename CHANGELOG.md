@@ -11,6 +11,28 @@
   Sobel-filtered maps for the sampled lenses.  `detA()` is exposed
   to Python.  (Issue #233.)
 - Validation test for the critical curve (`Test/criticalxi.py`).
+- `Lens::criticalCurves(extent, resolution)`: the complete critical
+  curve(s) as closed polygons, extracted as zero contours of
+  `detA()` on a grid and refined to sub-grid accuracy by radial
+  bisection.  Unlike `criticalXi()`, this captures curves crossed
+  more than once per ray and disjoint curves, as produced by
+  ClusterLens; exposed to Python.  (Issues #167, #223.)
+- Validation test for the critical-curve extraction
+  (`Test/criticalcurves.py`).
+
+### Changed
+
+- `SampledPsiFunctionLens` computes `criticalXi()` generically from
+  its own sampled maps (the delegation to the wrapped analytic lens
+  is removed), with `psiSampleStep()`/`psiSampleExtent()` keeping
+  the evaluation inside the map and beyond the noise of the tabulated
+  potential; the accuracy is about one sampling step.  (Issue #168.)
+- `SimulatorModel::drawCritical()` draws the critical curve from
+  `criticalCurves()` as continuous, anti-aliased polylines.  This
+  fixes the comma-operator bug that rendered white instead of red on
+  colour images, writes out of image bounds, and unconnected single
+  pixels; rays without a crossing no longer abort the drawing.
+  (Issues #167, #223.)
 
 ### Fixed
 
