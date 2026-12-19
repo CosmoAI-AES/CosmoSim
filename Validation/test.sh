@@ -1,6 +1,6 @@
 for i in *
 do
-   if test -d "$i"
+   if test -r "$i"/test.sh
    then
       ( cd "$i" && sh test.sh )
    fi
