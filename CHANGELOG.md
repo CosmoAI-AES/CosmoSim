@@ -31,6 +31,13 @@
   segfaulted the interpreter (issue #245).  The errors now surface
   as proper Python exceptions.
 
+## 3.5.0b2 - 2026-12-19
+
+Beta release, primarily to validate the new tag-driven deployment
+pipeline (tag `v3.5.0b2` uploads to TestPyPI).  In addition to
+3.5.0b1, this beta includes the fixes listed under the unreleased
+3.5.0 section above.
+
 ## 3.5.0b1 - 2026-12-19
 
 ### Added
