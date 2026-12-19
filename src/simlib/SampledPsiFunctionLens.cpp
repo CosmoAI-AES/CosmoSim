@@ -29,6 +29,7 @@ void SampledPsiFunctionLens::updatePsi( cv::Size size ) {
    }
 
    gradient( psi, psiX, psiY ) ;
+   updateDerivatives( ) ;
 
    if (DEBUG) std::cout << "[SampledPsiFunctionLens] (" << size << ") updatePsi() returns\n" ;
    return ; 
