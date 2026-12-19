@@ -11,11 +11,12 @@ Lens::~Lens() {
    if (DEBUG>1) std::cout << "[Lens] destructing " << idString() << "\n" ;
 }
 
-cv::Point2d Lens::getXi( cv::Point2d eta ) {
+cv::Point2d Lens::iterateXi( cv::Point2d eta, cv::Point2d x0, bool *ok ) {
 
-   cv::Point2d xi0, xi1 = eta ;
+   cv::Point2d xi0, xi1 = x0 ;
    int cont = 1, count = 0, maxcount = 200 ;
-   double dist, dist0=pow(10,12), threshold = 1e-9 ;
+   double dist = 1, threshold = 1e-9 ;
+   if ( ok != nullptr ) *ok = false ;
 
    /** This block makes a fix-point iteration to find \f$\xi\f$. */
    while ( cont ) {
@@ -32,7 +33,7 @@ cv::Point2d Lens::getXi( cv::Point2d eta ) {
       }
       xi1 = eta + cv::Point2d( x, y ) ;
       dist = cv::norm( cv::Mat(xi1-xi0), cv::NORM_L2 ) ;
-      if ( dist < threshold ) cont = 0 ;
+      if ( dist < threshold ) { cont = 0 ; if ( ok != nullptr ) *ok = true ; }
       if ( ++count > maxcount ) cont = 0 ;
    }
    if (DEBUG) {
@@ -44,8 +45,13 @@ cv::Point2d Lens::getXi( cv::Point2d eta ) {
             << "; xi1=" << xi1 << "\n" ;
       }
    }
-   if (DEBUG) std::cout << "[Lens::getXi] " << eta << " -> " << xi1 << "\n" ;
    return xi1 ;
+}
+
+cv::Point2d Lens::getXi( cv::Point2d eta ) {
+   cv::Point2d xi = iterateXi( eta, eta ) ;
+   if (DEBUG) std::cout << "[Lens::getXi] " << eta << " -> " << xi << "\n" ;
+   return xi ;
 }
 
 void Lens::calculateAlphaBeta( cv::Point2d, int ) { throw NotImplemented() ; }
