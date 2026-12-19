@@ -70,7 +70,10 @@ full rationale.
   images centred on the centre of light (`--centred`), validated
   against exact raytracing, masked within the convergence ring;
   the error must not exceed twice the series' own truncation error.
-  **passes** — E ≤ max(2T, 0.025) on all 17 systems.
+  **passes** — E ≤ max(2T, 0.025) on all 12 systems (moved onto the
+  shared driver December 2026, when the cluster systems were
+  dropped; E spans 5.0e-3 to 2.1e-1, tightest margin `pm03` at
+  0.91 of the bound, five systems floor-bound).
 + `resim-no-xireference/` — The ML data path (`--no-xireference`)
   the same way: amplitudes anchored at the centre of light (off the
   lens singularity), resimulated, and compared to exact raytracing
