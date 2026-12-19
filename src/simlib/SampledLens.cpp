@@ -85,6 +85,37 @@ double SampledLens::psiYvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
    return psiX.at<double>( ij ) ;
 }
+
+/* Second derivatives sampled from the Sobel-filtered maps.
+ * Beware that gradient() (simaux.cpp) returns the derivative along
+ * the physical y direction in its first output and along x in its
+ * second output, and that the psiX/psiY maps are named the opposite
+ * way round (psiX holds dpsi/dy and psiY holds dpsi/dx).
+ */
+double SampledLens::psiXXvalue( double x, double y ) const {
+   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
+   return psiXX.at<double>( ij ) ;
+}
+double SampledLens::psiXYvalue( double x, double y ) const {
+   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
+   return psiXY.at<double>( ij ) ;
+}
+double SampledLens::psiYYvalue( double x, double y ) const {
+   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
+   return psiYY.at<double>( ij ) ;
+}
+
+void SampledLens::updateDerivatives( ) {
+   /* First derivatives:  psiX = dpsi/dy,  psiY = dpsi/dx . */
+   gradient( psi, psiX, psiY ) ;
+   /* Second derivatives:
+    * d(psiY)/dx = psi_xx,  d(psiX)/dy = psi_yy,
+    * d(psiX)/dx = psi_xy . */
+   cv::Mat scratch ;
+   gradient( psiY, scratch, psiXX ) ;
+   gradient( psiX, psiYY, psiXY ) ;
+}
+
 cv::Mat SampledLens::getPsi() const {
    return psi ;
 }

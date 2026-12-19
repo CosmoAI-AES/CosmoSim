@@ -101,6 +101,10 @@ void SimulatorModel::drawCaustics( cv::Mat img ) {
    }
 }
 void SimulatorModel::drawCritical( cv::Mat img ) {
+   /* criticalXi() raises std::runtime_error on rays that do not
+    * cross the critical curve (e.g. between the members of a
+    * cluster); the drawing then stops with a message rather than
+    * letting the error escape to the caller. */
    try {
       for ( int i=0 ; i < 360*5 ; ++i ) {
          double phi = i*PI/(180*5) ;
@@ -116,7 +120,7 @@ void SimulatorModel::drawCritical( cv::Mat img ) {
             img.at<uchar>( ij.x, ij.y ) = 255 ;
          }
       }
-   } catch ( NotImplemented e ) {
+   } catch ( std::exception & e ) {
       std::cerr << e.what() << std::endl ;
       std::cerr << "Critical Curves not drawn" << std::endl ;
    }
