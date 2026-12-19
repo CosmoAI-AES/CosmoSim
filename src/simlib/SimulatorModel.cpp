@@ -57,10 +57,17 @@ void SimulatorModel::update( ) {
    } ;
    updateApparentAbs() ;
    if (DEBUG) std::cout << "[SimulatorModel::update] Done updateApparentAbs()\n" ;
-   Py_BEGIN_ALLOW_THREADS
-   if (DEBUG) std::cout << "[SimulatorModel::update] thread section\n" << std::flush ;
-   updateInner() ;
-   Py_END_ALLOW_THREADS
+   /* The GIL must be released around updateInner() so that the worker
+    * threads can run.  py::gil_scoped_release reacquires the GIL in its
+    * destructor, also when updateInner() throws; the Py_*_ALLOW_THREADS
+    * macros are not exception safe and would leave the thread state
+    * detached from the GIL, crashing pybind11's error translation
+    * (issue #245). */
+   {
+      py::gil_scoped_release gil;
+      if (DEBUG) std::cout << "[SimulatorModel::update] thread section\n" << std::flush ;
+      updateInner() ;
+   }
 }
 
 void SimulatorModel::update( cv::Point2d xi ) {

@@ -21,6 +21,14 @@
 
 ### Fixed
 
+- `SimulatorModel::update()` releases the GIL around `updateInner()`
+  with pybind11's RAII guard (`py::gil_scoped_release`) instead of
+  the `Py_BEGIN/END_ALLOW_THREADS` macros.  The macros are not
+  exception safe: when `updateInner()` threw (e.g. a lens without
+  amplitudes, or `nterms` beyond the loaded amplitude order), the
+  GIL was never re-acquired and pybind11's error translation
+  segfaulted the interpreter (issue #245).  The errors now surface
+  as proper Python exceptions.
 - The roulette amplitude arrays of `RouletteModel`
   (`alphas_val`/`betas_val`) are zero-initialised; reading an order
   that was never set now yields zero instead of indeterminate
