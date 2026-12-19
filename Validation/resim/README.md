@@ -26,15 +26,19 @@ a pixel whose source position lands exactly on a pixel boundary may
 flip.  The test therefore tolerates differences up to 16 grey levels
 on at most 0.01% of the pixels, and fails beyond that.
 
-The datasets cover a wide range of models:
+The dataset covers a wide range of models:
 
-+ Lenses: SIS, Point Mass, SIE (several axis ratios and
-  orientations), and clusters of two lenses (SIS+SIS, SIS+PointMass,
-  SIE+SIS) as well as a single-member cluster.
++ Lenses: SIS, Point Mass, and SIE (several axis ratios and
+  orientations).
 + Sources: Gaussian sphere (`s`), Gaussian ellipsoid (`e`),
   Sérsic sphere (`SersicSphere`), Sérsic ellipsoid
   (`SersicEllipsoid`), and triangle (`t`), at various positions,
   sizes, and orientations.
+
+(The dataset also included cluster lenses - two two-member
+clusters and three single-member clusters in a separate CSV -
+until December 2026; cluster resimulation remains covered by
+`resim-centred/` and `resim-no-xireference/`.)
 
 Usage:  `./test.sh`  (from this directory).
 The script locates the repository root itself, so it can also be run

@@ -59,8 +59,10 @@ full rationale.
 
 + `resim/` — Roulette amplitudes exported to CSV and reloaded must
   reproduce the original one-step image (`RouletteRegenerator` vs
-  `--model Roulette`).  **passes** — 16/17 images pixel-identical;
-  one differs on 1 of 360,000 pixels (CSV float precision).
+  `--model Roulette`).  **passes** — pixel-identical on all 12
+  systems (the cluster systems of the former second dataset were
+  dropped in December 2026; cluster resimulation remains covered by
+  `resim-centred/` and `resim-no-xireference/`).
 + `resim-centred/` — The default (`--xireference`) pipeline with
   images centred on the centre of light (`--centred`), validated
   against exact raytracing, masked within the convergence ring;

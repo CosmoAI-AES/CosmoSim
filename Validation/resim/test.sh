@@ -44,12 +44,10 @@ mkdir -p Original Resim diff stats
 # --- step 1: one-step roulette simulation with amplitude export ----------
 echo "== Step 1: one-step roulette simulation =="
 $PYTHON -m CosmoSim $opts --csvfile dataset.csv  --outfile amps-single.csv  -D Original || exit 1
-$PYTHON -m CosmoSim $opts --csvfile clusters.csv --outfile amps-cluster.csv -D Original || exit 1
 
 # --- step 2: resimulation from the exported amplitudes -------------------
 echo "== Step 2: resimulation from CSV =="
 $PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-single.csv  -D Resim || exit 2
-$PYTHON -m CosmoSim -n 8 -Z 600 --roulette amps-cluster.csv -D Resim || exit 2
 
 # --- step 3: compare the image outputs ------------------------------------
 # From here on the output is the final test report, which is written
