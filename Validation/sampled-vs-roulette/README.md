@@ -69,6 +69,12 @@ implemented by the script itself (the simulator's `--maxcount`
 option applies to the resim path only).
 
 The final report is also written to `test.log` in this directory.
+The commands being compared are stated in `validation.conf` in this
+directory; the simulation, comparison, montage, and reporting
+skeleton is provided by the shared driver `bin/validation.sh`.
+A minimal variant of this test with a fixed tolerance instead of
+the relative criterion is `../sampled-vs-roulette-tolerance/`
+(expected to fail; see its README).
 For each image a montage (actual | roulette / sampled | diff) is
 written to `montage/`, in the same way as the other validation
 tests; this requires ImageMagick, and the montage step is skipped

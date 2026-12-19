@@ -35,7 +35,17 @@ sets `PYTHONPATH`, and selects the testing environment interpreter
 present, falling back to `python3` with a warning if it is not
 (the CI workflows rely on this fallback).
 The masked (convergence-ring) comparisons likewise share one
-program, `bin/maskedcompare.py`.
+program, `bin/maskedcompare.py`, and the relative unmasked
+criterion (E ≤ max(2T, floor)) shares `bin/boundcompare.py`.
+
+The tests that compare two sets of images made with two different
+CosmoSim commands - a baseline and a test, plus an optional
+reference for the relative criterion - share the driver
+`bin/validation.sh`: each such test's `test.sh` is a thin wrapper,
+and the commands being compared are stated in a brief local config
+file, `validation.conf`, in the test directory (see
+`sampled-vs-raytrace/` for the fixed-tolerance pattern and
+`sampled-vs-roulette/` for the relative one).
 
 ## The tests
 
@@ -48,6 +58,7 @@ program, `bin/maskedcompare.py`.
 | `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 82 systems (72 original plus the 10 `sisg*` systems added from the legacy `Test/sis.csv` grid in December 2026; the 10 have been verified on their own); tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
 | `sampled-vs-raytrace/` | The `--sampled` option replaces the analytic ψ by a sampling on the raster with discrete (Sobel) gradients; in Raytrace mode the sampled images must agree with the analytic ones over the whole raster (no mask needed): relnorm ≤ 0.0025. | **passes** (created December 2026) — max relnorm 5.8e-4 (`sis-t15`, bound 2.5e-3) on all 82 systems |
 | `sampled-vs-roulette/` | In Roulette mode `--sampled` computes the amplitudes from the sampled ψ grid by repeated discrete gradients; the sampled images must satisfy E ≤ max(2·T, 0.025) against the plain nterms-8 images, where T is the plain series' own error against exact raytracing, both unmasked (the same series terms dominate inside and outside the convergence ring, so no mask is needed). | **passes** (created December 2026) — E ≤ max(2T, 0.025) on all 82 systems; tightest margin the `sies*` family (E ≈ 0.9·T, bound 2·T) |
+| `sampled-vs-roulette-tolerance/` | The minimal-pattern variant of `sampled-vs-roulette/`: the same two commands (plain vs sampled amplitudes) with a single fixed tolerance (0.0025) and no raytracing reference, kept for review of the minimal pattern. | **fails as expected** (created December 2026) — the fixed bound is exceeded on 30 of 82 images (all 28 `sies*` at E = 0.021–0.035, plus `sis-t13`/`sis-t15` at ≈ 0.003), because the perturbation scales with the truncation error; the passing criterion is that of `sampled-vs-roulette/`.  Not in the CI matrix while it fails. |
 
 ## The shared resim dataset
 

@@ -1,0 +1,150 @@
+#! /bin/sh
+# (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
+#
+# Shared driver for the validation tests that compare two sets of
+# images made with two different CosmoSim commands - a baseline
+# command and a test command - plus, for the relative criterion, a
+# third reference command providing the baseline's own error.
+#
+# Usage:  validation.sh CONFIGFILE
+#
+# Run with the test directory as the working directory.  Each test's
+# test.sh is a thin wrapper that cds to the test directory and calls
+# this script; CONFIGFILE (validation.conf, kept in the test
+# directory) is sourced and states the commands being compared:
+#
+#   DATASET       - the systems file passed as --csvfile
+#   BASELINE_LABEL, BASELINE_DIR, BASELINE_CMD
+#                 - the baseline simulation: log label, output
+#                   directory (-D), and CosmoSim options
+#   TEST_LABEL, TEST_DIR, TEST_CMD - the test simulation likewise
+#   REFERENCE_LABEL, REFERENCE_DIR, REFERENCE_CMD - optional third
+#                   simulation; required by the max2t criterion,
+#                   whose T is the baseline's error against it
+#   CRITERION     - "tolerance" (fixed relnorm bound) or "max2t"
+#                   (fail if E > max(FACTOR*T, FLOOR))
+#   TOLERANCE     - the bound for criterion=tolerance
+#   FACTOR, FLOOR - the parameters for criterion=max2t
+#   SUCCESS_MSG, FAIL_MSG - the verdict messages for test.log
+#   MONTAGE_DESC  - caption logged for the montage layout
+#
+# The *_CMD strings are evaluated by the shell at run time; quoted
+# with single quotes in the config, they may use $dss - the dataset
+# path, honouring MAXCOUNT.
+#
+# The driver provides the whole skeleton these tests share: the
+# report helpers (writing test.log), the MAXCOUNT dataset
+# truncation, output cleanup, the simulation runs (moving --actual
+# images to actual/), the comparison verdict (bin/compare.py for
+# tolerance, bin/boundcompare.py for max2t), the montage, and the
+# final report.  See Validation/sampled-vs-* for examples.
+
+# --- locate the repository root and the python interpreter -------------
+. `dirname $0`/env.sh
+
+# --- report helpers -------------------------------------------------------
+# The report goes to stdout and test.log.  log appends a message;
+# capture appends a command's output and returns the command's exit
+# status (POSIX pipes would lose it).
+log() { echo "$*" | tee -a test.log; }
+capture() {
+   "$@" > test.tmp
+   s=$?
+   tee -a test.log < test.tmp
+   rm -f test.tmp
+   return $s
+}
+
+# --- configuration --------------------------------------------------------
+conf=$1
+test -n "$conf" || { echo "validation.sh: no config file given" >&2 ; exit 64 ; }
+test -f "$conf" || { echo "validation.sh: no such config file: $conf" >&2 ; exit 64 ; }
+. ./"$conf"
+
+for var in DATASET BASELINE_DIR BASELINE_CMD TEST_DIR TEST_CMD CRITERION
+do
+   eval "test -n \"\$$var\"" || {
+      echo "validation.sh: $var is not set in $conf" >&2 ; exit 64 ; }
+done
+
+# --- optional limit on the number of systems ------------------------------
+# The limit is implemented here (by truncating the dataset), as the
+# simulator's --maxcount option applies to the resim path only.
+dss=$DATASET
+rm -f dataset.tmp
+if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
+then
+   head -n $((MAXCOUNT + 1)) $dss > dataset.tmp
+   dss=dataset.tmp
+fi
+
+# --- output directories ---------------------------------------------------
+rm -rf $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff montage
+rm -f test.log test.tmp
+mkdir -p $BASELINE_DIR $TEST_DIR $REFERENCE_DIR actual diff
+
+# --- simulations ----------------------------------------------------------
+# run_sim CODE LABEL DIR CMD : simulate with the given options (-D DIR)
+# and move any actual images (written by --actual into DIR) to actual/.
+# CODE is the exit status used if the simulation fails.
+run_sim() {
+   echo "== $2 =="
+   eval \$PYTHON -m CosmoSim $4 -D $3 || exit $1
+   mv $3/actual*png actual 2>/dev/null
+}
+test -z "$REFERENCE_CMD" || \
+   run_sim 1 "$REFERENCE_LABEL" $REFERENCE_DIR "$REFERENCE_CMD"
+run_sim 2 "$BASELINE_LABEL" $BASELINE_DIR "$BASELINE_CMD"
+run_sim 3 "$TEST_LABEL" $TEST_DIR "$TEST_CMD"
+
+# --- comparison -----------------------------------------------------------
+# compare.py / boundcompare.py give the verdict.
+case $CRITERION in
+tolerance)
+   echo "== Comparison ($TEST_LABEL vs $BASELINE_LABEL; tolerance $TOLERANCE) ==" | tee test.log
+   capture $PYTHON $rootdir/bin/compare.py -t $TOLERANCE --diff diff \
+           $TEST_DIR $BASELINE_DIR
+   status=$?
+   ;;
+max2t)
+   echo "== Verdict: $TEST_LABEL vs $BASELINE_LABEL, E <= max($FACTOR*T, $FLOOR) ==" | tee test.log
+   capture $PYTHON $rootdir/bin/boundcompare.py \
+           --factor $FACTOR --floor $FLOOR --diff diff \
+           $TEST_DIR $BASELINE_DIR $REFERENCE_DIR
+   status=$?
+   ;;
+*)
+   echo "validation.sh: unknown criterion: $CRITERION" >&2
+   exit 64
+   ;;
+esac
+
+# --- verdict --------------------------------------------------------------
+log ""
+if test $status -eq 0
+then
+   log "$SUCCESS_MSG"
+else
+   log "$FAIL_MSG"
+fi
+
+# --- montage (actual | baseline / test | diff) ------------------------------
+if test -z "$CONVERT"
+then
+   log "ImageMagick is not installed - skipping montage."
+else
+   rm -rf montage
+   mkdir -p montage
+   for f in $BASELINE_DIR/*
+   do
+      ff=`basename $f`
+      $rootdir/bin/montage.sh 2 montage/$ff \
+              actual/actual-$ff $BASELINE_DIR/$ff $TEST_DIR/$ff diff/$ff
+   done
+   log "Montages written to montage/ ($MONTAGE_DESC)."
+fi
+
+log ""
+log "Compared $(ls $BASELINE_DIR | wc -l) images."
+rm -f dataset.tmp
+exit $status
