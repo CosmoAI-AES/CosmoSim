@@ -126,7 +126,13 @@ def child_env():
     """Environment for the test scripts: wheel-testing mode."""
     env = os.environ.copy()
     env["COSMOSIM_TEST_INSTALLED"] = "1"
-    env["rootdir"] = str(ROOT)
+    # Forward slashes also on Windows: the test scripts pass $rootdir
+    # through shell (and eval) expansions, which would eat the
+    # backslashes of a Windows-style path - e.g. Git Bash + the eval
+    # in bin/validation.sh turned D:\a\CosmoSim\CosmoSim into
+    # .../aCosmoSimCosmoSim/... (issue #185).  Windows itself accepts
+    # forward-slash paths.
+    env["rootdir"] = str(ROOT).replace(os.sep, "/")
     env.pop("COSMOSIM_DEVELOPING", None)
     return env
 
