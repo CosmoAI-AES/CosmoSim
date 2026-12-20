@@ -11,11 +11,11 @@
   names.  Used by the regressiontest workflow, the cibuildwheel test
   driver, and the per-test Makefiles alike.
 + csvcompare.py - comparison of two CSV files (roulette amplitudes):
-  numeric cells match within a relative tolerance (1e-12) or within a
-  row-scaled absolute tolerance (1e-10 of the row's largest
-  amplitude).  A byte-exact comparison could only pass on the build
-  that generated the baseline, since compilers round the same
-  computation differently in the last ulp (issue #185), and a pure
+  a numeric cell matches if it agrees with the baseline within a
+  tolerance (1e-12) of the row's largest amplitude - the physical
+  scale of the system.  A byte-exact comparison could only pass on
+  the build that generated the baseline (compilers round the same
+  computation differently in the last ulp, issue #185), and a
   relative tolerance is defeated by the ill-conditioned high-order
   amplitudes, whose cancellation-noise residuals (e.g. 0.0 vs
   1.4e-14) are relatively arbitrary across compilers (issue #262).
