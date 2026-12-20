@@ -37,9 +37,12 @@ on:
     tags: [ "v*" ]
   workflow_dispatch:
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+# No workflow-level concurrency group here: the build job calls the
+# reusable wheels.yml workflow, and a concurrency group on the caller
+# deadlocks the called jobs (they wait on the group the caller's own
+# run already holds; GitHub cancels with "deadlock was detected").
+# Tag pushes are rare and each tag is its own ref, so a group adds
+# nothing here anyway.
 
 jobs:
 
