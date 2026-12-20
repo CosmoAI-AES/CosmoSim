@@ -259,9 +259,25 @@ void SimulatorModel::calculateAlphaBeta() {
         cv::Point2d xi = getXi() ;
         if (DEBUG) std::cout << "[calculateAlphaBeta] [" << xi << "] ... \n" ;
         lens->calculateAlphaBeta( xi, nterms ) ;
+        alphasReady = true ;
         if (DEBUG>1) std::cout << "[calculateAlphaBeta] done\n" 
            << std::flush ;
     }
+}
+
+/* Make sure the Roulette amplitudes are cached for the current
+ * reference point.  RaytraceModel does not compute them during
+ * update() - ray tracing never reads them - so callers retrieving
+ * amplitudes (e.g. the CSV metadata output) go through here.  For
+ * models that compute the tables during update(), this is a no-op. */
+void SimulatorModel::ensureAlphaBeta() {
+    if ( lens == NULL || alphasReady ) return ;
+    if ( !referenceDefined ) {
+       std::cerr << "[SimulatorModel::ensureAlphaBeta] Warning: the "
+                 "apparent position is undefined; the amplitudes are "
+                 "anchored at the degenerate reference point eta.\n" ;
+    }
+    SimulatorModel::calculateAlphaBeta() ;
 }
 
 
@@ -379,11 +395,13 @@ void SimulatorModel::setNu( cv::Point2d n ) {
    nu = n ;
    referenceXi = nu ;
    etaOffset = cv::Point2d( 0, 0 ) ;
+   alphasReady = false ;   // the reference point moved
    if (DEBUG) std::cout << "[setNu] etaOffset set to zero.\n" ;
 }
 void SimulatorModel::setXi( cv::Point2d xi1 ) {
    // xi1 is an alternative reference point \xi'
    referenceXi = xi1 ;   // reset \xi
+   alphasReady = false ;   // the reference point moved
 
    // etaOffset is the difference between source point corresponding to the
    // reference point in the lens plane and the actual source centre
