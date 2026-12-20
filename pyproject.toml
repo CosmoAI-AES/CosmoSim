@@ -32,7 +32,7 @@ classifiers = [
 license = "MIT"
 license-files = ["LICENSE"]
 keywords=[ 'cosmology', 'gravitational lensing', "simulation" ]
-dependencies=["sympy>=1.13", "numpy>=2.0", "matplotlib", "opencv-python", "pandas", "toml", "cascadict", "scipy" ]
+dependencies=["sympy>=1.14,<1.15", "numpy>=2.0", "matplotlib", "opencv-python", "pandas", "toml", "cascadict", "scipy" ]
 
 [tool.setuptools.dynamic]
 version = {attr = "CosmoSim.__version__"}
@@ -61,6 +61,12 @@ skip = [ "*t-win_amd64" ]
 # directory, not in the project directory, so the driver's path must
 # be absolute.
 test-command = "python {project}/bin/cibw_test.py"
+# The amplitudes regression test compares generated amplitude
+# tables with its baselines byte for byte, so the wheel-test venvs
+# must print sympy expressions exactly as the baselines were made
+# (the 1.14 line); see RegressionTest/amplitudes/runtest.sh and
+# requirements.txt.
+test-requires = ["sympy>=1.14,<1.15"]
 test-skip = [ "cp3??t-*", "*-manylinux_i686" ]
 
 [tool.cibuildwheel.windows]

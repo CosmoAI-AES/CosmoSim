@@ -1,0 +1,5 @@
+*.status
+# Generated tables - the committed release references carry the
+# version in their names (sie05-v3.3.0.txt etc.) and do not match.
+sie[0-9][0-9].txt
+sie[0-9][0-9]old.txt

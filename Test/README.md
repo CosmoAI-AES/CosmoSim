@@ -30,6 +30,17 @@ https://cosmoai-aes.github.io/.
   which validated the production setting (nterms 8) under the
   masked criterion; see Validation/README.md.
 
++ **amplitudes/** — created December 2026 for issue #258: slow and
+  careful comparison of the two calculations of the SIE roulette
+  amplitudes — the symbolic differentiator
+  (`CosmoSim.Roulettes.sie`) and the fast generator
+  (`CosmoSim.Roulettes.fastsie`) — at the highest orders, where
+  the slow generator runs for hours.  The tables are generated
+  externally under `src/CosmoSim/` and compared algebraically
+  (`ampcompare`); the test is run ad hoc whenever amplitude
+  generation changes, unlike the fast amplitudes regression test
+  (`RegressionTest/amplitudes/`, driven by its `runtest.sh`).
+
 + **tweak2/** — revamped (December 2026) to work with v3.5.
   The goal is to visualise the effect of modifying selected roulette
   amplitudes.  It is presented as a jupyter notebook, but

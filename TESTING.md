@@ -43,6 +43,13 @@
   ImageMagick's +append/-append; the building block for one montage.
 + montageimages.sh - regression-test montages (baseline | diff | new)
   for every image in diff/, via montage.sh.
++ runtest.sh - the single entry point of the self-contained
+  (non-image) regression tests, amplitudes and rouletteoutput: one
+  invocation whose exit status is the verdict, with *.status files
+  as the evidence.  Used by hand, by the regressiontest workflow,
+  and by the cibuildwheel test driver alike, on Linux, macOS, and
+  Windows (Git Bash) - so no test needs per-test special cases in
+  the workflows (issue #265).
 
 ## Test suits
 

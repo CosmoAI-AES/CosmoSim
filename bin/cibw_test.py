@@ -23,17 +23,28 @@ What it does, in order:
    A failure here is always fatal - it usually means a packaging
    problem (missing data files or modules in the wheel).
 
-2. Regression tests: every RegressionTest/ subdirectory that has a
-   committed baseline.config (the same set the regressiontest.yml
-   workflow runs; amplitudes/ has none and is excluded).  Each test
-   generates today's output via bin/makeimages.sh and compares it
-   with the stored baseline via bin/comparetest.sh - image tests
-   through bin/compareimages.sh, and CSV-output tests
-   (rouletteoutput) through bin/csvcompare.py with a relative
-   tolerance, since byte-exact float comparison cannot pass on any
-   compiler but the one that made the baseline.  The verdict is
-   the exit status of the comparison.  Regression failures are
-   fatal (COSMOSIM_TEST_REGRESSION, default hard); see below.
+2. Regression tests: every RegressionTest/ subdirectory with a
+   committed test - either a runtest.sh (self-contained tests
+   that provide their own single entry point, used by hand, by
+   the regressiontest.yml workflow, and here alike) or a
+   baseline.config (image tests; the same set the
+   regressiontest.yml workflow runs in its image matrix).
+   Image tests generate today's output via bin/makeimages.sh
+   and compare it with the stored baseline via
+   bin/comparetest.sh, through bin/compareimages.sh.  The
+   self-contained tests are amplitudes (plain diff of the sorted
+   generated amplitude tables against the committed baselines,
+   issue #257) and rouletteoutput (the shared makeimages.sh and
+   comparetest.sh wrapped in a single entry point, so the
+   CSV-output test needs no per-test special cases in the
+   workflows - issue #265; the comparison is bin/csvcompare.py's
+   row-scaled tolerance, since byte-exact float comparison
+   cannot pass on any compiler but the one that made the
+   baseline, and the highest-order amplitudes are
+   compiler-dependent cancellation noise - issue #262).  The
+   verdict is the exit status of the comparison.  Regression
+   failures are fatal (COSMOSIM_TEST_REGRESSION, default hard);
+   see below.
 
 3. Validation tests: every Validation/ subdirectory with a test.sh.
    The included tests check mathematical
@@ -188,13 +199,17 @@ def selected(names):
 
 
 def regression_dirs():
-    """RegressionTest subdirectories with a committed baseline.config.
-    This is exactly the set run by regressiontest.yml (amplitudes/ is
-    slurm-based and has no baseline.config)."""
+    """RegressionTest subdirectories with a committed test: a
+    runtest.sh (self-contained tests with their own driver, like
+    amplitudes/ and rouletteoutput/) or a baseline.config (image
+    tests, driven by makeimages.sh and comparetest.sh).  This is
+    exactly the set run by regressiontest.yml."""
     if not REGRESSION_PARENT.is_dir():
         return []
     dirs = [d for d in sorted(REGRESSION_PARENT.iterdir())
-            if d.is_dir() and (d / "baseline.config").is_file()]
+            if d.is_dir()
+            and ((d / "baseline.config").is_file()
+                 or (d / "runtest.sh").is_file())]
     return selected([d.name for d in dirs])
 
 
@@ -246,19 +261,31 @@ def smoke_check(build_dir, env):
 
 
 def run_regression(name, build_dir, bash, env):
-    """One regression test: generate today's output and compare it
-    with the baseline.  Returns True on success.
+    """One regression test.  Returns True on success.
 
-    The comparison is dispatched by bin/comparetest.sh: image tests
-    go through bin/compareimages.sh against the baseline directory
-    named in baseline.config, and CSV-output tests (rouletteoutput,
-    whose verdict is the amplitude comparison against the baseline
-    CSV with relative tolerance - see bin/csvcompare.py) go through
-    the same script, so every consumer compares identically.
+    A directory with a runtest.sh (amplitudes, rouletteoutput)
+    provides its own driver: one invocation whose exit status is
+    the verdict, with the *.status files as the evidence.
+
+    The others (baseline.config; image tests) are dispatched
+    through bin/makeimages.sh and bin/comparetest.sh - the image
+    comparison goes through bin/compareimages.sh against the
+    baseline directory named in baseline.config - so every
+    consumer compares identically.
     """
     tdir = REGRESSION_PARENT / name
     rdir = build_dir / "regression" / name
     rdir.mkdir(parents=True, exist_ok=True)
+
+    if (tdir / "runtest.sh").is_file():
+        status = run_logged([bash, "runtest.sh"], tdir,
+                           rdir / "runtest.log", env)
+        verdict = "PASS" if status == 0 else f"FAIL (exit {status})"
+        print(f"[regression {name}] runtest: {verdict}")
+        for p in sorted(tdir.glob("*.status")):
+            shutil.copy2(p, rdir / p.name)
+        return status == 0
+
     ok = True
     for cmd, label in [([bash, "../../bin/makeimages.sh"], "makeimages"),
                        ([bash, "../../bin/comparetest.sh"], "compare")]:
