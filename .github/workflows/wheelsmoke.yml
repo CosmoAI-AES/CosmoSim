@@ -1,0 +1,59 @@
+# (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
+
+name: Wheel smoke build
+
+description: |
+  Cheap packaging gate on merges to main.
+
+  Builds a single Linux wheel through the full packaging pipeline
+  (pyproject, scikit-build, conan), which the prbuild cmake build and
+  the validation tests do not exercise.  The wheel is installed into a
+  fresh venv and tested like any other wheel (see wheels.yml,
+  issue #185).
+
+  The full 3-OS cibuildwheel matrix runs only for release tags
+  (release-deploy.yml) and as the nightly canary; see wheels.yml and
+  issue #271 (build speed-up work).
+
+on:
+   push:
+      branches: [ "main" ]
+   workflow_dispatch:
+
+concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}
+   cancel-in-progress: true
+
+jobs:
+  smoke:
+    name: Single manylinux wheel
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Upgrade pip
+        run: |
+          python --version
+          python -m pip install --upgrade pip
+
+      - name: Install cibuildwheel
+        run: python -m pip install cibuildwheel>=4.3
+
+      # One representative target: CPython 3.13 on manylinux x86_64.
+      # This exercises the complete packaging pipeline, including the
+      # conan build inside the manylinux container and the per-wheel
+      # install test from issue #185.
+      - name: Build one wheel
+        env:
+          CIBW_BUILD: cp313-manylinux_x86_64
+        run: python -m cibuildwheel --output-dir wheelhouse
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-wheel
+          path: ./wheelhouse/*.whl

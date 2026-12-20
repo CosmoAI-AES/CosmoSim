@@ -20,9 +20,13 @@ description: |
   tests are proven stable on every platform).  Free-threaded and i686
   wheels are built but not tested (see pyproject.toml).
 
-on: 
-   push:
-       branches: [ "main" ]
+on:
+   # Full 3-OS matrix only for release tags (called by
+   # release-deploy.yml) and by the nightly canary.  Merges to main
+   # get the cheap packaging smoke check (wheelsmoke.yml) instead of
+   # this 4-5h matrix -- see issue #271 for build speed-up work.
+   schedule:
+      - cron: '0 3 * * *'   # nightly canary, low-traffic slot
    workflow_call:
    workflow_dispatch:
 
