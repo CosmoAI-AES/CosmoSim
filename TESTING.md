@@ -10,11 +10,15 @@
   CSV-output tests (rouletteoutput), decided by what baseline.config
   names.  Used by the regressiontest workflow, the cibuildwheel test
   driver, and the per-test Makefiles alike.
-+ csvcompare.py - comparison of two CSV files (roulette amplitudes)
-  with a relative tolerance on the numeric cells; a byte-exact
-  comparison could only pass on the build that generated the
-  baseline, since compilers round the same computation differently
-  in the last ulp (see issue #185).
++ csvcompare.py - comparison of two CSV files (roulette amplitudes):
+  numeric cells match within a relative tolerance (1e-12) or within a
+  row-scaled absolute tolerance (1e-10 of the row's largest
+  amplitude).  A byte-exact comparison could only pass on the build
+  that generated the baseline, since compilers round the same
+  computation differently in the last ulp (issue #185), and a pure
+  relative tolerance is defeated by the ill-conditioned high-order
+  amplitudes, whose cancellation-noise residuals (e.g. 0.0 vs
+  1.4e-14) are relatively arbitrary across compilers (issue #262).
 + compare.py - pixel comparison of two images or two image directories;
   fails when the relative norm (Euclidean distance per pixel) exceeds a
   tolerance (-t).  Writes difference images and, optionally, per-image
