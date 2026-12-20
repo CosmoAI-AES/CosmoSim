@@ -2,6 +2,8 @@
 
 #include "cosmosim/Simulator.h"
 
+#include <cmath>
+#include <iostream>
 #include <thread>
 #include "simaux.h"
 
@@ -14,8 +16,10 @@ cv::Point2d RaytraceModel::calculateEta( cv::Point2d xi ) {
     *   Lens, based on a sampled array of derivative evaluations
     * SampledPsiFunctionLens relies on the definition in Lens and calculates
     * the sampled array using a differentiation filter on a sampling of psi.
-    * These differentiated arrays are used for getXi (both roulette and raytrace)
-    * and for the deflection in raytrace.
+    * In roulette mode the differentiated arrays are used for the xi solve
+    * (updateApparentAbs) and the amplitudes; in raytrace mode they serve
+    * the deflection calculation only - the raytraced image does not
+    * depend on the reference point xi.
     */
    return (xi - xy) ;
 }
@@ -93,4 +97,46 @@ void RaytraceModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
     for (auto& thread : threads_vec) {
         thread.join();
     }
+}
+
+/* The raytraced image does not depend on the reference point xi -
+ * distort() maps every pixel through the lens equation using eta
+ * and the deflection field only - but the base-class update()
+ * pipeline still solves the lens equation for the public API (getNu,
+ * getOffset, the CLI metadata).  For a source exactly behind the
+ * lens the apparent position is undefined (the image is an Einstein
+ * ring) and SampledLens::getXi rightly throws, since a roulette
+ * series cannot be anchored on the singularity; a plain SIS returns
+ * NaN for the same physical situation.  Ray tracing needs neither
+ * the reference point nor the amplitudes, so tolerate the undefined
+ * position instead of aborting the simulation (issue #261): fall
+ * back to nu = eta and say so loudly.  RouletteModel inherits the
+ * base implementation and keeps failing, as it must. */
+void RaytraceModel::updateApparentAbs() {
+   bool ok = true ;
+   try {
+      SimulatorModel::updateApparentAbs() ;
+      cv::Point2d xi = getXi() ;
+      ok = std::isfinite( xi.x ) && std::isfinite( xi.y ) ;
+   } catch ( std::exception & e ) {
+      std::cerr << "[RaytraceModel] " << e.what() << std::endl ;
+      ok = false ;
+   }
+   if ( ok ) {
+      referenceDefined = true ;
+   } else {
+      std::cerr << "[RaytraceModel] Apparent position undefined; "
+                "raytrace continues with nu = eta "
+                "(the raytraced image does not depend on the "
+                "reference point).\n" ;
+      setNu( getEta() ) ;
+      referenceDefined = false ;
+   }
+}
+
+/* Ray tracing does not use the Roulette amplitudes, so they are not
+ * computed during update(); ensureAlphaBeta() computes them on
+ * demand, at the reference point, for callers who ask for them
+ * (e.g. the CSV metadata output). */
+void RaytraceModel::calculateAlphaBeta() {
 }

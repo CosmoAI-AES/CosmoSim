@@ -147,7 +147,13 @@ truncations, without a verdict, is `Test/roulette-vs-raytrace/`.
   reference (superseded the same month by this fixed-tolerance
   form, preserved in the git history); the `sies*` systems had to be
   brought in line first by the apparent-position guard in
-  `SampledLens::getXi()` (see that test's README).
+  `SampledLens::getXi()` (see that test's README).  The guard keeps
+  failing for the roulette tests — as it must, since the series
+  cannot be anchored on the singularity — while `RaytraceModel`
+  tolerates the undefined apparent position (issue #261): the
+  raytraced image does not depend on the reference point, so
+  `RaytraceModel::updateApparentAbs()` falls back to ν = η with a
+  warning and the simulation proceeds.
 
 ### Cluster superposition
 
@@ -237,7 +243,14 @@ The 82-system dataset lives in this directory
   lens centre), is excluded: it lenses to an Einstein ring, for
   which the apparent position — and hence the convergence-ring
   criterion — is undefined (`maskedcompare` fails with a NaN ring
-  centre).
+  centre).  The system remains under test in the regression suite:
+  `sampled-raytrace` (and the `new-*` tests) run on
+  `RegressionTest/dataset.csv`, and `RaytraceModel` draws the
+  Einstein ring — the raytraced image does not depend on the
+  apparent position (issue #261).  The roulette tests do not run
+  it: the series cannot be anchored for this system, so
+  `sampled-roulette` keeps the `sis07`-free `sampled.csv` rather
+  than failing deterministically.
 
 The `sies*` family (28 rows: the SIE lens rotated in 10° steps
 with one common source) is an **Einstein cross** family,
