@@ -40,7 +40,7 @@
 rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 export rootdir
 
-all: sie05.status sie05f.status sis25.status pm25.status
+all: sie05sie.status sie05fastsie.status sis25.status pm25.status
 
 %.new: %.txt
 	sort $< > $@
@@ -50,9 +50,9 @@ pm%.txt:
 sis%.txt:
 	echo $*
 	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes --output $@ --lens SIS $* 
-sie%f.txt:
+sie%fastsie.txt:
 	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.fastsie --output $@ $* 
-sie%.txt:
+sie%sie.txt:
 	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.sie --output $@ --lens SIE $* 
 # The status rules compare the sorted generated table with the
 # baseline byte for byte (issue #257): amplitude files change
