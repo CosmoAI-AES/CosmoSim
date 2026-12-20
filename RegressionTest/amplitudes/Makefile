@@ -1,15 +1,35 @@
 # (C) 2023: Hans Georg Schaathun <georg@schaathun.net> 
 
-# Amplitude regression test:  the generators
+# Amplitude regression test (issue #257): the generators
 # (CosmoSim.Roulettes for PM and SIS, CosmoSim.Roulettes.sie for
 # SIE, CosmoSim.Roulettes.fastsie for the fast SIE) must reproduce
-# the amplitude tables published with CosmoSim.
-# The baselines are committed sorted copies of the published tables:
-# pm50 and sis50 from v3.4.0, sie05 from v3.3.0 (the last release
-# shipping a fifth-order SIE table; its content is identical in
-# v3.0-v3.3).
-
-all: sie05.status sie05f.status sis50.status pm50.status
+# the committed baselines byte for byte, after sorting (below).
+#
+# Low orders only (issue #257), so that the test runs quickly:
+# pm/sis at order 25 and SIE at order 5.  The whole test takes a
+# few minutes, dominated by the slow SIE generator (order 5 runs
+# about three minutes); the pm/sis and fastsie runs take seconds.
+# High-order comparisons belong to the ad hoc cross-check in
+# Test/amplitudes (issue #258).
+#
+# The comparison is a plain diff (issue #257): amplitude files
+# change rarely, even in syntax, so a byte-exact test is both fast
+# and absolute.  In the rare event that a generator's syntax
+# changes within algebraic equivalence, the discrepancy is
+# reviewed manually - Test/amplitudes compares algebraically with
+# ampcompare, including against the published release tables - and
+# the baseline is updated.
+#
+# The baselines are sorted copies: the slow SIE table is the
+# published v3.3.0 fifth-order table (the current generator
+# reproduces it byte for byte); pm25/sis25 are the published
+# v3.4.0 tables truncated to m <= 25 (the current generators
+# reproduce them byte for byte); sie05f is the output of the
+# current fastsie (no published fastsie table exists at order 5).
+# There is deliberately no rule to (re)create a baseline: a
+# missing or outdated baseline must fail the test, not regenerate
+# itself.  To update after a legitimate change: run the generator,
+# sort its output, review, and commit.
 
 # The python interpreter is the shared testing environment selected
 # by bin/env.sh (see Validation/README.md).  Make
@@ -19,6 +39,8 @@ all: sie05.status sie05f.status sis50.status pm50.status
 
 rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 export rootdir
+
+all: sie05.status sie05f.status sis25.status pm25.status
 
 %.new: %.txt
 	sort $< > $@
@@ -32,21 +54,13 @@ sie%f.txt:
 	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.fastsie --output $@ $* 
 sie%.txt:
 	. ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.sie --output $@ --lens SIE $* 
-# The status rules compare the generated table with the baseline
-# algebraically (CosmoSim.Roulettes.ampcompare) - the generators
-# write equal expressions in different syntactic forms, so a plain
-# diff cannot be used.
-
+# The status rules compare the sorted generated table with the
+# baseline byte for byte (issue #257): amplitude files change
+# rarely, even in syntax, so plain diff is fast and absolute.
 %.status: %.new %.baseline
-	( . ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ && echo Regression test succeeds || echo Amplitudes discrepancy ) > $@
-
-# The fastsie table is checked against the published (legacy) SIE
-# baseline of the same order; there is no separate fastsie baseline.
-sie05f.status: sie05f.new sie05.baseline
-	( . ../../bin/env.sh >/dev/null && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ && echo Regression test succeeds || echo Amplitudes discrepancy ) > $@
+	( diff -q $^ && echo Regression test succeeds || echo Amplitudes discrepancy ) > $@
 
 clean:
-	rm -f 50.* *.txt *.new
-	rm -f *.status
+	rm -f *.txt *.new *.status
 
 alltests: all

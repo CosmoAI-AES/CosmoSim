@@ -62,8 +62,8 @@ jobs:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
         # All image-based regression tests of RegressionTest/; the
-        # amplitudes/ directory is not image-based (slurm jobs, see
-        # its Makefile), so it does not run here.  Each directory
+        # amplitudes/ directory is not image-based (a manual,
+        # make-based test; see its Makefile), so it does not run here.  Each directory
         # must have a committed baseline (baseline.config) for the
         # compare step.
         test-dir: [ 'raytrace', 'roulette',
