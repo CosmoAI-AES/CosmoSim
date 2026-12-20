@@ -1,0 +1,125 @@
+# (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
+
+name: Release deployment
+
+description: |
+  Tag-driven deployment of the python package.
+
+  Triggered by every push of a v* tag.  One build, one publication:
+  wheels and sdist are built once (wheels.yml), then the tag name
+  decides the destination:
+
+  - vX.Y.ZbN / vX.Y.ZrcN -- anything that is not exactly vX.Y.Z --
+    uploads to TestPyPI only.
+  - vX.Y.Z (final, e.g. v3.5.0) uploads to PyPI and creates the
+    GitHub release with the sdist attached.
+
+  The strict regex ensures a mistyped tag can never reach PyPI; it
+  degrades to a TestPyPI upload instead.  The GitHub release is
+  created only after the PyPI upload has succeeded, so the PyPI
+  package and the GitHub release always correspond to the same
+  build and the same commit.
+
+  Note: on.push.tags globs match *any* characters, so a plain 'v*'
+  pattern would also fire on beta tags.  The routing is therefore
+  done with job conditions on the tag name instead of per-workflow
+  tag patterns; a tag can never trigger two builds.  The
+  final-vs-pre-release test is evaluated in bash -- the GitHub
+  Actions expression language rejects the '=~' operator at
+  workflow validation time -- and exported as the `route` job
+  output.
+
+  Replaces pypideploy.yml, pypitest.yml and release.yml (branch-push
+  and uncoordinated tag triggers).
+
+on:
+  push:
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+
+  build:
+    uses: ./.github/workflows/wheels.yml
+
+  route:
+    name: Decide destination from the tag name
+    needs: build
+    runs-on: ubuntu-latest
+    outputs:
+      is_final: ${{ steps.decide.outputs.is_final }}
+    steps:
+      - name: decide
+        id: decide
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ; then
+            echo "Final release tag: $TAG"
+            echo "is_final=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Pre-release tag: $TAG"
+            echo "is_final=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  testpypi:
+    name: Upload to TestPyPI (pre-release)
+    if: needs.route.outputs.is_final == 'false'
+    needs: [build, route]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypitest
+      url: https://test.pypi.org/p/CosmoSim
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          # unpacks all CIBW artifacts (wheels + sdist) into dist/
+          pattern: cibw-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  pypi:
+    name: Upload to PyPI (final release)
+    if: needs.route.outputs.is_final == 'true'
+    needs: [build, route]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi-release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cibw-*
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+
+  github-release:
+    name: Release on github
+    if: needs.route.outputs.is_final == 'true'
+    needs: pypi
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cibw-sdist
+          path: dist
+          merge-multiple: true
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: false
+          files: |
+             dist/*.tar.gz
