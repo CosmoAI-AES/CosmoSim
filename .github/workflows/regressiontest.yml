@@ -43,7 +43,7 @@ jobs:
           - os: ubuntu-latest
             compiler-version: 13
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Project
         uses: ./.github/actions/build
         with:
@@ -81,9 +81,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Python 3.x
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           architecture: 'x64'
@@ -91,10 +91,10 @@ jobs:
       - name: pip-installations
         run: |
           pip install -r requirements.txt
-      - uses: kenchan0130/actions-system-info@master
+      - uses: kenchan0130/actions-system-info@v1.5.0
         id: system-info
       - name: artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: .
           name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
@@ -127,7 +127,7 @@ jobs:
           mkdir -p dist/${{ matrix.os }}/python${{ matrix.python-version }}/${{ matrix.test-dir }}
           mv RegressionTest/${{ matrix.test-dir }}/montage/ dist/${{ matrix.os }}/python${{ matrix.python-version }}/${{ matrix.test-dir }}
       - name: image-upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: montage-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
           path: dist
@@ -153,9 +153,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Python 3.x
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           architecture: 'x64'
@@ -163,10 +163,10 @@ jobs:
       - name: pip-installations
         run: |
           pip install -r requirements.txt
-      - uses: kenchan0130/actions-system-info@master
+      - uses: kenchan0130/actions-system-info@v1.5.0
         id: system-info
       - name: artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: .
           name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
@@ -191,7 +191,7 @@ jobs:
           done
       - name: image-upload
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: validation-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
           path: dist
