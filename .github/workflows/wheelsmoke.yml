@@ -12,8 +12,8 @@ description: |
   issue #185).
 
   The full 3-OS cibuildwheel matrix runs only for release tags
-  (release-deploy.yml) and as the nightly canary; see wheels.yml and
-  issue #271 (build speed-up work).
+  (release-deploy.yml); see wheels.yml and issue #271 (build
+  speed-up work).
 
 on:
    push:

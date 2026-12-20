@@ -22,13 +22,11 @@ description: |
 
 on:
    # Full 3-OS matrix only for release tags (called by
-   # release-deploy.yml) and by the nightly canary -- which skips
-   # itself when main has not moved since the last successful full
-   # build (see the canary-gate job).  Merges to main get the cheap
-   # packaging smoke check (wheelsmoke.yml) instead of this 4-5h
-   # matrix -- see issue #271 for build speed-up work.
-   schedule:
-      - cron: '0 3 * * *'   # nightly canary, low-traffic slot
+   # release-deploy.yml) or on manual dispatch.  Merges to main get
+   # the cheap packaging smoke check (wheelsmoke.yml) instead of
+   # this 4-5h matrix; platform-specific breakage is caught by the
+   # release build at the next beta tag on TestPyPI (before PyPI).
+   # See issue #271 for build speed-up work.
    workflow_call:
    workflow_dispatch:
 
@@ -39,53 +37,8 @@ concurrency:
 
 jobs:
 
-  # Nightly canary only: skip the expensive 3-OS matrix when main has
-  # not moved since the last successful full build (a previous canary
-  # or a release-tag build).  Fails open (runs the matrix) if the API
-  # comparison cannot be made.  Never applies to tag builds
-  # (workflow_call from release-deploy.yml) or manual dispatch --
-  # those always build.
-  canary-gate:
-    name: Check if main moved since the last full build
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    permissions:
-      actions: read
-    outputs:
-      changed: ${{ steps.check.outputs.changed }}
-    steps:
-      - name: Compare head SHA with last successful full build
-        id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          SHA: ${{ github.sha }}
-        run: |
-          canary=""
-          release=""
-          if s=$(gh api "repos/$REPO/actions/workflows/wheels.yml/runs?status=success&per_page=1" \
-                  --jq '.workflow_runs[0].head_sha' 2>/dev/null) && [ -n "$s" ]; then
-            canary="$s"
-          fi
-          if s=$(gh api "repos/$REPO/actions/workflows/release-deploy.yml/runs?status=success&per_page=1" \
-                  --jq '.workflow_runs[0].head_sha' 2>/dev/null) && [ -n "$s" ]; then
-            release="$s"
-          fi
-          echo "main tip:                $SHA"
-          echo "last successful canary:  ${canary:-none}"
-          echo "last successful release: ${release:-none}"
-          if [ "$SHA" = "$canary" ] || [ "$SHA" = "$release" ]; then
-            echo "main unchanged since the last successful full build; skipping the canary matrix."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "main moved (or no full build on record); running the canary matrix."
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
-    needs: canary-gate
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.canary-gate.outputs.changed == 'true') }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -159,8 +112,6 @@ jobs:
 
   build_sdist:
     name: Build source distribution
-    needs: canary-gate
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.canary-gate.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
