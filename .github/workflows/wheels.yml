@@ -22,9 +22,14 @@ description: |
 
 on: 
    push:
-       branches: [ "build/pypi*", "refactor/workflow*", "test/release/*", "develop", "feature/185/cibuildwheel-testing" ]
+       branches: [ "main" ]
    workflow_call:
    workflow_dispatch:
+
+concurrency:
+   group: ${{ github.workflow }}-${{ github.ref }}
+   cancel-in-progress: true
+
 
 jobs:
   build_wheels:
