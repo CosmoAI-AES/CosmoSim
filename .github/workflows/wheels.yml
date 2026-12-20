@@ -20,9 +20,13 @@ description: |
   tests are proven stable on every platform).  Free-threaded and i686
   wheels are built but not tested (see pyproject.toml).
 
-on: 
-   push:
-       branches: [ "main" ]
+on:
+   # Full 3-OS matrix only for release tags (called by
+   # release-deploy.yml) or on manual dispatch.  Merges to main get
+   # the cheap packaging smoke check (wheelsmoke.yml) instead of
+   # this 4-5h matrix; platform-specific breakage is caught by the
+   # release build at the next beta tag on TestPyPI (before PyPI).
+   # See issue #271 for build speed-up work.
    workflow_call:
    workflow_dispatch:
 
@@ -32,6 +36,7 @@ concurrency:
 
 
 jobs:
+
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
