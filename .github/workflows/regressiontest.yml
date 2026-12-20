@@ -62,8 +62,8 @@ jobs:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
         # All image-based regression tests of RegressionTest/; the
-        # amplitudes/ directory is not image-based (a manual,
-        # make-based test; see its Makefile), so it does not run here.  Each directory
+        # amplitudes/ directory is not image-based and runs in its
+        # own amplitudes-test job below.  Each directory
         # must have a committed baseline (baseline.config) for the
         # compare step.
         test-dir: [ 'raytrace', 'roulette',
@@ -131,6 +131,57 @@ jobs:
         with:
           name: montage-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
           path: dist
+
+  amplitudes-test:
+
+    # Not an image test: the generators (pure sympy) must
+    # reproduce the committed amplitude baselines byte for byte
+    # after sorting (issue #257; see
+    # RegressionTest/amplitudes/runtest.sh).  The compiled module
+    # is needed all the same - importing CosmoSim pulls it in -
+    # so the build artifact is downloaded like in the jobs above.
+    runs-on:  ${{ matrix.os }}
+    needs:
+      - build
+    continue-on-error: ${{ matrix.python-version == '3.15' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12','3.13','3.14','3.15']
+        os: [ ubuntu-latest ]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Python 3.x
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          architecture: 'x64'
+          cache: "pip"
+      - name: pip-installations
+        run: |
+          pip install -r requirements.txt
+      - uses: kenchan0130/actions-system-info@master
+        id: system-info
+      - name: artifact
+        uses: actions/download-artifact@v4
+        with:
+          path: .
+          name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
+      - name: move artifacts in place
+        shell: bash
+        run: |
+          mv CosmoSim*.so  src/CosmoSim
+      - name: amplitudes test
+        run: |
+          cd RegressionTest/amplitudes
+          sh runtest.sh
+      - name: status-upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: amplitudes-${{ matrix.os }}-${{ matrix.python-version }}
+          path: RegressionTest/amplitudes/*.status
+          if-no-files-found: ignore
 
   validation-test:
 

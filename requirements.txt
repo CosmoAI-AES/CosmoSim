@@ -1,4 +1,9 @@
-sympy>=1.13
+# Pinned to the 1.14 line: the amplitudes regression test
+# (RegressionTest/amplitudes) compares generated amplitude tables
+# with its baselines byte for byte, and they assume the printing
+# of sympy 1.14.  Moving the pin requires regenerating and
+# reviewing the baselines.
+sympy>=1.14,<1.15
 numpy>=2.0
 scipy
 matplotlib

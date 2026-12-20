@@ -39,7 +39,7 @@ https://cosmoai-aes.github.io/.
   externally under `src/CosmoSim/` and compared algebraically
   (`ampcompare`); the test is run ad hoc whenever amplitude
   generation changes, unlike the fast amplitudes regression test
-  (`RegressionTest/amplitudes/`).  See that directory's README.
+  (`RegressionTest/amplitudes/`, driven by its `runtest.sh`).
 
 + **tweak2/** — revamped (December 2026) to work with v3.5.
   The goal is to visualise the effect of modifying selected roulette

@@ -21,7 +21,7 @@ used):
    + `sie05-v3.3.0.txt` — from **v3.3.0**, the last release
      shipping the fifth-order SIE table (removed by the #243
      rework before v3.4.0).  Content-identical to the sorted
-     regression baseline `RegressionTest/amplitudes/sie05.baseline`.
+     regression baseline `RegressionTest/amplitudes/sie05sie.baseline`.
      Compared against both generators at order 5: `fastsie`
      (seconds) and `sie` (minutes).
    + `sie10-v3.4.0.txt` — from **v3.4.0**, the last proper
