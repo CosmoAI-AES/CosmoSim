@@ -76,11 +76,16 @@ protected:
 
     /** \brief Recalculate the reference position \f$\nu\f$ and \f$\xi\f$
      * for the current source position, by solving the lens equation.
-     * The base implementation delegates to Lens::getXi(). */
+     * The base implementation delegates to Lens::getXi(), which may
+     * throw when the apparent position is undefined (a source exactly
+     * behind the lens); RaytraceModel overrides it to tolerate that
+     * case, since the raytraced image does not depend on \f$\xi\f$. */
     virtual void updateApparentAbs() ;
     /** \brief Ask the lens to calculate and cache the Roulette
      * amplitudes for the reference point; does nothing when no lens
-     * is set. */
+     * is set.  RaytraceModel overrides it to do nothing - ray
+     * tracing never reads the amplitudes - and serves amplitude
+     * requests lazily through ensureAlphaBeta() instead. */
     virtual void calculateAlphaBeta() ;
     /** \brief The source-plane position observed at the polar
      * coordinates (\a r, \a theta) relative to the reference point;
@@ -90,6 +95,19 @@ protected:
 
     double getXiAbs() const ;
     double getEtaSquare() const ;
+
+    /** \brief True when the Roulette amplitudes are cached for the
+     * current reference point: set by calculateAlphaBeta(), reset
+     * whenever the reference point moves.  Used by ensureAlphaBeta()
+     * to compute the amplitudes only on demand. */
+    bool alphasReady = false ;
+    /** \brief True when the reference point \f$\xi\f$ is a genuine
+     * solution of the lens equation.  RaytraceModel sets this to
+     * false when the apparent position is undefined (a source
+     * exactly behind the lens) and the reference falls back to
+     * \f$\eta\f$; ensureAlphaBeta() warns before anchoring
+     * amplitudes on such a degenerate reference point. */
+    bool referenceDefined = true ;
 
 public:
     SimulatorModel();
@@ -140,6 +158,12 @@ public:
     /** \brief The reference point \f$\xi\f$ in the lens plane around
      * which the image is distorted. */
     cv::Point2d getXi() const ;
+    /** \brief Make sure the Roulette amplitudes are cached for the
+     * current reference point, computing them at \f$\xi\f$ if
+     * needed.  Models that do not compute the amplitudes during
+     * update() (RaytraceModel) serve amplitude requests through
+     * this; for models that do (RouletteModel), it is a no-op. */
+    void ensureAlphaBeta() ;
 
     /* Setters */
     /** \brief Set the gravitational lens model. */
@@ -212,11 +236,36 @@ public:
  * Every pixel of the distorted image is traced back through the lens
  * equation to find its source-plane position, as opposed to the
  * Roulettes approximation used by RouletteModel.
+ *
+ * The raytraced image does not depend on the reference point
+ * \f$\xi\f$: distort() maps each pixel through the lens equation
+ * using the source position \f$\eta\f$ and the deflection field
+ * only.  The reference point is still computed for the base-class
+ * API (getNu(), getOffset(), the CLI metadata), but when the
+ * apparent position is undefined - a source exactly behind the
+ * lens, where the image is an Einstein ring and Lens::getXi() may
+ * throw - updateApparentAbs() falls back to \f$\nu = \eta\f$ and the
+ * simulation proceeds (issue #261).  RouletteModel inherits the
+ * exception and keeps failing, as the series cannot be anchored on
+ * the singularity.
+ *
+ * The Roulette amplitudes are never used for the ray tracing, so
+ * calculateAlphaBeta() does nothing and the amplitudes are computed
+ * on demand, at the reference point, when a caller asks for them
+ * through ensureAlphaBeta().
  */
 class RaytraceModel : public SimulatorModel { 
 public:
     using SimulatorModel::SimulatorModel ;
 protected:
+    /** \brief Solve for the reference point as the base class does,
+     * but tolerate an undefined apparent position (exception or
+     * non-finite \f$\xi\f$) by falling back to \f$\nu = \eta\f$
+     * with a warning. */
+    virtual void updateApparentAbs() ;
+    /** \brief Does nothing: ray tracing does not use the Roulette
+     * amplitudes; they are computed on demand via ensureAlphaBeta(). */
+    virtual void calculateAlphaBeta() ;
     virtual cv::Point2d calculateEta( cv::Point2d ) ;
     virtual void parallelDistort(const cv::Mat &src, cv::Mat &dst);
     virtual void distort(int begin, int end, const cv::Mat& src, cv::Mat& dst) ;
