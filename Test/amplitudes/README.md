@@ -32,6 +32,16 @@ used):
      would need hours and is available as `make sie10old.status`,
      outside `all`.
 
+     **The v3.4.0 table is incomplete**: it defines 36 of the 41
+     order-10 amplitudes, lacking `(9,10)`, `(10,3)`, `(10,7)`,
+     `(10,9)`, and `(10,11)`.  Every amplitude it does define
+     matches the current fastsie output algebraically; the
+     December 2026 regeneration completed the table by adding the
+     five missing ones.  `sie10.status` therefore always reports a
+     key-set discrepancy — the reference documents the incomplete
+     release state rather than a passing comparison.
+
+
 2. **The order-7 cross-check of the two generators** on the
    current regeneration: `src/CosmoSim/sie07.txt` (fastsie) against
    `src/CosmoSim/sie07old.txt` (the slow generator).  These tables
