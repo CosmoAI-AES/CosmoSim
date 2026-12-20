@@ -16,7 +16,7 @@ images.status:
 		echo makeimages.sh succeeded > $@ || \
 		echo makeimages.sh error: $$? > $@ ) 
 compare.status:
-	( diff `cat baseline.config`.csv roulette.csv && \
+	( comparetest.sh && \
 		echo `pwd`: compare succeeded > $@ || \
 		echo `pwd`: discrepancy: $$? > $@ ) 
 

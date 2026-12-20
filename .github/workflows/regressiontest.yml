@@ -116,8 +116,9 @@ jobs:
       - name: compare
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
-          sh ../../bin/compareimages.sh
+          sh ../../bin/comparetest.sh
       - name: montage
+        if: matrix.test-dir != 'rouletteoutput'
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
           sh ../../bin/montageimages.sh

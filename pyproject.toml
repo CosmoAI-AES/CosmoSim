@@ -50,9 +50,10 @@ build = [ "*-manylinux_x86_64", "*-manylinux_i686", "*-macosx_*", "*-win_amd64" 
 # cp314t, cp315t and any future free-threaded release.
 skip = [ "*t-win_amd64" ]
 # Tests run for each built wheel (issue #185): the driver exercises the
-# installed wheel - smoke check + Validation/ (fatal failures) and
-# RegressionTest/ (recorded, not fatal; see COSMOSIM_TEST_REGRESSION in
-# bin/cibw_test.py, default soft).  Free-threaded wheels are built but
+# installed wheel - smoke check, Validation/ and RegressionTest/, all
+# gating the build (see COSMOSIM_TEST_REGRESSION in bin/cibw_test.py,
+# default hard; soft/off remain available as temporary overrides).
+# Free-threaded wheels are built but
 # not tested: opencv-python has no free-threaded wheels, so the test
 # dependencies cannot even be installed.  i686 wheels are not tested -
 # the emulated 32-bit runs are slow and add little information.

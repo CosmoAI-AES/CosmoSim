@@ -27,14 +27,13 @@ What it does, in order:
    committed baseline.config (the same set the regressiontest.yml
    workflow runs; amplitudes/ has none and is excluded).  Each test
    generates today's output via bin/makeimages.sh and compares it
-   with the stored baseline: bin/compareimages.sh for the image-
-   based tests, and the CSV diff from the directory's Makefile for
-   rouletteoutput, which compares exported amplitudes instead of
-   images.  The verdict is the exit status of the comparison.
-   Regression tests
-   are known to fail inexplicably across platforms, so by default
-   failures are recorded but do NOT fail the build; see
-   COSMOSIM_TEST_REGRESSION below.
+   with the stored baseline via bin/comparetest.sh - image tests
+   through bin/compareimages.sh, and CSV-output tests
+   (rouletteoutput) through bin/csvcompare.py with a relative
+   tolerance, since byte-exact float comparison cannot pass on any
+   compiler but the one that made the baseline.  The verdict is
+   the exit status of the comparison.  Regression failures are
+   fatal (COSMOSIM_TEST_REGRESSION, default hard); see below.
 
 3. Validation tests: every Validation/ subdirectory with a test.sh.
    The included tests check mathematical
@@ -45,9 +44,10 @@ Per-wheel results (summary, logs, difference images) are collected
 in cibw-test-results/<build-id>/ for upload as a CI artifact.
 
 Environment variables:
-  COSMOSIM_TEST_REGRESSION  soft (default) - run regression tests,
-                            record failures without failing the build
-                            hard - regression failures fail the build
+  COSMOSIM_TEST_REGRESSION  hard (default) - regression failures fail
+                            the build, like validation failures
+                            soft - run regression tests, record
+                            failures without failing the build
                             off  - skip the regression tests
   COSMOSIM_TEST_DIRS        optional space-separated list of test
                             directory names (regression or
@@ -249,24 +249,19 @@ def run_regression(name, build_dir, bash, env):
     """One regression test: generate today's output and compare it
     with the baseline.  Returns True on success.
 
-    Most tests are image-based: bin/compareimages.sh compares the
-    generated image directory against the baseline directory named
-    in baseline.config.  The exception is rouletteoutput, which
-    compares the exported roulette amplitudes (roulette.csv, see
-    its local.config) against the baseline CSV - exactly what its
-    Makefile's compare.status does; the baseline.config entry names
-    the CSV stem and there is no image baseline directory at all.
+    The comparison is dispatched by bin/comparetest.sh: image tests
+    go through bin/compareimages.sh against the baseline directory
+    named in baseline.config, and CSV-output tests (rouletteoutput,
+    whose verdict is the amplitude comparison against the baseline
+    CSV with relative tolerance - see bin/csvcompare.py) go through
+    the same script, so every consumer compares identically.
     """
     tdir = REGRESSION_PARENT / name
     rdir = build_dir / "regression" / name
     rdir.mkdir(parents=True, exist_ok=True)
-    if name == "rouletteoutput":
-        compare = [bash, "-c", 'diff "$(cat baseline.config).csv" roulette.csv']
-    else:
-        compare = [bash, "../../bin/compareimages.sh"]
     ok = True
     for cmd, label in [([bash, "../../bin/makeimages.sh"], "makeimages"),
-                       (compare, "compare")]:
+                       ([bash, "../../bin/comparetest.sh"], "compare")]:
         status = run_logged(cmd, tdir, rdir / f"{label}.log", env)
         verdict = "PASS" if status == 0 else f"FAIL (exit {status})"
         print(f"[regression {name}] {label}: {verdict}")
@@ -311,7 +306,7 @@ def main():
     build_dir.mkdir(parents=True)
 
     regression_policy = os.environ.get("COSMOSIM_TEST_REGRESSION",
-                                       "soft").lower()
+                                       "hard").lower()
     if regression_policy not in ("soft", "hard", "off"):
         print(f"Invalid COSMOSIM_TEST_REGRESSION={regression_policy},"
               " using soft")
