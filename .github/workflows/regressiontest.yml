@@ -116,8 +116,9 @@ jobs:
       - name: compare
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
-          sh ../../bin/compareimages.sh
+          sh ../../bin/comparetest.sh
       - name: montage
+        if: matrix.test-dir != 'rouletteoutput'
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
           sh ../../bin/montageimages.sh
@@ -143,8 +144,10 @@ jobs:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
         test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
-          'cluster-vs-singleton', 'roulette-vs-raytrace',
-          'sampled-vs-raytrace', 'sampled-vs-roulette' ]
+          'cluster-raytrace', 'cluster-roulette', 'roulettes-10',
+          'roulettes-5',
+          'sampled-vs-raytrace', 'sampled-vs-roulette',
+          'cluster' ]
     steps:
       - name: apt-installations
         run: |

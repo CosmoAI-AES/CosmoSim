@@ -13,6 +13,13 @@ description: |
   (see pyproject.toml); the Windows leg is a hard gate, so a regression
   blocks the deployment instead of silently dropping the Windows wheels.
 
+  Each built wheel is also tested (issue #185): cibuildwheel installs it
+  into a fresh venv and runs bin/cibw_test.py - a smoke check and the
+  Validation tests are a hard gate, while RegressionTest failures are
+  recorded under cibw-test-results/ (policy "soft" until the regression
+  tests are proven stable on every platform).  Free-threaded and i686
+  wheels are built but not tested (see pyproject.toml).
+
 on: 
    push:
        branches: [ "main" ]
@@ -73,6 +80,25 @@ jobs:
 
       - name: Build wheels
         run: python -m cibuildwheel --output-dir wheelhouse
+        env:
+          # Tells bin/cibw_test.py where the project lives on the host,
+          # so the Linux container can copy its test results back out
+          # (see pyproject.toml and bin/cibw_test.py).
+          COSMOSIM_TEST_HOST_PROJECT: ${{ github.workspace }}
+
+      # Per-wheel test evidence written by bin/cibw_test.py (the
+      # cibuildwheel test-command): summaries, logs and difference
+      # images.  On Linux the tests run inside the manylinux
+      # container, which mounts the project directory, so the
+      # results are visible here too.  Uploaded even when the build
+      # failed, so soft regression failures can be inspected.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cibw-test-results-${{ matrix.os }}
+          path: cibw-test-results/
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@v4
         with:

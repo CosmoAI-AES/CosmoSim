@@ -35,32 +35,152 @@ sets `PYTHONPATH`, and selects the testing environment interpreter
 present, falling back to `python3` with a warning if it is not
 (the CI workflows rely on this fallback).
 The masked (convergence-ring) comparisons likewise share one
-program, `bin/maskedcompare.py`.
+program, `bin/maskedcompare.py`.  (An unmasked relative criterion,
+`E ≤ max(2T, floor)` by `bin/boundcompare.py`, existed until
+December 2026; it was retired when no test used it any more, and
+is preserved in the git history.)
+
+The tests that compare two sets of images made with two different
+CosmoSim commands - a baseline and a test - share the driver
+`bin/validation.sh`: each such test's `test.sh` is a thin wrapper,
+and the commands being compared are stated in a brief local config
+file, `validation.conf`, in the test directory (see
+`sampled-vs-raytrace/` and `sampled-vs-roulette/` for examples).
 
 ## The tests
 
-| Test | Purpose | Status |
-|------|---------|--------|
-| `resim/` | Roulette amplitudes exported to CSV and reloaded must reproduce the original one-step image (`RouletteRegenerator` vs `--model Roulette`). | **passes** — 16/17 images pixel-identical; one differs on 1 of 360,000 pixels (CSV float precision) |
-| `resim-centred/` | The default (`--xireference`) pipeline with images centred on the centre of light (`--centred`), validated against exact raytracing, masked within the convergence ring; the error must not exceed twice the series' own truncation error. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
-| `resim-no-xireference/` | The ML data path (`--no-xireference`) the same way: amplitudes anchored at the centre of light (off the lens singularity), resimulated, and compared to exact raytracing within the convergence ring. | **passes** — E ≤ max(2T, 0.025) on all 17 systems |
-| `cluster-vs-singleton/` | A one-member cluster (member at the origin) must be pixel-identical to the plain lens, in both Raytrace and Roulette mode (`psi_cluster = psi_lens`). | **passes** — pixel-identical in both modes |
-| `roulette-vs-raytrace/` | The production setting of the Roulette model (nterms 8) must match exact raytracing inside the convergence ring under the same bound as the centred tests: E ≤ max(2·T, 0.025), where T is the error of the finest truncation (nterms 15) against the same raytraced baseline. | **passes** (criterion adopted December 2026) — E(8) ≤ max(2T, 0.025) on all 82 systems (72 original plus the 10 `sisg*` systems added from the legacy `Test/sis.csv` grid in December 2026; the 10 have been verified on their own); tightest margin `sis-e15` (E = 1.4e-1 vs bound 1.5e-1) |
-| `sampled-vs-raytrace/` | The `--sampled` option replaces the analytic ψ by a sampling on the raster with discrete (Sobel) gradients; in Raytrace mode the sampled images must agree with the analytic ones over the whole raster (no mask needed): relnorm ≤ 0.0025. | **passes** (created December 2026) — max relnorm 5.8e-4 (`sis-t15`, bound 2.5e-3) on all 82 systems |
-| `sampled-vs-roulette/` | In Roulette mode `--sampled` computes the amplitudes from the sampled ψ grid by repeated discrete gradients; the sampled images must satisfy E ≤ max(2·T, 0.025) against the plain nterms-8 images, where T is the plain series' own error against exact raytracing, both unmasked (the same series terms dominate inside and outside the convergence ring, so no mask is needed). | **passes** (created December 2026) — E ≤ max(2T, 0.025) on all 82 systems; tightest margin the `sies*` family (E ≈ 0.9·T, bound 2·T) |
+The tests are grouped by what they validate.  Each entry states the
+purpose and the recorded status; see each test's README for the
+full rationale.
+
+### Resimulation tests — the amplitude export/import round trip
+
++ `resim/` — Roulette amplitudes exported to CSV and reloaded must
+  reproduce the original one-step image (`RouletteRegenerator` vs
+  `--model Roulette`), under the pixel criterion of
+  `bin/pixeldiff.py` (max grey-level difference 16 on at most
+  0.01% of the pixels — the CSV round-trip may flip a borderline
+  pixel).  **passes** — pixel-identical on all 12 systems (moved
+  onto the shared driver December 2026, when the cluster systems
+  of the former second dataset were dropped; no resim test now
+  covers cluster lenses — cluster superposition without
+  resimulation remains covered by `cluster-raytrace/` and
+  `cluster-roulette/`).
++ `resim-centred/` — The default (`--xireference`) pipeline with
+  images centred on the centre of light (`--centred`), validated
+  against exact raytracing, masked within the convergence ring;
+  the error must not exceed twice the series' own truncation error.
+  **passes** — E ≤ max(2T, 0.025) on all 12 systems (moved onto the
+  shared driver December 2026, when the cluster systems were
+  dropped; E spans 5.0e-3 to 2.1e-1, tightest margin `pm03` at
+  0.91 of the bound, five systems floor-bound).
++ `resim-no-xireference/` — The ML data path (`--no-xireference`)
+  the same way: amplitudes anchored at the centre of light (off the
+  lens singularity), resimulated, and compared to exact raytracing
+  within the convergence ring.  **passes** — E ≤ max(2T, 0.025) on
+  all 12 systems (moved onto the shared driver December 2026, when
+  the cluster systems were dropped; E spans 6.3e-3 to 2.5e-1,
+  tightest margin `sis01` at 0.88 of the bound, four systems
+  floor-bound).
+
+### The roulette series against exact raytracing
+
+The production setting of the Roulette model (nterms 8) is no
+longer validated against exact raytracing by a standalone test:
+`roulette-vs-raytrace/` was removed in December 2026, as its
+reference leg (the nterms-15 series) had been impossible since
+the fastsie regeneration capped the SIE amplitudes at order 10.
+The nearest check is `roulettes-10/`, whose reference error T is
+the production truncation's (nterms 8) own error against exact
+raytracing; the masked exploratory comparison of several
+truncations, without a verdict, is `Test/roulette-vs-raytrace/`.
+
++ `roulettes-5/` and `roulettes-10/` — Convergence probes of the
+  series at nterms 5 and 10 against exact raytracing, **masked to
+  the convergence ring** (`bin/maskedcompare.py`, the ring drawn on
+  the difference images).  Created December 2026 as unmasked
+  whole-raster probes with a fixed tolerance (0.004); the recorded
+  norms (77/82 images above the bound at nterms 5, 70/82 at
+  nterms 10, maxima 4.8e-2 throughout) demonstrated that the
+  unmasked norm is dominated by the built-in outside-ring
+  divergence regardless of the truncation, which motivated the
+  conversion to the masked criterion the same month.
+  `roulettes-5` bounds E(5) by max(2·T, 0.025) with T the finest
+  available truncation's (nterms 10) own error — **fails** on 23
+  of 82 (16 of the redesigned `sies*` Einstein-cross systems plus
+  the same `sie14`, `sie21`–`sie24`, `sis01`, `sisg01`; E/2T up
+  to 1.95), a genuine convergence finding at a coarse truncation,
+  and not in the CI matrix while it fails;
+  `roulettes-10` bounds E(10) by max(T, 0.025) with T the
+  production truncation's (nterms 8) own error — finer must be no
+  worse — and **passes on all 82** (recorded run December 2026,
+  after the `sies*` redesign):  nterms 10 beats nterms 8 on 78
+  systems, is marginally and floor-bound worse on three
+  (`sis-e03`, `sis-e04`, `sis-s04`), and the tightest margin is
+  `sie04` (E = 2.37e-1 vs bound 2.39e-1).  It is in the CI
+  matrix.  The
+  SIE amplitudes define orders up to 10 only (fastsie
+  regeneration, December 2026), so no finer reference exists.
+  The recorded tables (E, T, bound, radial profile) in each test's
+  `test.log` are the deliverable.  The masked exploratory
+  comparison of several truncations, without a verdict, is
+  `Test/roulette-vs-raytrace/`.
+
+### The sampled lens potential
+
++ `sampled-vs-raytrace/` — The `--sampled` option replaces the
+  analytic ψ by a sampling on the raster with discrete (Sobel)
+  gradients; in Raytrace mode the sampled images must agree with
+  the analytic ones over the whole raster (no mask needed):
+  relnorm ≤ 0.001.  **passes** (created December 2026, bound
+  tightened from 0.0025 to 0.001 the same month) — max relnorm
+  5.8e-4 (`sis-t15`, bound 1e-3) on all 82 systems.
++ `sampled-vs-roulette/` — In Roulette mode `--sampled` computes
+  the amplitudes from the sampled ψ grid by repeated gradients; the
+  sampled images must agree with the plain nterms-8 images over the
+  whole raster (no mask needed, as the same series terms dominate
+  inside and outside the convergence ring): relnorm ≤ 0.004.
+  **passes** — max relnorm 3.07e-3 (`sies16s` second at 3.0e-3,
+  `sis-t15` third at 2.9e-3; bound 4e-3) on all 82 systems.
+  Created December 2026 with the
+  relative criterion E ≤ max(2T, 0.025) against an exact-raytracing
+  reference (superseded the same month by this fixed-tolerance
+  form, preserved in the git history); the `sies*` systems had to be
+  brought in line first by the apparent-position guard in
+  `SampledLens::getXi()` (see that test's README).
+
+### Cluster superposition
+
+A one-member cluster with the member at the origin must be
+pixel-identical to the plain lens (`ψ_cluster = ψ_lens`), in both
+parameterisations.  Split from the former single
+`cluster-vs-singleton/` test (modernised from `LegacyTest/Cluster`,
+v3.0 era) when it moved onto the shared driver.
+
++ `cluster-raytrace/` — the potential identity in **Raytrace**
+  mode, enforced pixel-for-pixel (the `pixeldiff` criterion with
+  zero tolerance: any differing pixel fails).  **passes** —
+  pixel-identical.
++ `cluster-roulette/` — the same in **Roulette** mode, additionally
+  exercising the `ClusterLens` amplitude bookkeeping, likewise
+  enforced pixel-for-pixel.  **passes** — pixel-identical.
 
 ## The shared resim dataset
 
 All three resimulation tests (`resim/`, `resim-centred/`, and
 `resim-no-xireference/`) use the same systems: `resim/dataset.csv`
-(plain lenses) and `resim/clusters.csv` (multi-lens clusters) — 17
-systems in total, with arbitrary lens and source positions, covering
-SIS, Point Mass, and SIE lenses (several axis ratios and
-orientations) and Gaussian, Sérsic, and triangle sources.  The plain
-lenses sit at the origin (the CLI cannot offset a plain lens; the
-source position varies), and the cluster strings list the member
-positions; `cluster-vs-singleton/` validates that one-member
-clusters are pixel-identical to plain lenses.
+— 12 systems with arbitrary source positions, covering SIS, Point
+Mass, and SIE lenses (several axis ratios and orientations) and
+Gaussian, Sérsic, and triangle sources.  The plain lenses sit at
+the origin (the CLI cannot offset a plain lens; the source position
+varies).  Until December 2026 the tests also ran on a second CSV
+of five cluster systems (two two-member clusters and three
+single-member clusters); the clusters were dropped as the tests
+moved onto the shared driver, and no resim test now covers cluster
+lenses — cluster superposition without resimulation is validated
+by `cluster-raytrace/` and `cluster-roulette/` (which also
+establish that one-member clusters are pixel-identical to plain
+lenses).
 
 The two centred tests centre the images **after simulation** with
 `--centred`, which shifts the raster so that the centre of light
@@ -75,8 +195,8 @@ the convergence ring is in general *not* centred in the frame.
 ## Notes on individual tests
 
 + `resim/` validates the export/import round trip on a wide sample
-  of systems (plain lenses and multi-lens clusters, all source
-  models), without reference to exact physics.  The amplitudes are
+  of systems (plain lenses, all source models), without reference
+  to exact physics.  The amplitudes are
   written by `pandas` with finite precision, so a round trip is not
   bit-exact; tiny differences (up to 16 grey levels on 0.01% of the
   pixels) are tolerated.
@@ -93,10 +213,9 @@ the convergence ring is in general *not* centred in the frame.
   difference images in the montage.  The masked comparison is
   implemented by `bin/maskedcompare.py`, shared by
   all tests using this criterion.  Inside the ring the residual is
-  the n=8 truncation error of the series, which varies by two orders
-  of magnitude across the dataset (from 2e-3 for weakly lensed
-  systems to 3.4e-1 for `dbl02`, whose images lie near the
-  convergence boundary).  The tests therefore bound each system's
+  the n=8 truncation error of the series, which varies by orders of
+  magnitude across the dataset (from below 1e-3 for weakly lensed
+  systems to above 2e-1 for strongly lensed ones).  The tests therefore bound each system's
   resim-vs-raytrace error by twice the same system's one-step
   truncation error plus a floor (`E ≤ max(2T, 0.025)`, norm over
   pixel count); the floor catches gross misplacement on weakly
@@ -105,21 +224,10 @@ the convergence ring is in general *not* centred in the frame.
   degrades the representation by at most a modest factor — the
   property that makes the ML mode viable.
 
-+ `roulette-vs-raytrace/` (criterion adopted December 2026) uses the
-  same masked criterion to validate the **production setting** of
-  the Roulette model: the nterms-8 image must satisfy
-  `E ≤ max(2T, 0.025)` inside the convergence ring, where T is the
-  error of the finest truncation, nterms 15, against the same
-  raytraced baseline — n=8 must not leave more than a factor two on
-  the table relative to the best the series can do inside the ring.
-  nterms 15 has no finer reference and contributes only its
-  ring-marked difference image to the montage; the mean unmasked
-  relative norms per nterms are reported as information.  The
-  coarser truncations (nterms 3 and 5) are explored without a
-  verdict by `Test/roulette-vs-raytrace/` (created December 2026):
-  a coarse series legitimately exceeds the bound on many systems,
-  which is what convergence means, so a verdict would be
-  meaningless there.  The 82-system dataset comprises the SIE grid
+The 82-system dataset lives in this directory
+  as `dataset.csv`, shared with the sampled and convergence-probe
+  tests (it moved out of `roulette-vs-raytrace/` in December 2026,
+  when four tests came to depend on it); it comprises the SIE grid
   (`sie*`, `sis*`, `sies*`), the SIS point-source family
   (`sis-e/s/t*`, indices `se*`/`ss*`), and the `sisg*` family added
   in December 2026 from the legacy `Test/sis.csv` grid: the 10
@@ -131,25 +239,25 @@ the convergence ring is in general *not* centred in the frame.
   criterion — is undefined (`maskedcompare` fails with a NaN ring
   centre).
 
-+ `sampled-vs-raytrace/` and `sampled-vs-roulette/` (created December
-  2026) validate the `--sampled` backends — the lens potential
-  sampled on the raster with discrete Sobel gradients — against the
-  analytic model, superseding the cross-backend consistency checks
-  of `LegacyTest/SIS` and `LegacyTest/SIE` (the `ss`/`pss`/`fs`/`rs`
-  configurations of the v3.0 era).  Both tests run on the same
-  82-system dataset as `roulette-vs-raytrace/` and compare whole
-  rasters without a mask: the sampled lens is defined everywhere, and
-  in Roulette mode the same series terms dominate the sampled and
-  the plain images inside and outside the convergence ring alike.
-  The raytrace test needs only an absolute tolerance, since
-  Raytrace is exact up to the O(h²) discretisation error of the
-  sampling grid (observed maximum 5.8e-4 at `-Z 600`, bound 2.5e-3).
-  The roulette test needs the relative criterion
-  `E ≤ max(2T, 0.025)` with T measured against exact raytracing,
-  because the discretisation of the amplitudes perturbs the
-  highest-order series terms — the same terms that make the series'
-  own truncation error, which varies by two orders of magnitude
-  across the dataset.
+The `sies*` family (28 rows: the SIE lens rotated in 10° steps
+with one common source) is an **Einstein cross** family,
+redesigned as such in December 2026.  The original design — a
+`SersicSphere` at (0.1, 0), essentially at the lens centre — drew
+near-invisible specks: with the code defaults (Sérsic index 4,
+luminosity 10) the profile is only about one grey level bright at
+the half-light radius, and the dataset schema had no columns to
+tune it.  The redesign adds the `n_sersic` and `luminosity` columns
+to the schema (inert for the Gaussian sources of every other row)
+and places a Sérsic source (index 4, luminosity 500, σ 14) at
+(8, 4) — inside the astroid caustic of an ER-90 lens, off both
+symmetry axes — so each system lenses to four large, distinct
+images (about 5.2k bright pixels in total) instead of a ring.
+The off-axis position keeps the `getXi` iteration away from the
+symmetry-axis trap of [issue #251](https://github.com/CosmoAI-AES/CosmoSim/issues/251):
+the apparent position tracks one image continuously around the
+whole orientation sweep (|ν| = 99–106).  (Like every elliptical
+lens, the SIE is invariant under a 180° rotation, so the 28-row
+sweep contains each configuration twice — o ≡ o+180.)
 
 ```{admonition} AI caveat
 :class: warning

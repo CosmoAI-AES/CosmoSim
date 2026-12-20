@@ -24,6 +24,12 @@
 #                every test script did inline
 # and echoes the interpreter used.
 #
+# If the environment variable COSMOSIM_TEST_INSTALLED is set (by the
+# cibuildwheel test driver bin/cibw_test.py), PYTHONPATH is not
+# touched and the interpreter is taken from the PATH, so that the
+# tests run against the installed wheel instead of the source tree
+# in src/.
+#
 # The tests are meant to run against the local build via the testing
 # environment created by Setup/testvenv.sh.  If that environment is
 # missing, a warning is printed and python3 from the PATH is used as
@@ -34,16 +40,33 @@
 test -n "$rootdir" || rootdir=`( cd \`dirname $0\` && \
         while test ! -e .git -a "\`pwd\`" != "/" ; do cd .. ; done ; \
         pwd )`
-PYTHONPATH=$rootdir/src
-export PYTHONPATH
-if test -x $rootdir/.venv/test/bin/python3
+if test -n "$COSMOSIM_TEST_INSTALLED"
 then
-   PYTHON=$rootdir/.venv/test/bin/python3
+   # Wheel-testing mode (cibuildwheel, see bin/cibw_test.py): the
+   # package under test is the installed wheel, so PYTHONPATH is left
+   # alone - $rootdir/src must NOT be prepended because it would
+   # shadow the installed package with the source tree (which may
+   # even hold a CosmoSimPy module built for a different Python).
+   # The interpreter is the one cibuildwheel installed the wheel for,
+   # i.e. python3/python from the PATH.
+   if command -v python3 >/dev/null 2>&1
+   then
+      PYTHON=python3
+   else
+      PYTHON=python
+   fi
 else
-   echo "Warning: testing environment not found at $rootdir/.venv/test" >&2
-   echo "         - falling back to python3 from the PATH." >&2
-   echo "Create it with:  sh Setup/testvenv.sh" >&2
-   PYTHON=python3
+   PYTHONPATH=$rootdir/src
+   export PYTHONPATH
+   if test -x $rootdir/.venv/test/bin/python3
+   then
+      PYTHON=$rootdir/.venv/test/bin/python3
+   else
+      echo "Warning: testing environment not found at $rootdir/.venv/test" >&2
+      echo "         - falling back to python3 from the PATH." >&2
+      echo "Create it with:  sh Setup/testvenv.sh" >&2
+      PYTHON=python3
+   fi
 fi
 
 # ImageMagick for the montages.  A CONVERT already set by the caller
@@ -68,3 +91,9 @@ fi
 export CONVERT
 
 echo "Python: $PYTHON"
+if test -n "$COSMOSIM_TEST_INSTALLED"
+then
+   # Report where the installed package actually resolves from, so the
+   # test log records that the wheel (not the source tree) was tested.
+   $PYTHON -c "import CosmoSim; print('CosmoSim imported from:', CosmoSim.__file__)"
+fi
