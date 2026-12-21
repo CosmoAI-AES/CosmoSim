@@ -44,6 +44,19 @@ validation suite is currently excluded from the PR gate as well; it
 fails deterministically until the roulette amplitudes table supports
 the orders the test requests, and will be re-included once fixed.)
 
+## Test directories
+
+| Directory | Role | Automation |
+|---|---|---|
+| `Validation/` | deterministic invariant checks | gates PRs (`prbuild.yml`); runs in wheel tests |
+| `RegressionTest/` | image-baseline regression tests | advisory; runs on `main` pushes and in wheel tests |
+| `Test/` | ad hoc review and manual analysis — exploratory tests and report generators with no pass/fail verdict (see `Test/README.md`) | never — no CI workflow or automated test driver may reference it |
+
+New automated tests go to `Validation/` (deterministic invariants)
+or `RegressionTest/` (image baselines, advisory).  Anything that
+cannot produce a pass/fail verdict belongs in `Test/` and stays out
+of automation.
+
 ## Releases
 
 Releases are **tag-driven**; the version tag is the single source of
