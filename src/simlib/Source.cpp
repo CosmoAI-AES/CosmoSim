@@ -8,7 +8,7 @@
 #include "cosmosim/Source.h"
 #include "simaux.h"
 
-#include <thread>
+#include <omp.h>
 
 Source::~Source() {
    if (DEBUG>1) std::cout << "[Source] Destructor " << this->idString() << std::endl ;
@@ -39,16 +39,13 @@ cv::Mat Source::getImage() {
 
 /* drawParallel() split the image into chunks to draw it in parallel using drawSource() */
 void Source::drawParallel(cv::Mat& dst){
-    int n_threads = std::thread::hardware_concurrency();
-    std::vector<std::thread> threads_vec;
-    for (int i = 0; i < n_threads; i++) {
-        int begin = dst.rows / n_threads * i;
-        int end = dst.rows / n_threads * (i + 1);
-        std::thread t([begin, end, &dst, this]() { this->drawSource(begin, end, dst ); });
-        threads_vec.push_back(std::move(t));
-    }
-    for (auto& thread : threads_vec) {
-        thread.join();
+    #pragma omp parallel
+    {
+        int tid = omp_get_thread_num() ;
+        int n_threads = omp_get_num_threads() ;
+        int begin = dst.rows / n_threads * tid ;
+        int end = dst.rows / n_threads * ( tid + 1 ) ;
+        this->drawSource( begin, end, dst ) ;
     }
 }
 
