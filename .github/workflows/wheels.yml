@@ -29,6 +29,15 @@ on:
    # See issue #271 for build speed-up work.
    workflow_call:
    workflow_dispatch:
+   # Nightly canary (issue #271 item 2): scheduled workflows run on
+   # the default branch only, so this activates upon merge.  The
+   # canary keeps the sdist conan cache warm - GitHub evicts caches
+   # unused for 7 days, and the sdist job otherwise runs on release
+   # tags only, so its cache would always be evicted by the time it
+   # was needed - and builds one wheel as a packaging canary.  The
+   # full matrix below is guarded off for scheduled runs.
+   schedule:
+      - cron: "30 2 * * *"
 
 concurrency:
    group: ${{ github.workflow }}-${{ github.ref }}
@@ -39,7 +48,18 @@ jobs:
 
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
+    # The nightly canary runs the sdist plus one wheel only
+    # (canary_wheel below), not this 4-5h matrix.
+    if: github.event_name != 'schedule'
     runs-on: ${{ matrix.os }}
+    # Hang detector, not a cost cap (issue #271 item 5): the observed
+    # cold worst case is about 3-4h (conan from source plus 15 wheels
+    # built and tested).  The limit counts execution on the runner,
+    # not queue time, so capacity queuing is unaffected.  Weather is
+    # handled by `gh run rerun --failed`; a genuine hang re-fails
+    # identically and fast.  Evidence survives, because the
+    # test-results upload below is `if: always()`.
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
@@ -113,8 +133,27 @@ jobs:
   build_sdist:
     name: Build source distribution
     runs-on: ubuntu-latest
+    # ~55-70 min cold - the conan source build dominates; the cache
+    # below plus the nightly canary turns that into minutes on
+    # release builds (issue #271 items 2 and 5).
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
+
+      # Cache the conan package store (issue #271 item 2): without it,
+      # every sdist build pays the full conan source build of
+      # OpenCV/symengine.  Keyed like the matrix jobs above.  This is
+      # only worthwhile because the nightly canary refreshes the
+      # cache well inside GitHub's 7-day-unused eviction window - a
+      # release-tag-only cache would always be evicted by the time it
+      # was needed.
+      - name: Cache conan packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.conan2/p
+          key: sdist-conan-${{ hashFiles('pyproject.toml', 'conanfile.py', 'Setup/conan_win_profile.py') }}
+          restore-keys: |
+            sdist-conan-
 
       - name: Build Project
         uses: ./.github/actions/build
@@ -130,3 +169,45 @@ jobs:
           name: cibw-sdist
           path: dist/*.tar.gz
 
+  canary_wheel:
+    name: Nightly canary wheel (cp313-manylinux)
+    # The packaging canary of the nightly schedule (see the `schedule`
+    # trigger above): one wheel through the full pipeline, like the
+    # merge-time smoke (wheelsmoke.yml), cheap enough for a nightly.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+           python-version: '3.13'
+
+      - name: Upgrade pip
+        run: |
+           python --version
+           python -m pip install --upgrade pip
+
+      - name: Install cibuildwheel
+        run: python -m pip install cibuildwheel>=4.3
+
+      # One representative target: CPython 3.13 on manylinux x86_64.
+      - name: Build one wheel
+        run: python -m cibuildwheel --output-dir wheelhouse
+        env:
+          CIBW_BUILD: cp313-manylinux_x86_64
+          # Tells bin/cibw_test.py where the project lives on the
+          # host, so the Linux container can copy its test results
+          # back out (see pyproject.toml and bin/cibw_test.py).
+          COSMOSIM_TEST_HOST_PROJECT: ${{ github.workspace }}
+
+      # The per-wheel test evidence, as in the matrix job above:
+      # `if: always()` so a canary failure still ships its evidence.
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: cibw-test-results-canary
+          path: cibw-test-results/
+          if-no-files-found: ignore
