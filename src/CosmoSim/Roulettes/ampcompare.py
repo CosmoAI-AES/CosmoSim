@@ -79,7 +79,7 @@ VARSYM = { "x": sympy.Symbol( "x", real = True ),
 FSUB = { VARSYM["f"]: 1 / ( 1 + sympy.Symbol( "u", positive = True ) ) }
 
 # Defaults for the hybrid strategy.
-NPOINTS = 5       # random sample points per amplitude
+NPOINTS = 8      # random sample points per amplitude
 SYMORDER = 1      # symbolic check for m <= SYMORDER by default.
                   # The full simplification is fast for identical
                   # expressions, but can be extremely slow for
@@ -115,7 +115,7 @@ def readTable( fn ):
                            sympy.sympify( parts[3], locals = VARSYM ) )
     return table
 
-def samplePoints( npoints, seed=20261218 ):
+def samplePoints( npoints, seed=None ):
     """!
     @brief Generate random rational sample points as mpmath values.
 
@@ -128,7 +128,10 @@ def samplePoints( npoints, seed=20261218 ):
     @param seed the seed of the random generator
     @return a list of dicts of variable name -> mpmath value
     """
-    rng = random.Random( seed )
+    if seed is None:
+        rng = random.Random( )
+    else:
+        rng = random.Random( seed )
     points = []
     for _ in range( npoints ):
         points.append( {
@@ -274,6 +277,8 @@ def main():
     parser.add_argument( "--points", type = int, default = NPOINTS,
                         help = f"number of sample points "
                                f"(default {NPOINTS})" )
+    parser.add_argument( "--seed", type = int, default = None,
+                        help = "seed for the PRNG" )
     parser.add_argument( "--symorder", type = int, default = SYMORDER,
                         help = f"symbolic check by default for m <= M "
                                f"(default {SYMORDER})" )
@@ -296,7 +301,7 @@ def main():
     missing2 = k1 - k2
     missing1 = k2 - k1
 
-    points = samplePoints( args.points )
+    points = samplePoints( args.points, seed=args.seed )
     for key in sorted( k1 & k2 ):
         start = time.time()
         for idx, name in ( (0, "alpha"), (1, "beta") ):
