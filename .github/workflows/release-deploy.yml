@@ -29,6 +29,17 @@ description: |
   workflow validation time -- and exported as the `route` job
   output.
 
+  Manual runs (workflow_dispatch) add a republish path:
+
+  - destination: force the upload to testpypi or pypi regardless of
+    the ref name (auto = the tag-name routing above).  Used to
+    publish, say, a beta to the production server, or to verify the
+    PyPI trusted-publisher setup.  Manual runs never create a
+    GitHub release: that belongs to the tag-push run alone.
+  - build-run-id: reuse the wheels/sdist artifacts from an earlier
+    workflow run instead of rebuilding (artifacts are retained for
+    the default period).  Empty = build fresh.
+
   Replaces pypideploy.yml, pypitest.yml and release.yml (branch-push
   and uncoordinated tag triggers).
 
@@ -36,42 +47,65 @@ on:
   push:
     tags: [ "v*" ]
   workflow_dispatch:
+    inputs:
+      destination:
+        description: "Upload destination (auto = route by ref name)"
+        type: choice
+        options: [ "auto", "testpypi", "pypi" ]
+        default: "auto"
+      build-run-id:
+        description: "Optional: reuse artifacts from this workflow run instead of rebuilding"
+        default: ""
 
 # No workflow-level concurrency group here: the build job calls the
 # reusable wheels.yml workflow, and a concurrency group on the caller
 # deadlocks the called jobs (they wait on the group the caller's own
-# run already holds; GitHub cancels with "deadlock was detected").
+# run already holds; GitHub cancels with "deadlock is detected").
 # Tag pushes are rare and each tag is its own ref, so a group adds
 # nothing here anyway.
 
 jobs:
 
   build:
+    # Skipped on manual republish runs that reuse artifacts.
+    if: ${{ !inputs.build-run-id }}
     uses: ./.github/workflows/wheels.yml
 
   route:
-    name: Decide destination from the tag name
+    name: Decide destination
     needs: build
+    if: ${{ !cancelled() }}   # runs also when build was skipped (reuse)
     runs-on: ubuntu-latest
     outputs:
+      destination: ${{ steps.decide.outputs.destination }}
       is_final: ${{ steps.decide.outputs.is_final }}
     steps:
       - name: decide
         id: decide
         env:
           TAG: ${{ github.ref_name }}
+          OVERRIDE: ${{ inputs.destination }}
         run: |
           if [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] ; then
+            is_final=true
             echo "Final release tag: $TAG"
-            echo "is_final=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Pre-release tag: $TAG"
-            echo "is_final=false" >> "$GITHUB_OUTPUT"
+            is_final=false
+            echo "Pre-release tag or manual ref: $TAG"
+          fi
+          echo "is_final=$is_final" >> "$GITHUB_OUTPUT"
+          if [ "$OVERRIDE" = "pypi" ] || [ "$OVERRIDE" = "testpypi" ] ; then
+            echo "Manual destination override: $OVERRIDE"
+            echo "destination=$OVERRIDE" >> "$GITHUB_OUTPUT"
+          elif [ "$is_final" = "true" ] ; then
+            echo "destination=pypi" >> "$GITHUB_OUTPUT"
+          else
+            echo "destination=testpypi" >> "$GITHUB_OUTPUT"
           fi
 
   testpypi:
     name: Upload to TestPyPI (pre-release)
-    if: needs.route.outputs.is_final == 'false'
+    if: ${{ (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.route.outputs.destination == 'testpypi' }}
     needs: [build, route]
     runs-on: ubuntu-latest
     environment:
@@ -79,37 +113,63 @@ jobs:
       url: https://test.pypi.org/p/CosmoSim
     permissions:
       id-token: write
+      actions: read
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Download artifacts (built in this run)
+        if: ${{ !inputs.build-run-id }}
+        uses: actions/download-artifact@v8
         with:
-          # unpacks all CIBW artifacts (wheels + sdist) into dist/
           pattern: cibw-*
           path: dist
           merge-multiple: true
+      - name: Download artifacts (from run ${{ inputs.build-run-id }})
+        if: ${{ inputs.build-run-id }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cibw-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ inputs.build-run-id }}
+          github-token: ${{ github.token }}
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
-    name: Upload to PyPI (final release)
-    if: needs.route.outputs.is_final == 'true'
+    name: Upload to PyPI
+    if: ${{ (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.route.outputs.destination == 'pypi' }}
     needs: [build, route]
     runs-on: ubuntu-latest
     environment:
       name: pypi-release
     permissions:
       id-token: write
+      actions: read
     steps:
-      - uses: actions/download-artifact@v8
+      - name: Download artifacts (built in this run)
+        if: ${{ !inputs.build-run-id }}
+        uses: actions/download-artifact@v8
         with:
           pattern: cibw-*
           path: dist
           merge-multiple: true
+      - name: Download artifacts (from run ${{ inputs.build-run-id }})
+        if: ${{ inputs.build-run-id }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cibw-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ inputs.build-run-id }}
+          github-token: ${{ github.token }}
       - uses: pypa/gh-action-pypi-publish@release/v1
 
   github-release:
     name: Release on github
-    if: needs.route.outputs.is_final == 'true'
+    # Final tags only, and never on manual republish runs: the GitHub
+    # release is created once, by the tag-push run, after the PyPI
+    # upload has succeeded.
+    if: ${{ needs.route.outputs.is_final == 'true' && !inputs.build-run-id }}
     needs: pypi
     runs-on: ubuntu-latest
     permissions:

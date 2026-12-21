@@ -43,6 +43,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y imagemagick
       - uses: actions/checkout@v7
+      - name: Guard - automated testing must not reference the manual test dir
+        shell: bash
+        run: |
+          # The Test directory is for ad hoc review and manual analysis
+          # only (see CONTRIBUTING.md).  Fail if any workflow wires it
+          # into CI.  The needle below is quote-split so this guard does
+          # not match its own text; the regex prefix prevents false
+          # matches on RegressionTest/.
+          if grep -rnE "(^|[^A-Za-z])Tes""t/" .github/workflows/*.yml ; then
+            echo "ERROR: a workflow references the manual ad hoc test directory; see the Test directories policy in CONTRIBUTING.md"
+            exit 1
+          fi
       - name: Setup Python 3.x
         uses: actions/setup-python@v7
         with:

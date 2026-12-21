@@ -26,11 +26,6 @@ issue number:
 There are no long-lived `release/*` branches — released states are
 recorded by version tags, which point into `main`.
 
-> **Transition note:** the `develop` branch remains active for
-> ongoing work until it is folded into `main` via a final pull
-> request; new, cleanly-scoped work should target `main` via PR
-> already.
-
 ## Pull requests
 
 1. Branch off `main`, do the work in small commits.
@@ -44,10 +39,23 @@ recorded by version tags, which point into `main`.
 The regression tests are **advisory**: they are known to fail
 inconsistently across platforms due to numerical noise, so they do
 not run on PRs and do not gate merges.  They run on pushes to `main`
-and `develop` for manual evaluation.  (The `roulette-vs-raytrace`
+for manual evaluation.  (The `roulette-vs-raytrace`
 validation suite is currently excluded from the PR gate as well; it
 fails deterministically until the roulette amplitudes table supports
 the orders the test requests, and will be re-included once fixed.)
+
+## Test directories
+
+| Directory | Role | Automation |
+|---|---|---|
+| `Validation/` | deterministic invariant checks | gates PRs (`prbuild.yml`); runs in wheel tests |
+| `RegressionTest/` | image-baseline regression tests | advisory; runs on `main` pushes and in wheel tests |
+| `Test/` | ad hoc review and manual analysis — exploratory tests and report generators with no pass/fail verdict (see `Test/README.md`) | never — no CI workflow or automated test driver may reference it |
+
+New automated tests go to `Validation/` (deterministic invariants)
+or `RegressionTest/` (image baselines, advisory).  Anything that
+cannot produce a pass/fail verdict belongs in `Test/` and stays out
+of automation.
 
 ## Releases
 

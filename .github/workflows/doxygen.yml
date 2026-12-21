@@ -10,7 +10,7 @@ description: |
 
 on:
    push:
-      branches: [ main, develop, opencode/doxygen ]
+      branches: [ main, opencode/doxygen ]
    workflow_dispatch:
 
 permissions:
