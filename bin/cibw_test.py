@@ -42,6 +42,8 @@ What it does, in order:
    cannot pass on any compiler but the one that made the
    baseline, and the highest-order amplitudes are
    compiler-dependent cancellation noise - issue #262).  The
+   amplitudes generators require the fork start method and are
+   skipped on Windows (see run_regression).  The
    verdict is the exit status of the comparison.  Regression
    failures are fatal (COSMOSIM_TEST_REGRESSION, default hard);
    see below.
@@ -310,6 +312,13 @@ def run_regression(name, build_dir, bash, env):
     provides its own driver: one invocation whose exit status is
     the verdict, with the *.status files as the evidence.
 
+    The amplitudes test is skipped on Windows: its generators pin
+    the fork start method, which Windows does not provide (spawn
+    only), so they cannot run there at all - the pin raises
+    ValueError immediately rather than deadlocking the pool (see
+    the generators' __main__ guards and
+    RegressionTest/amplitudes/runtest.sh).
+
     The others (baseline.config; image tests) are dispatched
     through bin/makeimages.sh and bin/comparetest.sh - the image
     comparison goes through bin/compareimages.sh against the
@@ -319,6 +328,12 @@ def run_regression(name, build_dir, bash, env):
     tdir = REGRESSION_PARENT / name
     rdir = build_dir / "regression" / name
     rdir.mkdir(parents=True, exist_ok=True)
+
+    if name == "amplitudes" and os.name == "nt":
+        print("[regression amplitudes] SKIP on Windows: the "
+              "generators require the fork start method, which "
+              "Windows does not provide")
+        return True
 
     if (tdir / "runtest.sh").is_file():
         status = run_logged([bash, "runtest.sh"], tdir,
