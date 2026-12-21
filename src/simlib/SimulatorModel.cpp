@@ -6,7 +6,7 @@
 #include "cosmosim/Simulator.h"
 #include "simaux.h"
 
-#include <thread>
+#include <omp.h>
 #include <pybind11/pybind11.h>
 namespace py = pybind11;
 
@@ -154,18 +154,16 @@ void SimulatorModel::updateInner( ) {
 
 /* This just splits the image space in chunks and runs distort() in parallel */
 void SimulatorModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
-    int n_threads = std::thread::hardware_concurrency() ;
     if (DEBUG) {
-       std::cout << "[SimulatorModel::parallelDistort] " << n_threads << " threads (maskMode="
+       std::cout << "[SimulatorModel::parallelDistort] " << omp_get_max_threads() << " OpenMP threads (maskMode="
                  << maskMode << ")\n" 
                  << "[SimulatorModel::parallelDistort] etaOffset=" << etaOffset 
 		 << "; nu=" << nu << "; eta" << eta 
 		 << "; referenceXi=" << referenceXi << std::endl ;
     }
 
-    std::vector<std::thread> threads_vec;
     double maskRadius = getMaskRadius() ;
-    int lower=0, rng=dst.rows, rng1 ; 
+    int lower=0, rng=dst.rows ; 
     if ( maskMode ) {
         double mrng ;
         cv::Point2d origin = getXi() ;
@@ -180,18 +178,15 @@ void SimulatorModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
     } else if (DEBUG) {
         std::cout << "[SimulatorModel] No mask \n" ;
     } 
-    rng1 = ceil( (double) rng / (double) n_threads ) ;
-    if (DEBUG) std::cout << "[SimulatorModel::parallelDistort] lower=" << lower << "; rng=" << rng
-            << "; rng1=" << rng1 << std::endl ;
-    for (int i = 0; i < n_threads; i++) {
-        int begin = lower+rng1*i, end = begin+rng1 ;
+    /* Each OpenMP thread takes the same contiguous chunk of rows the
+     * std::thread code used to: one ceil(rng/n) block, clamped at the
+     * bottom of the image - identical partition, identical output. */
+    #pragma omp parallel
+    {
+        int rng1 = ceil( (double) rng / (double) omp_get_num_threads() ) ;
+        int begin = lower + rng1*omp_get_thread_num(), end = begin + rng1 ;
         if ( end > dst.rows ) end = dst.rows ;
-        std::thread t([begin, end, src, &dst, this]() { distort(begin, end, src, dst); });
-        threads_vec.push_back(std::move(t));
-    }
-
-    for (auto& thread : threads_vec) {
-        thread.join();
+        distort( begin, end, src, dst ) ;
     }
 }
 

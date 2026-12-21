@@ -4,7 +4,7 @@
 
 #include <cmath>
 #include <iostream>
-#include <thread>
+#include <omp.h>
 #include "simaux.h"
 
 cv::Point2d RaytraceModel::calculateEta( cv::Point2d xi ) {
@@ -75,27 +75,21 @@ void RaytraceModel::undistort(const cv::Mat& src, cv::Mat& dst) {
 
 /* This just splits the image space in chunks and runs distort() in parallel */
 void RaytraceModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
-    int n_threads = std::thread::hardware_concurrency();
-
-    std::vector<std::thread> threads_vec;
-    int lower=0, rng=dst.rows, rng1 ; 
-
     if (DEBUG) {
-       std::cout << "[RaytraceModel::parallelDistort] " << lens->idString() 
+       std::cout << "[RaytraceModel::parallelDistort] " << lens->idString()
           << " (" << source->idString() << ")\n" ;
     }
 
-    rng1 = ceil( (double) rng / (double) n_threads ) ;
-
-    for (int i = 0; i < n_threads; i++) {
-        int begin = lower+rng1*i, end = begin+rng1 ;
+    /* Each OpenMP thread takes the same contiguous chunk of rows the
+     * std::thread code used to: one ceil(rows/n) block, clamped at the
+     * bottom of the image - identical partition, identical output. */
+    #pragma omp parallel
+    {
+        int rng = dst.rows ;
+        int rng1 = ceil( (double) rng / (double) omp_get_num_threads() ) ;
+        int begin = rng1*omp_get_thread_num(), end = begin + rng1 ;
         if ( end > dst.rows ) end = dst.rows ;
-        std::thread t([begin, end, src, &dst, this]() { distort(begin, end, src, dst); });
-        threads_vec.push_back(std::move(t));
-    }
-
-    for (auto& thread : threads_vec) {
-        thread.join();
+        distort( begin, end, src, dst ) ;
     }
 }
 

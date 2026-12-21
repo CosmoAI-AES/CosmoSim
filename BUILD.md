@@ -23,6 +23,13 @@ and the `[tool.cibuildwheel.windows]` section of `pyproject.toml`, which
 disables OpenCV's ffmpeg/video support so the build avoids the flaky
 from-source ffmpeg/libaom compile on MSVC.
 
+The C++ core parallelises with OpenMP (issue #133) and the build requires
+it.  On Linux (`libgomp`, with gcc) and Windows (`vcomp`, with MSVC) the
+runtime ships with the compiler; on macOS, Apple clang has none - install
+it with `brew install libomp`, and note that CMake needs
+`-DOpenMP_ROOT=$(brew --prefix libomp)` to find it (`Setup/build.sh`
+passes this automatically; the `wheels.yml` workflow does the same in CI).
+
 `Setup/build.sh` sets up its own build environment (`.venv/build`, build
 tooling only, from `requirements-build.txt`) and installs the compiled
 python module into `src/`; the testing environment created by

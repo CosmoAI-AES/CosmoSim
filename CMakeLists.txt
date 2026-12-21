@@ -10,6 +10,10 @@ message("Using conan ")
 
 find_package(OpenCV CONFIG REQUIRED)
 find_package(SymEngine CONFIG REQUIRED)
+# OpenMP (issue #133): REQUIRED, not a fallback - Linux (libgomp) and
+# Windows (vcomp) ship the runtime with the compiler; macOS needs brew's
+# libomp (Setup/build.sh and wheels.yml pass -DOpenMP_ROOT for it).
+find_package(OpenMP REQUIRED)
 find_package(Python COMPONENTS Development Interpreter)
 
 message("OpenCV_LIBS=${OpenCV_LIBS}")
