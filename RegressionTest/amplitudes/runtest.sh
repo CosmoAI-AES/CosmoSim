@@ -1,43 +1,30 @@
 #! /bin/sh
 # (C) 2026: Hans Georg Schaathun <georg+professor@schaathun.net>
-#
-# Amplitude regression test (issues #257 and #258).
-#
-# The amplitude generators (CosmoSim.Roulettes for PM and SIS,
-# CosmoSim.Roulettes.sie for the SIE, CosmoSim.Roulettes.fastsie
-# for the fast SIE) must reproduce the committed baselines byte
-# for byte, after sorting: amplitude files change rarely, even in
-# syntax, so a byte-exact plain diff is both fast and absolute
-# (issue #257 discussion).  In the rare event that a generator's
-# syntax changes within algebraic equivalence, the discrepancy is
-# reviewed manually - Test/amplitudes compares algebraically,
-# including against the published release tables - and the
-# baseline is updated.  There is deliberately no way to regenerate
-# a baseline here: a missing or outdated baseline must fail the
-# test, not heal itself.  To update a baseline after review: run
-# the generator, sort its output, and commit it as <stem>.baseline.
-#
-# Low orders only (issue #257), so the test runs quickly: pm/sis
-# at order 25 and SIE at order 5, a few minutes in total,
-# dominated by the slow SIE generator.  High-order comparisons
-# belong to the ad hoc cross-check in Test/amplitudes (issue
-# #258).  The baselines assume the printing of sympy 1.14; the
-# test environments pin sympy accordingly (requirements.txt and
-# cibuildwheel's test-requires in pyproject.toml).
-#
-# For each check <stem>: the verdict is written to <stem>.status
-# ("Regression test succeeds" or "Amplitudes discrepancy"), the
-# sorted generated table is kept as <stem>.new for inspection,
-# and any difference is shown on stdout.  The script exits
-# non-zero if any check fails.
-#
-# This is the single entry point, used by hand, by the
-# regressiontest.yml workflow, and by the cibuildwheel test
-# driver (bin/cibw_test.py), on Linux, macOS, and Windows
-# (Git Bash) alike.
-#
-# Usage:  sh runtest.sh [stem ...]
-#         (default: all four checks)
+
+"""
+Regression test for roulettes amplitude generators.
+
+Validates the s CosmoSim.Roulettes module, with scripts
++ CosmoSim.Roulettes for PM and SIS
++ CosmoSim.Roulettes.sie for SIE (legacy)
++ CosmoSim.Roulettes.fastsie for SIE (current)
+
+The generator output is required to match the baseline byte
+for byte.  Accidental regression is presumed to be extremely
+rare, and can be handled manually.
+
+Algebraic equivalence testing is provided under Test/amplitudes.
+
+This is the single entry point for all use of the test.
+Usage:  sh runtest.sh [stem ...]
+        (default: all four checks)
+
+For each check <stem>: the verdict is written to <stem>.status
+("Regression test succeeds" or "Amplitudes discrepancy"), the
+sorted generated table is kept as <stem>.new for inspection,
+and any difference is shown on stdout.  The script exits
+non-zero if any check fails.
+"""
 
 cd `dirname $0` || exit 1
 . ../../bin/env.sh
