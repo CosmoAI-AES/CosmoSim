@@ -147,11 +147,11 @@ class Resim(GenericSim):
         coefs = RouletteAmplitudes(cols)
 
         nterms0 = self.param.get( ( "simulator", "nterms" ) )
-        self.nterms = coefs.getNterms()
+        self.nterms = int( coefs.getNterms() )
         if self.verbose: print( "[loadData] deduced nterms =", self.nterms )
-        if nterms0 is not None && nterms0 < self.nterms:
-            self.nterms = nterms0
-            if self.verbose: print( "[loadData] arguments override nterms =", nterms0 )
+        if nterms0 is not None and int(nterms0) < self.nterms:
+            self.nterms = int(nterms0)
+            if self.verbose: print( "[loadData] arguments override nterms =", self.nterms )
 
         self.sim.setNterms( self.nterms )
 
