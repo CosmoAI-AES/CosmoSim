@@ -62,7 +62,12 @@ Environment variables:
                             off  - skip the regression tests
   COSMOSIM_TEST_DIRS        optional space-separated list of test
                             directory names (regression or
-                            validation); default: all of them
+                            validation); default: all of them.  Every
+                            entry must name a test directory the
+                            driver could run - an entry matching
+                            nothing, or a selection that leaves no
+                            test to run, is fatal rather than a
+                            silent no-op (issue #268)
   COSMOSIM_TEST_EXCLUDE     optional space-separated test directories
                             to skip (default: none).  Kept for
                             expected-to-fail probes like roulettes-5
@@ -198,28 +203,66 @@ def selected(names):
             if n not in skip and (not pick or n in pick)]
 
 
-def regression_dirs():
+def regression_candidates():
     """RegressionTest subdirectories with a committed test: a
     runtest.sh (self-contained tests with their own driver, like
     amplitudes/ and rouletteoutput/) or a baseline.config (image
     tests, driven by makeimages.sh and comparetest.sh).  This is
-    exactly the set run by regressiontest.yml."""
+    exactly the set run by regressiontest.yml.  The unfiltered
+    set; regression_dirs() applies the selection."""
     if not REGRESSION_PARENT.is_dir():
         return []
-    dirs = [d for d in sorted(REGRESSION_PARENT.iterdir())
+    return [d.name for d in sorted(REGRESSION_PARENT.iterdir())
             if d.is_dir()
             and ((d / "baseline.config").is_file()
                  or (d / "runtest.sh").is_file())]
-    return selected([d.name for d in dirs])
+
+
+def regression_dirs():
+    """The regression tests to run: the candidates that survive the
+    COSMOSIM_TEST_DIRS / COSMOSIM_TEST_EXCLUDE selection."""
+    return selected(regression_candidates())
+
+
+def validation_candidates():
+    """Validation subdirectories with a test.sh.  The unfiltered
+    set; validation_dirs() applies the selection."""
+    if not VALIDATION_PARENT.is_dir():
+        return []
+    return [d.name for d in sorted(VALIDATION_PARENT.iterdir())
+            if d.is_dir() and (d / "test.sh").is_file()]
 
 
 def validation_dirs():
-    """Validation subdirectories with a test.sh."""
-    if not VALIDATION_PARENT.is_dir():
-        return []
-    dirs = [d for d in sorted(VALIDATION_PARENT.iterdir())
-            if d.is_dir() and (d / "test.sh").is_file()]
-    return selected([d.name for d in dirs])
+    """The validation tests to run: the candidates that survive the
+    selection."""
+    return selected(validation_candidates())
+
+
+def check_selection():
+    """Verify the COSMOSIM_TEST_DIRS selection (issue #268).
+
+    A filter that (partially) matches nothing is a typo, and a
+    driver that then runs fewer tests - or none - while still
+    reporting OVERALL: PASS would silently defeat the hard
+    regression gate.  So: every entry must name a test directory
+    the driver could run, and filter plus exclusion must leave at
+    least one test.  Returns True when the selection is sound;
+    prints a FATAL line and returns False otherwise."""
+    pick = os.environ.get("COSMOSIM_TEST_DIRS", "").split()
+    if not pick:
+        return True
+    known = set(regression_candidates()) | set(validation_candidates())
+    unknown = [p for p in pick if p not in known]
+    if unknown:
+        print("FATAL: COSMOSIM_TEST_DIRS names no test directory: "
+              + " ".join(unknown))
+        return False
+    if not (regression_dirs() or validation_dirs()):
+        print("FATAL: COSMOSIM_TEST_DIRS and COSMOSIM_TEST_EXCLUDE "
+              "select no test to run")
+        return False
+    return True
 
 
 # ----------------------------------------------------------------------
@@ -339,6 +382,9 @@ def main():
               " using soft")
         regression_policy = "soft"
 
+    if not check_selection():
+        return 2
+
     bash = find_bash()
     if not bash:
         print("FATAL: no POSIX shell (bash) found for the test scripts")
@@ -364,8 +410,11 @@ def main():
 
     env = child_env()
 
+    regs = regression_dirs()
+    vals = validation_dirs()
+
     if regression_policy != "off":
-        for name in regression_dirs():
+        for name in regs:
             if run_regression(name, build_dir, bash, env):
                 summary.append(f"REGRESSION {name}: PASS")
             else:
@@ -374,12 +423,16 @@ def main():
     else:
         summary.append("REGRESSION: skipped (policy off)")
 
-    for name in validation_dirs():
+    for name in vals:
         if run_validation(name, build_dir, bash, env):
             summary.append(f"VALIDATION {name}: PASS")
         else:
             failures.append(f"validation/{name}")
             summary.append(f"VALIDATION {name}: FAIL")
+
+    summary.append(f"Tests run: "
+                   f"{len(regs) if regression_policy != 'off' else 0}"
+                   f" regression, {len(vals)} validation")
 
     elapsed = int(time.time() - start)
     summary.append("")
