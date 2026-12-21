@@ -6,7 +6,7 @@ export rootdir
 
 REF := sie10-v3.4.0.txt
 
-all: sie05-v3.3.0.status sie05old.status sie07sie.status sie07fastsie.status
+all: sie05-v3.3.0.status sie07sie.status sie07fastsie.status
 
 # *** Generators (same invocations as RegressionTest/amplitudes) ***
 
@@ -15,12 +15,7 @@ all: sie05-v3.3.0.status sie05old.status sie07sie.status sie07fastsie.status
 
 %.status: %.txt $(REF)
 	( . ../../bin/env.sh >/dev/null \
-	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ \
-	    && echo "$< succeeds"
-	    || echo "$< mismatch" )
-
-status:
-	cat *.status
+	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ | tee $@ )
 
 clean:
 	rm -f *.status

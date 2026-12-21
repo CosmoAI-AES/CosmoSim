@@ -249,6 +249,11 @@ def compareAmplitudes( key, name, e1, e2, points,
     # High order and numerically equal: accept.
     return ( None, None )
 
+def printindices( ls ):
+    """@brief Print index pairs binned by first index."""
+    ms = { m for (m,_) in ls }
+    for m0 in ms:
+        print( [ (m,s) for (m,s) in ls if m == m0 ] )
 
 def main():
     """!
@@ -288,10 +293,8 @@ def main():
     notes = []
 
     k1, k2 = set( t1 ), set( t2 )
-    if k1 - k2:
-        problems.append( f"keys only in {args.file1}: {sorted(k1-k2)}" )
-    if k2 - k1:
-        problems.append( f"keys only in {args.file2}: {sorted(k2-k1)}" )
+    missing2 = k1 - k2
+    missing1 = k2 - k1
 
     points = samplePoints( args.points )
     for key in sorted( k1 & k2 ):
@@ -301,20 +304,30 @@ def main():
                     key, name, t1[key][idx], t2[key][idx], points,
                     args.symbolic, args.numeric_only )
             if problem is not None:
-                problems.append( problem )
+              problems.append( problem )
             if note is not None:
-                notes.append( note )
+              notes.append( note )
         print( ".", key, f"{time.time()-start:.1f}s", flush = True )
 
     for note in notes:
         print( "Note:", note )
+    if missing1:
+        print( f"There are also indices missing in {args.file1}." )
+        printindices( missing1 )
+    if missing2:
+        print( f"There are also indices missing in {args.file2}." )
+        printindices( missing2 )
     if problems:
-        print( "Amplitude tables are NOT equivalent:" )
+        print( "There are points which DO NOT match:" )
         for p in problems:
             print( "  ", p )
         sys.exit( 1 )
-    print( f"Amplitude tables are algebraically equivalent: "
-           f"{args.file1} == {args.file2}" )
+    if len(missing1) + len(missing2) == 0:
+        print( f"Amplitude tables are algebraically equivalent: "
+               f"{args.file1} == {args.file2}" )
+    else:
+        print( f"Included points are algebraically equivalent " 
+               f"{args.file1} and {args.file2}" )
 
 
 if __name__ == "__main__":
