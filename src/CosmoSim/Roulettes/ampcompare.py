@@ -79,7 +79,7 @@ VARSYM = { "x": sympy.Symbol( "x", real = True ),
 FSUB = { VARSYM["f"]: 1 / ( 1 + sympy.Symbol( "u", positive = True ) ) }
 
 # Defaults for the hybrid strategy.
-NPOINTS = 5       # random sample points per amplitude
+NPOINTS = 8      # random sample points per amplitude
 SYMORDER = 1      # symbolic check for m <= SYMORDER by default.
                   # The full simplification is fast for identical
                   # expressions, but can be extremely slow for
@@ -115,7 +115,7 @@ def readTable( fn ):
                            sympy.sympify( parts[3], locals = VARSYM ) )
     return table
 
-def samplePoints( npoints, seed=20261218 ):
+def samplePoints( npoints, seed=None ):
     """!
     @brief Generate random rational sample points as mpmath values.
 
@@ -128,7 +128,10 @@ def samplePoints( npoints, seed=20261218 ):
     @param seed the seed of the random generator
     @return a list of dicts of variable name -> mpmath value
     """
-    rng = random.Random( seed )
+    if seed is None:
+        rng = random.Random( )
+    else:
+        rng = random.Random( seed )
     points = []
     for _ in range( npoints ):
         points.append( {
@@ -249,6 +252,11 @@ def compareAmplitudes( key, name, e1, e2, points,
     # High order and numerically equal: accept.
     return ( None, None )
 
+def printindices( ls ):
+    """@brief Print index pairs binned by first index."""
+    ms = { m for (m,_) in ls }
+    for m0 in ms:
+        print( [ (m,s) for (m,s) in ls if m == m0 ] )
 
 def main():
     """!
@@ -269,6 +277,8 @@ def main():
     parser.add_argument( "--points", type = int, default = NPOINTS,
                         help = f"number of sample points "
                                f"(default {NPOINTS})" )
+    parser.add_argument( "--seed", type = int, default = None,
+                        help = "seed for the PRNG" )
     parser.add_argument( "--symorder", type = int, default = SYMORDER,
                         help = f"symbolic check by default for m <= M "
                                f"(default {SYMORDER})" )
@@ -288,12 +298,10 @@ def main():
     notes = []
 
     k1, k2 = set( t1 ), set( t2 )
-    if k1 - k2:
-        problems.append( f"keys only in {args.file1}: {sorted(k1-k2)}" )
-    if k2 - k1:
-        problems.append( f"keys only in {args.file2}: {sorted(k2-k1)}" )
+    missing2 = k1 - k2
+    missing1 = k2 - k1
 
-    points = samplePoints( args.points )
+    points = samplePoints( args.points, seed=args.seed )
     for key in sorted( k1 & k2 ):
         start = time.time()
         for idx, name in ( (0, "alpha"), (1, "beta") ):
@@ -301,20 +309,30 @@ def main():
                     key, name, t1[key][idx], t2[key][idx], points,
                     args.symbolic, args.numeric_only )
             if problem is not None:
-                problems.append( problem )
+              problems.append( problem )
             if note is not None:
-                notes.append( note )
+              notes.append( note )
         print( ".", key, f"{time.time()-start:.1f}s", flush = True )
 
     for note in notes:
         print( "Note:", note )
+    if missing1:
+        print( f"There are also indices missing in {args.file1}." )
+        printindices( missing1 )
+    if missing2:
+        print( f"There are also indices missing in {args.file2}." )
+        printindices( missing2 )
     if problems:
-        print( "Amplitude tables are NOT equivalent:" )
+        print( "There are points which DO NOT match:" )
         for p in problems:
             print( "  ", p )
         sys.exit( 1 )
-    print( f"Amplitude tables are algebraically equivalent: "
-           f"{args.file1} == {args.file2}" )
+    if len(missing1) + len(missing2) == 0:
+        print( f"Amplitude tables are algebraically equivalent: "
+               f"{args.file1} == {args.file2}" )
+    else:
+        print( f"Included points are algebraically equivalent " 
+               f"{args.file1} and {args.file2}" )
 
 
 if __name__ == "__main__":
