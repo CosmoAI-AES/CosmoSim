@@ -20,9 +20,13 @@ description: |
   tests are proven stable on every platform).  Free-threaded and i686
   wheels are built but not tested (see pyproject.toml).
 
-on: 
-   push:
-       branches: [ "main" ]
+on:
+   # Full 3-OS matrix only for release tags (called by
+   # release-deploy.yml) or on manual dispatch.  Merges to main get
+   # the cheap packaging smoke check (wheelsmoke.yml) instead of
+   # this 4-5h matrix; platform-specific breakage is caught by the
+   # release build at the next beta tag on TestPyPI (before PyPI).
+   # See issue #271 for build speed-up work.
    workflow_call:
    workflow_dispatch:
 
@@ -32,6 +36,7 @@ concurrency:
 
 
 jobs:
+
   build_wheels:
     name: Build wheels on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
@@ -48,10 +53,10 @@ jobs:
 # Not enabled yet (unproven / extra cost): ubuntu-24.04-arm, windows-11-arm, macos-13
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Used to host cibuildwheel
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
            python-version: '3.13'
 
@@ -71,7 +76,7 @@ jobs:
       # project -- left as a follow-up; the step is skipped on Linux for now.
       - name: Cache conan packages
         if: runner.os != 'Linux'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.conan2/p
           key: ${{ matrix.os }}-conan-${{ hashFiles('pyproject.toml', 'conanfile.py', 'Setup/conan_win_profile.py') }}
@@ -94,13 +99,13 @@ jobs:
       # failed, so soft regression failures can be inspected.
       - name: Upload test results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cibw-test-results-${{ matrix.os }}
           path: cibw-test-results/
           if-no-files-found: ignore
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cibw-wheels-${{ matrix.os }}-${{ strategy.job-index }}
           path: ./wheelhouse/*.whl
@@ -109,7 +114,7 @@ jobs:
     name: Build source distribution
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Build Project
         uses: ./.github/actions/build
@@ -120,7 +125,7 @@ jobs:
       - name: Build sdist
         run: pipx run build --sdist
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: cibw-sdist
           path: dist/*.tar.gz

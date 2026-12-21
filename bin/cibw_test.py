@@ -24,21 +24,27 @@ What it does, in order:
    problem (missing data files or modules in the wheel).
 
 2. Regression tests: every RegressionTest/ subdirectory with a
-   committed test - either a baseline.config (image/CSV tests;
-   the same set the regressiontest.yml workflow runs) or a
-   runtest.sh (self-contained tests that provide their own
-   driver).  Image/CSV tests generate today's output via
-   bin/makeimages.sh and compare it with the stored baseline
-   via bin/comparetest.sh - image tests through
-   bin/compareimages.sh, and CSV-output tests (rouletteoutput)
-   through bin/csvcompare.py with a relative tolerance, since
-   byte-exact float comparison cannot pass on any compiler but
-   the one that made the baseline.  The amplitudes test
-   provides its own driver (runtest.sh: plain diff of the
-   sorted generated amplitude tables against the committed
-   baselines, issue #257).  The verdict is the exit status of
-   the comparison.  Regression failures are fatal
-   (COSMOSIM_TEST_REGRESSION, default hard); see below.
+   committed test - either a runtest.sh (self-contained tests
+   that provide their own single entry point, used by hand, by
+   the regressiontest.yml workflow, and here alike) or a
+   baseline.config (image tests; the same set the
+   regressiontest.yml workflow runs in its image matrix).
+   Image tests generate today's output via bin/makeimages.sh
+   and compare it with the stored baseline via
+   bin/comparetest.sh, through bin/compareimages.sh.  The
+   self-contained tests are amplitudes (plain diff of the sorted
+   generated amplitude tables against the committed baselines,
+   issue #257) and rouletteoutput (the shared makeimages.sh and
+   comparetest.sh wrapped in a single entry point, so the
+   CSV-output test needs no per-test special cases in the
+   workflows - issue #265; the comparison is bin/csvcompare.py's
+   row-scaled tolerance, since byte-exact float comparison
+   cannot pass on any compiler but the one that made the
+   baseline, and the highest-order amplitudes are
+   compiler-dependent cancellation noise - issue #262).  The
+   verdict is the exit status of the comparison.  Regression
+   failures are fatal (COSMOSIM_TEST_REGRESSION, default hard);
+   see below.
 
 3. Validation tests: every Validation/ subdirectory with a test.sh.
    The included tests check mathematical
@@ -56,7 +62,12 @@ Environment variables:
                             off  - skip the regression tests
   COSMOSIM_TEST_DIRS        optional space-separated list of test
                             directory names (regression or
-                            validation); default: all of them
+                            validation); default: all of them.  Every
+                            entry must name a test directory the
+                            driver could run - an entry matching
+                            nothing, or a selection that leaves no
+                            test to run, is fatal rather than a
+                            silent no-op (issue #268)
   COSMOSIM_TEST_EXCLUDE     optional space-separated test directories
                             to skip (default: none).  Kept for
                             expected-to-fail probes like roulettes-5
@@ -192,28 +203,66 @@ def selected(names):
             if n not in skip and (not pick or n in pick)]
 
 
-def regression_dirs():
+def regression_candidates():
     """RegressionTest subdirectories with a committed test: a
-    baseline.config (image/CSV tests, driven by makeimages.sh and
-    comparetest.sh) or a runtest.sh (self-contained tests with
-    their own driver, like amplitudes/).  This is exactly the set
-    run by regressiontest.yml."""
+    runtest.sh (self-contained tests with their own driver, like
+    amplitudes/ and rouletteoutput/) or a baseline.config (image
+    tests, driven by makeimages.sh and comparetest.sh).  This is
+    exactly the set run by regressiontest.yml.  The unfiltered
+    set; regression_dirs() applies the selection."""
     if not REGRESSION_PARENT.is_dir():
         return []
-    dirs = [d for d in sorted(REGRESSION_PARENT.iterdir())
+    return [d.name for d in sorted(REGRESSION_PARENT.iterdir())
             if d.is_dir()
             and ((d / "baseline.config").is_file()
                  or (d / "runtest.sh").is_file())]
-    return selected([d.name for d in dirs])
+
+
+def regression_dirs():
+    """The regression tests to run: the candidates that survive the
+    COSMOSIM_TEST_DIRS / COSMOSIM_TEST_EXCLUDE selection."""
+    return selected(regression_candidates())
+
+
+def validation_candidates():
+    """Validation subdirectories with a test.sh.  The unfiltered
+    set; validation_dirs() applies the selection."""
+    if not VALIDATION_PARENT.is_dir():
+        return []
+    return [d.name for d in sorted(VALIDATION_PARENT.iterdir())
+            if d.is_dir() and (d / "test.sh").is_file()]
 
 
 def validation_dirs():
-    """Validation subdirectories with a test.sh."""
-    if not VALIDATION_PARENT.is_dir():
-        return []
-    dirs = [d for d in sorted(VALIDATION_PARENT.iterdir())
-            if d.is_dir() and (d / "test.sh").is_file()]
-    return selected([d.name for d in dirs])
+    """The validation tests to run: the candidates that survive the
+    selection."""
+    return selected(validation_candidates())
+
+
+def check_selection():
+    """Verify the COSMOSIM_TEST_DIRS selection (issue #268).
+
+    A filter that (partially) matches nothing is a typo, and a
+    driver that then runs fewer tests - or none - while still
+    reporting OVERALL: PASS would silently defeat the hard
+    regression gate.  So: every entry must name a test directory
+    the driver could run, and filter plus exclusion must leave at
+    least one test.  Returns True when the selection is sound;
+    prints a FATAL line and returns False otherwise."""
+    pick = os.environ.get("COSMOSIM_TEST_DIRS", "").split()
+    if not pick:
+        return True
+    known = set(regression_candidates()) | set(validation_candidates())
+    unknown = [p for p in pick if p not in known]
+    if unknown:
+        print("FATAL: COSMOSIM_TEST_DIRS names no test directory: "
+              + " ".join(unknown))
+        return False
+    if not (regression_dirs() or validation_dirs()):
+        print("FATAL: COSMOSIM_TEST_DIRS and COSMOSIM_TEST_EXCLUDE "
+              "select no test to run")
+        return False
+    return True
 
 
 # ----------------------------------------------------------------------
@@ -257,17 +306,15 @@ def smoke_check(build_dir, env):
 def run_regression(name, build_dir, bash, env):
     """One regression test.  Returns True on success.
 
-    A directory with a runtest.sh (amplitudes) provides its own
-    driver: one invocation whose exit status is the verdict, with
-    the *.status files as the evidence.
+    A directory with a runtest.sh (amplitudes, rouletteoutput)
+    provides its own driver: one invocation whose exit status is
+    the verdict, with the *.status files as the evidence.
 
-    The others are dispatched through bin/makeimages.sh and
-    bin/comparetest.sh: image tests go through bin/compareimages.sh
-    against the baseline directory named in baseline.config, and
-    CSV-output tests (rouletteoutput, whose verdict is the
-    amplitude comparison against the baseline CSV with relative
-    tolerance - see bin/csvcompare.py) go through the same script,
-    so every consumer compares identically.
+    The others (baseline.config; image tests) are dispatched
+    through bin/makeimages.sh and bin/comparetest.sh - the image
+    comparison goes through bin/compareimages.sh against the
+    baseline directory named in baseline.config - so every
+    consumer compares identically.
     """
     tdir = REGRESSION_PARENT / name
     rdir = build_dir / "regression" / name
@@ -335,6 +382,9 @@ def main():
               " using soft")
         regression_policy = "soft"
 
+    if not check_selection():
+        return 2
+
     bash = find_bash()
     if not bash:
         print("FATAL: no POSIX shell (bash) found for the test scripts")
@@ -360,8 +410,11 @@ def main():
 
     env = child_env()
 
+    regs = regression_dirs()
+    vals = validation_dirs()
+
     if regression_policy != "off":
-        for name in regression_dirs():
+        for name in regs:
             if run_regression(name, build_dir, bash, env):
                 summary.append(f"REGRESSION {name}: PASS")
             else:
@@ -370,12 +423,16 @@ def main():
     else:
         summary.append("REGRESSION: skipped (policy off)")
 
-    for name in validation_dirs():
+    for name in vals:
         if run_validation(name, build_dir, bash, env):
             summary.append(f"VALIDATION {name}: PASS")
         else:
             failures.append(f"validation/{name}")
             summary.append(f"VALIDATION {name}: FAIL")
+
+    summary.append(f"Tests run: "
+                   f"{len(regs) if regression_policy != 'off' else 0}"
+                   f" regression, {len(vals)} validation")
 
     elapsed = int(time.time() - start)
     summary.append("")
