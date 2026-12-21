@@ -19,7 +19,7 @@ description: |
 
 on: 
    push:
-       branches: [ main, develop ]
+       branches: [ main ]
    release:
    workflow_dispatch:
    workflow_call:
