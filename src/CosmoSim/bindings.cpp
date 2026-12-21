@@ -338,6 +338,12 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              "Get the actual source position in the source plane.")
         .def("getNu", &SimulatorModel::getNu,
              "Get the reference (apparent) position in the source plane.")
+        .def("ensureAlphaBeta", &SimulatorModel::ensureAlphaBeta,
+             "Make sure the Roulette amplitudes are cached for the "
+             "current reference point, computing them at xi if needed.\n\n"
+             "RaytraceModel computes the amplitudes only on demand "
+             "through this method; after update() on a RouletteModel "
+             "they are already cached and it is a no-op.")
         .def("getCritical", &SimulatorModel::getCritical,
              "Get an image highlighting the critical curve of the lens.")
         .def("drawCritical", &SimulatorModel::drawCritical,

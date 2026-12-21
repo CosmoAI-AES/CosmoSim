@@ -10,7 +10,7 @@ description: |
 
 on:
    push:
-      branches: [ main, develop, opencode/doxygen ]
+      branches: [ main, opencode/doxygen ]
    workflow_dispatch:
 
 permissions:
@@ -28,7 +28,7 @@ jobs:
   docs:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: apt-installations
         run: |
           sudo apt-get update
@@ -36,9 +36,9 @@ jobs:
       - name: Build documentation
         run: docs/doxygen/build.sh
       - name: Setup Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: build/doxygen/html
 
@@ -51,4 +51,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

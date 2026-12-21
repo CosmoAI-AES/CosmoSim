@@ -3,10 +3,11 @@
 #
 # Roulette convergence - exploratory test for human inspection.
 #
-# Created December 2026, when Validation/roulette-vs-raytrace adopted
-# the masked convergence-ring criterion on the production setting
-# (nterms 8 validated against the finest truncation, nterms 15).
-# The coarser truncations (nterms 3 and 5) are explored here
+# Created December 2026, alongside the (since removed)
+# Validation/roulette-vs-raytrace, which validated the production
+# setting (nterms 8) against the finest truncation, nterms 15,
+# with the masked convergence-ring criterion.  The coarser
+# truncations (nterms 3 and 5) are explored here
 # instead:  the same systems are raytraced and simulated with the
 # Roulette model at nterms 3, 5, and 15, and the convergence is
 # documented with per-image statistics, masked (convergence-ring)
@@ -21,7 +22,7 @@
 # information and the exit status is always zero once the
 # simulations succeed.
 #
-# The dataset is the validation test's dataset.csv; the number of
+# The dataset is the shared validation dataset (Validation/dataset.csv);
 # systems can be limited to the first $MAXCOUNT (e.g. MAXCOUNT=12
 # for a quick check); by default all systems are simulated.  The
 # limit is implemented in this script (by truncating the dataset),
@@ -88,7 +89,7 @@ capture() {
 clean
 mkdir -p Raytrace actual montage
 
-dss=$rootdir/Validation/roulette-vs-raytrace/dataset.csv
+dss=$rootdir/Validation/dataset.csv
 if test -n "$MAXCOUNT" && test "$MAXCOUNT" != 0
 then
    head -n $((MAXCOUNT + 1)) $dss > dataset.tmp

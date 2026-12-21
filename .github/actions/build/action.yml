@@ -17,7 +17,7 @@ runs:
     using: "composite"
     steps:
       - name: Setup Python 3.x
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ inputs.python-version }}
 
@@ -59,10 +59,10 @@ runs:
            cmake .. -DCMAKE_TOOLCHAIN_FILE=build/Release/generators/conan_toolchain.cmake -DCMAKE_BUILD_TYPE=Release 
            cmake --build . 
            cmake --install . --prefix=../src
-      - uses: kenchan0130/actions-system-info@master
+      - uses: kenchan0130/actions-system-info@v1.5.0
         id: system-info
       - name: Archive Python Application
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ inputs.python-version }}
           path: src/CosmoSim/CosmoSimPy.*.so

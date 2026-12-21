@@ -178,6 +178,16 @@ class FastRoulette(RouletteManager):
 
 
 if __name__ == "__main__":
+    # The pool workers are callables defined in this module and in
+    # sie.py (which this generator reuses), and the pool
+    # initialisers take raw multiprocessing queues, so the workers
+    # must inherit the parent process: the fork start method is
+    # required.  Pin it explicitly - Python 3.14 changed the default
+    # to forkserver on Linux and spawn on macOS, where the workers
+    # cannot resolve the __main__-qualified references and the pool
+    # deadlocks.  On Windows (spawn only) this raises ValueError
+    # instead of hanging.
+    mp.set_start_method("fork", force=True)
     parser = argparse.ArgumentParser(description='Generate roulette amplitude formulæ for CosmoSim.')
     parser.add_argument('n', metavar='N', type=int, nargs="?", default=50,
                     help='Max m (number of terms)')

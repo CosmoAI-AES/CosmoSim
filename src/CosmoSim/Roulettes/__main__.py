@@ -144,6 +144,15 @@ def main(lens="SIS",n=50,nproc=None,fn=None):
     return rdict
 
 if __name__ == "__main__":
+    # The pool worker func is defined in this module and therefore
+    # pickled as a __main__-qualified reference, so the workers must
+    # inherit the parent process: the fork start method is required.
+    # Pin it explicitly - Python 3.14 changed the default to
+    # forkserver on Linux and spawn on macOS, where the workers
+    # cannot resolve the reference, every worker dies on its first
+    # task, and the pool deadlocks.  On Windows (spawn only) this
+    # raises ValueError instead of hanging.
+    mp.set_start_method("fork", force=True)
     parser = argparse.ArgumentParser(description='Generate roulette amplitude formulæ for CosmoSim.')
     parser.add_argument('n', metavar='N', type=int, nargs="?", default=50,
                     help='Max m (number of terms)')

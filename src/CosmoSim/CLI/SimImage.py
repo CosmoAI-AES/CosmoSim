@@ -206,6 +206,11 @@ class SimImage(GenericSim):
         if self.verbose>1:
             print ( "[getAlphaBetas] pt=", pt, "in Planar Co-ordinates"  )
         if pt is None:
+           # RaytraceModel computes the amplitudes lazily; make sure
+           # they are cached for the current reference point.  For
+           # models that compute them during update() (RouletteModel)
+           # this is a no-op.
+           self.sim.ensureAlphaBeta()
            ab1 = { f"alpha[{m}][{s}]" : self.lens.getAlphaXi(m,s) 
                    for (m,s) in getMS(maxm) }
            ab2 = { f"beta[{m}][{s}]" : self.lens.getBetaXi(m,s)

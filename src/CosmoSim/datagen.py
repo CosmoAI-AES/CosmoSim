@@ -55,6 +55,11 @@ def datagen(args,param=None):
     CSV file given by `args.outfile`; with `args.mldata`, columns
     redundant for machine learning are dropped from the output.
 
+    A row whose simulation raises (e.g. a source exactly behind the
+    lens in Roulette mode, where the apparent position is undefined)
+    is reported on stderr and skipped; the remaining rows are still
+    processed, and the exit code is non-zero if any row failed.
+
     @param args the parsed command line arguments (CosmoParser)
     @param param optional Parameters object providing defaults
     @throws RuntimeError if no CSV file is given for batch mode
@@ -70,15 +75,27 @@ def datagen(args,param=None):
     outcols = list(frame.columns)
     print( "columns:", outcols )
     dfs = []
+    failed = []
     for index,row in frame.iterrows():
         if args.verbose:
             print( "[datagen] Processing", index )
         param.setRow( row )
-        imsim = makeSingle(param,outcols=outcols,verbose=args.verbose)
-        if args.outfile:
-            dfs.append( imsim.getData() )
-    df = pd.DataFrame( dfs )
-    if args.outfile:
+        # A failing row (e.g. a source exactly behind the lens in
+        # Roulette mode, where the apparent position is undefined)
+        # must not abort the whole batch: log it, skip its output,
+        # and continue so the remaining systems are still simulated.
+        # The exit code below signals the failure to the caller.
+        try:
+            imsim = makeSingle(param,outcols=outcols,verbose=args.verbose)
+            if args.outfile:
+                dfs.append( imsim.getData() )
+        except Exception as e:
+            print( f"[datagen] FAIL {index}: {e}", file=sys.stderr )
+            failed.append( index )
+    if args.outfile and dfs:
+           # With failed rows the output is partial; the failure list
+           # is reported on stderr and the exit code is non-zero.
+           df = pd.DataFrame( dfs )
            if args.mldata:
                dropcol = [ "index", "source", "config", "nterms",
                          "centreX", "centreY", "reletaX", "reletaY",
@@ -90,6 +107,10 @@ def datagen(args,param=None):
                    except:
                        print( "No column", c )
            df.to_csv(args.outfile, sep=",", index=False)
+    if failed:
+        print( f"[datagen] {len(failed)} of {len(frame)} rows failed: "
+               + ", ".join( map(str,failed) ), file=sys.stderr )
+        sys.exit( 1 )
     print( "simulator done" )
 
 if __name__ == "__main__":

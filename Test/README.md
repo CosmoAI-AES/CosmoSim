@@ -19,17 +19,27 @@ https://cosmoai-aes.github.io/.
 
 + **roulette-vs-raytrace/** — created December 2026: exploratory
   convergence test for human inspection, run with the current
-  simulator on the `Validation/roulette-vs-raytrace/` dataset.  The
+  simulator on the shared `Validation/dataset.csv` dataset.  The
   same systems are raytraced and simulated with the Roulette model at
   nterms 3, 5, and 15; per-image statistics, masked
   (convergence-ring) error tables, ring-marked difference images,
   and montages are produced.  There is no pass/fail verdict: the
   coarse truncations are expected to exceed the validation bound on
-  many systems, which is what convergence means.  This takes over
-  the nterms 3 and 5 runs from `Validation/roulette-vs-raytrace/`,
-  which now validates the production setting (nterms 8) against the
-  finest truncation (nterms 15) under the masked criterion; see
-  Validation/README.md.
+  many systems, which is what convergence means.  It was created
+  alongside the (since removed) `Validation/roulette-vs-raytrace/`,
+  which validated the production setting (nterms 8) under the
+  masked criterion; see Validation/README.md.
+
++ **amplitudes/** — created December 2026 for issue #258: slow and
+  careful comparison of the two calculations of the SIE roulette
+  amplitudes — the symbolic differentiator
+  (`CosmoSim.Roulettes.sie`) and the fast generator
+  (`CosmoSim.Roulettes.fastsie`) — at the highest orders, where
+  the slow generator runs for hours.  The tables are generated
+  externally under `src/CosmoSim/` and compared algebraically
+  (`ampcompare`); the test is run ad hoc whenever amplitude
+  generation changes, unlike the fast amplitudes regression test
+  (`RegressionTest/amplitudes/`, driven by its `runtest.sh`).
 
 + **tweak2/** — revamped (December 2026) to work with v3.5.
   The goal is to visualise the effect of modifying selected roulette

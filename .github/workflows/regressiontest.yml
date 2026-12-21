@@ -19,7 +19,7 @@ description: |
 
 on: 
    push:
-       branches: [ main, develop ]
+       branches: [ main ]
    release:
    workflow_dispatch:
    workflow_call:
@@ -43,7 +43,7 @@ jobs:
           - os: ubuntu-latest
             compiler-version: 13
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build Project
         uses: ./.github/actions/build
         with:
@@ -62,8 +62,10 @@ jobs:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
         # All image-based regression tests of RegressionTest/; the
-        # amplitudes/ directory is not image-based (slurm jobs, see
-        # its Makefile), so it does not run here.  Each directory
+        # non-image tests (amplitudes/, rouletteoutput/ - a CSV
+        # comparison) run in the nonimage-test job below, each with
+        # its own runtest.sh entry point, so no test needs special
+        # cases in these steps (issue #265).  Each directory here
         # must have a committed baseline (baseline.config) for the
         # compare step.
         test-dir: [ 'raytrace', 'roulette',
@@ -74,16 +76,16 @@ jobs:
           'cluster-sampled-roulette', 'cluster-sampled-raytrace',
           'constellation',
           'roulettegen', 'roulettegen-old',
-          'rouletteoutput', 'sersic',
+          'sersic',
         ]
     steps:
       - name: apt-installations
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Python 3.x
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
           architecture: 'x64'
@@ -91,10 +93,10 @@ jobs:
       - name: pip-installations
         run: |
           pip install -r requirements.txt
-      - uses: kenchan0130/actions-system-info@master
+      - uses: kenchan0130/actions-system-info@v1.5.0
         id: system-info
       - name: artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: .
           name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
@@ -116,7 +118,7 @@ jobs:
       - name: compare
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
-          sh ../../bin/compareimages.sh
+          sh ../../bin/comparetest.sh
       - name: montage
         run: |
           cd RegressionTest/${{ matrix.test-dir }}
@@ -126,15 +128,31 @@ jobs:
           mkdir -p dist/${{ matrix.os }}/python${{ matrix.python-version }}/${{ matrix.test-dir }}
           mv RegressionTest/${{ matrix.test-dir }}/montage/ dist/${{ matrix.os }}/python${{ matrix.python-version }}/${{ matrix.test-dir }}
       - name: image-upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: montage-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
           path: dist
 
-  validation-test:
+  nonimage-test:
 
+    # Not image tests: each provides its own runtest.sh - a single
+    # entry point whose exit status is the verdict, with *.status
+    # files as the evidence - so this job treats them uniformly
+    # and the image job above needs no special cases (issue #265).
+    # amplitudes: the generators (pure sympy) must reproduce the
+    # committed amplitude baselines byte for byte after sorting
+    # (issue #257; see RegressionTest/amplitudes/runtest.sh).
+    # rouletteoutput: the roulette amplitudes of sampled.csv must
+    # match the committed baseline CSV within bin/csvcompare.py's
+    # row-scaled tolerance, since byte-exact float comparison
+    # cannot pass on any compiler but the one that made the
+    # baseline (issues #262 and #265; see
+    # RegressionTest/rouletteoutput/runtest.sh).  The compiled
+    # module is needed all the same - importing CosmoSim pulls it
+    # in - so the build artifact is downloaded like in the jobs
+    # above.
     runs-on:  ${{ matrix.os }}
-    needs: 
+    needs:
       - build
     continue-on-error: ${{ matrix.python-version == '3.15' }}
     strategy:
@@ -142,14 +160,8 @@ jobs:
       matrix:
         python-version: ['3.12','3.13','3.14','3.15']
         os: [ ubuntu-latest ]
-        test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
-          'cluster-vs-singleton', 'roulette-vs-raytrace',
-          'sampled-vs-raytrace', 'sampled-vs-roulette' ]
+        test-dir: [ 'amplitudes', 'rouletteoutput' ]
     steps:
-      - name: apt-installations
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick
       - uses: actions/checkout@v4
       - name: Setup Python 3.x
         uses: actions/setup-python@v5
@@ -164,6 +176,60 @@ jobs:
         id: system-info
       - name: artifact
         uses: actions/download-artifact@v4
+        with:
+          path: .
+          name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
+      - name: move artifacts in place
+        shell: bash
+        run: |
+          mv CosmoSim*.so  src/CosmoSim
+      - name: regression test
+        run: |
+          cd RegressionTest/${{ matrix.test-dir }}
+          sh runtest.sh
+      - name: status-upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nonimage-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
+          path: RegressionTest/${{ matrix.test-dir }}/*.status
+          if-no-files-found: ignore
+
+  validation-test:
+
+    runs-on:  ${{ matrix.os }}
+    needs: 
+      - build
+    continue-on-error: ${{ matrix.python-version == '3.15' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.12','3.13','3.14','3.15']
+        os: [ ubuntu-latest ]
+        test-dir: [ 'resim', 'resim-centred', 'resim-no-xireference',
+          'cluster-raytrace', 'cluster-roulette', 'roulettes-10',
+          'roulettes-5',
+          'sampled-vs-raytrace', 'sampled-vs-roulette',
+          'cluster' ]
+    steps:
+      - name: apt-installations
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick
+      - uses: actions/checkout@v7
+      - name: Setup Python 3.x
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+          architecture: 'x64'
+          cache: "pip"
+      - name: pip-installations
+        run: |
+          pip install -r requirements.txt
+      - uses: kenchan0130/actions-system-info@v1.5.0
+        id: system-info
+      - name: artifact
+        uses: actions/download-artifact@v8
         with:
           path: .
           name: CosmoSimPy-${{ runner.os }}-${{ steps.system-info.outputs.release }}-python${{ matrix.python-version }}
@@ -188,7 +254,7 @@ jobs:
           done
       - name: image-upload
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: validation-${{ matrix.os }}-${{ matrix.python-version }}-${{ matrix.test-dir }}
           path: dist

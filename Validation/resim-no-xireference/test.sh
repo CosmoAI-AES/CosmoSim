@@ -1,140 +1,59 @@
 #! /bin/sh
 # (C) 2026: Hans Georg Schaathun <georg@schaathun.net>
 #
-# Roulette resimulation validation, centred images, no-xireference mode.
+# Roulette resimulation validation, centred images, no-xireference
+# mode (the ML data-generation path).
 #
-# The --no-xireference mode is the ML data-generation path: the roulette
-# amplitudes are evaluated at the image centre instead of at the apparent
-# position.  For a lens at the origin the image centre is the lens
-# singularity, where the series does not exist; the test therefore uses
-# the same systems as ../resim/ (arbitrary lens and source positions)
-# and centres the image on the centre of light after simulation
-# (--centred).  In the centred frame the reference point is the centre
-# of light c1, the lens has moved off the origin, and the amplitudes
-# are finite.  The pipeline is validated against exact physics:
+# The --no-xireference mode evaluates the roulette amplitudes at
+# the image centre instead of the apparent position.  For a lens at
+# the origin the image centre is the lens singularity, where the
+# series does not exist; the test therefore centres the image on
+# the centre of light after simulation (--centred), so that in the
+# centred frame the reference point is the centre of light c1 and
+# the exported amplitudes are finite.  The pipeline:
 #
-# 1. Exact raytracing of the same systems (Raytrace/, uncentred).
-# 2. One-step roulette simulation (Roulette/), uncentred.  The
-#    one-step images provide the reference for the series' own
-#    truncation error (see step 5).
-# 3. One-step roulette simulation with --no-xireference --centred,
-#    exporting the amplitudes to CSV (amps-single.csv,
-#    amps-cluster.csv).  The exported centreX/centreY is the centre
-#    of light c1, and offsetX/offsetY is the source offset at c1
-#    (required by the resimulator to place the source).
-# 4. Resimulation from the exported amplitudes with --no-xireference
-#    (Resim/).  The resimulator draws around the origin with the
-#    exported offset, so the raster is exactly the image centred
-#    on c1.
+# 1. One-step roulette with --no-xireference --centred
+#    (preparation), exporting the amplitudes to amps-dataset.csv.
+#    The images drawn in this step are not used; only the CSV
+#    matters.
+# 2. One-step roulette at the native (apparent-position) anchor,
+#    uncentred (reference).  The one-step images provide the
+#    series' own truncation error T.
+# 3. Exact raytracing of the same systems (baseline, uncentred).
+# 4. Resimulation from the exported amplitudes with
+#    --no-xireference (test).
 # 5. Masked comparison of the resimulated and raytraced images.
 #
-# Frame conventions.  The raytraced image is shifted by -c1 (read from
-# the CSV) so that both images live in the centred frame.  Planar
-# coordinates map to pixels as (col,row) = (w/2 + x, h/2 - y).
+# The comparison is made by bin/maskedcompare.py (--mode noxi
+# --centred), masked to the convergence ring (R = |lens - c1|),
+# with the ring drawn on the difference image.  The test fails if
 #
-# The roulette series around the reference point converges within the
-# distance to the nearest lens singularity, R = |lens - c1| (the
-# convergence ring); the comparison is masked to the interior of the
-# ring and the ring is drawn on the difference image.  Outside the
-# ring the truncated series produces artefacts by construction.
+#     E > max(2*T, 0.025)
 #
-# Criterion.  The residual inside the ring is dominated by the n=8
-# truncation error of the series itself, which varies strongly between
-# systems.  The test therefore bounds the resim-vs-raytrace error E by
-# the same system's one-step-vs-raytrace error T (the truncation error
-# of the series at its native, apparent-position anchor, computed in
-# the same mask):  the test fails if  E > max(2*T, 0.025)  (norm of the
-# difference divided by the pixel count).  Anchoring the series at
-# the centre of light instead of the apparent position changes the
-# truncation error by less than the factor 2 on the present dataset;
-# the floor catches gross misplacement (e.g. wrong source offsets) on
+# inside the ring, where E is the resim-vs-raytrace error and T the
+# one-step series' own error at its native anchor (in the same
+# mask):  anchoring the series at the centre of light instead of
+# the apparent position must degrade the representation by at most
+# the factor - the property that makes the ML mode viable.  The
+# floor catches gross misplacement (e.g. wrong source offsets) on
 # weakly lensed systems where T is negligible.
 #
-# Output: masked difference images with the convergence ring marked in
-# diff/, montages (Raytrace | diff | Resim) in montage/, and the final
-# report (comparison statistics and verdict) on stdout and in test.log.
-
-# --- locate the repository root and the python interpreter -------------
-. `dirname $0`/../../bin/env.sh
+# The dataset is the 12-system set of ../resim/ (see the README of
+# that test).  Until December 2026 the test also ran on the cluster
+# systems of ../resim/clusters.csv; the clusters were dropped when
+# the test moved onto the shared driver, and no resim test now
+# covers cluster lenses (cluster superposition without resimulation
+# is covered by ../cluster-raytrace/ and ../cluster-roulette/).
+#
+# Output: masked difference images with the convergence ring marked
+# in diff/, montages (actual | raytrace-centred / resim | diff) in montage/,
+# and the final report on stdout and in test.log.
+#
+# The commands and the criterion are stated in validation.conf; the
+# skeleton (simulations, comparison, montage, report) is provided by
+# bin/validation.sh.  The dataset can be limited to the first
+# $MAXCOUNT systems (e.g. MAXCOUNT=6 for a quick check); by default
+# all 12 systems are simulated.
 
 cd `dirname $0` || exit 1
-
-# --- report helpers -------------------------------------------------------
-# The report goes to stdout and test.log.  log appends a message;
-# capture appends a command's output and returns the command's exit
-# status (POSIX pipes would lose it).
-log() { echo "$*" | tee -a test.log; }
-capture() {
-   "$@" > test.tmp
-   s=$?
-   tee -a test.log < test.tmp
-   rm -f test.tmp
-   return $s
-}
-
-dss=../resim/dataset.csv
-dsc=../resim/clusters.csv
-
-rm -rf Raytrace Onestep Roulette Resim diff montage
-rm -f amps-single.csv amps-cluster.csv onestep-single.csv onestep-cluster.csv
-rm -f test.log test.tmp
-mkdir -p Raytrace Onestep Roulette Resim diff
-
-# --- step 1: exact raytracing (uncentred; centred in step 5) ------------
-echo "== Step 1: raytrace model =="
-$PYTHON -m CosmoSim --model Raytrace -n 8 -Z 600 --csvfile $dss -D Raytrace || exit 1
-$PYTHON -m CosmoSim --model Raytrace -n 8 -Z 600 --csvfile $dsc -D Raytrace || exit 1
-
-# --- step 2: one-step roulette (uncentred) ------------------------------
-echo "== Step 2: one-step roulette simulation =="
-$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --csvfile $dss \
-        --outfile onestep-single.csv -D Onestep || exit 2
-$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --csvfile $dsc \
-        --outfile onestep-cluster.csv -D Onestep || exit 2
-
-# --- step 3: centred one-step roulette with amplitude export ------------
-echo "== Step 3: one-step roulette simulation (centred, no-xireference) =="
-$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --no-xireference --centred \
-        --csvfile $dss --outfile amps-single.csv -D Roulette || exit 3
-$PYTHON -m CosmoSim --model Roulette -n 8 -Z 600 --no-xireference --centred \
-        --csvfile $dsc --outfile amps-cluster.csv -D Roulette || exit 3
-
-# --- step 4: resimulation from the exported amplitudes ------------------
-echo "== Step 4: resimulation from CSV (no-xireference) =="
-$PYTHON -m CosmoSim -n 8 -Z 600 --no-xireference --roulette amps-single.csv  -D Resim || exit 4
-$PYTHON -m CosmoSim -n 8 -Z 600 --no-xireference --roulette amps-cluster.csv -D Resim || exit 4
-
-# --- step 5: masked comparison ------------------------------------------
-# From here on the output is the final test report, which is written
-# to test.log in addition to stdout.  The comparison is made by
-# bin/maskedcompare.py, shared by all tests that use
-# the convergence-ring criterion.
-echo "== Step 5: masked comparison (resim vs raytrace) ==" | tee test.log
-capture $PYTHON $rootdir/bin/maskedcompare.py \
-        --mode noxi --centred --diff diff \
-        --amps amps-single.csv,amps-cluster.csv \
-        --input $dss,$dsc \
-        Raytrace Resim Onestep
-status=$?
-
-# --- step 6: montage (Raytrace | diff | Resim) ---------------------------
-log "== Step 6: montage =="
-if test -z "$CONVERT"
-then
-   log "ImageMagick is not installed - skipping montage."
-else
-   rm -rf montage
-   mkdir -p montage
-   for f in Raytrace/*
-   do
-      ff=`basename $f`
-      $rootdir/bin/montage.sh 3 montage/$ff \
-              Raytrace/$ff diff/$ff Resim/$ff
-   done
-   log "Montage written to montage/ (Raytrace | diff | Resim);"
-   log "the circle on the diff panel marks the convergence ring."
-fi
-
-log ""
-log "Compared $(ls Raytrace | wc -l) images."
-exit $status
+sh ../../bin/validation.sh validation.conf
