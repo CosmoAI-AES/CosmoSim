@@ -149,10 +149,27 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              "Evaluate the determinant of the amplification matrix "
              "det A(x, y); the critical curve is its zero contour.")
         .def("criticalXi", &Lens::criticalXi,
-             "Radius of the critical curve in the given direction (radians).")
+             "Radius of the critical curve in the given direction "
+             "(radians); the innermost crossing, or a RuntimeError "
+             "if the ray does not cross the critical curve.")
         .def("caustic", &Lens::caustic,
              "Caustic point in the source plane for the given direction "
              "(radians).")
+        .def("criticalCurves",
+             [](const Lens &lens, double extent, int resolution) {
+                py::list res ;
+                for (auto &curve : lens.criticalCurves(extent, resolution)) {
+                   py::list c ;
+                   for (auto &p : curve)
+                      c.append(py::make_tuple(p.x, p.y)) ;
+                   res.append(c) ;
+                }
+                return res ;
+             },
+             py::arg("extent"), py::arg("resolution"),
+             "The complete critical curve(s) as lists of (x, y) "
+             "polygons, extracted as zero contours of det A on a "
+             "grid covering [-extent, extent]^2.")
         .def("getAlphaPy", &Lens::getAlphaPy,
              "Evaluate the Roulette amplitude alpha(m,s) at (x, y).")
         .def("getBetaPy", &Lens::getBetaPy,
@@ -165,12 +182,11 @@ PYBIND11_MODULE(CosmoSimPy, m) {
     py::class_<SampledPsiFunctionLens,SampledLens,Lens>(m, "SampledPsiFunctionLens",
             "Sampled version of a PsiFunctionLens.\n\n"
             "Wraps the analytical lens and samples its potential on a "
-            "grid.\nConstructor: (lens[, size]), default size 400.")
+            "grid.\nConstructor: (lens[, size]), default size 400.\n\n"
+            "The critical curve is computed generically from the "
+            "sampled maps.")
         .def(py::init<PsiFunctionLens *>())
-        .def(py::init<PsiFunctionLens *,int>())
-        .def("criticalXi", &SampledPsiFunctionLens::criticalXi,
-             "Radius of the critical curve computed from the sampled "
-             "potential.") ;
+        .def(py::init<PsiFunctionLens *,int>()) ;
     py::class_<PsiFunctionLens,Lens>(m, "PsiFunctionLens",
             "Lens model combining an analytical potential with Roulette "
             "amplitudes loaded from file.\n\n"

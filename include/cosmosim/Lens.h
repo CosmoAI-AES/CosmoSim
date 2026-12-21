@@ -10,6 +10,8 @@
 #include <symengine/expression.h>
 #include <symengine/lambda_double.h>
 
+#include <vector>
+
 using namespace SymEngine;
 
 /**
@@ -223,6 +225,27 @@ public:
     virtual double detA( double x, double y ) const ;
 
     /**
+     * \brief The sampling step of the potential map, or zero for
+     * analytic lenses.
+     *
+     * The determinant detA() is not meaningful at radii smaller than
+     * a few sampling steps, so the critical-curve calculations start
+     * beyond them.  Sampled lenses override this with the grid step
+     * of their potential map (one pixel per unit in the lens plane).
+     */
+    virtual double psiSampleStep() const ;
+    /**
+     * \brief Half the side length of the area covered by the sampled
+     * potential map, or zero when the potential is analytic.
+     *
+     * The critical-curve calculations never evaluate the potential
+     * outside the square \f$[-e,e]^2\f$ with \f$e\f$ equal to this
+     * value.  Sampled lenses override it to keep the evaluations
+     * inside the sampled map.
+     */
+    virtual double psiSampleExtent() const ;
+
+    /**
      * \brief The radius of the critical curve in the direction \a phi.
      * \param phi polar angle in radians
      * \return the innermost radius at which
@@ -233,6 +256,22 @@ public:
      * critical curve.
      */
     virtual double criticalXi( double phi ) const ;
+    /**
+     * \brief The complete critical curve(s) as closed polygons in the
+     * lens plane.
+     *
+     * The curves are extracted as the zero contours of
+     * \f$\det\mathcal{A}\f$ on a grid and refined to sub-grid
+     * accuracy.  Unlike criticalXi(), which returns a single radius
+     * per direction, this captures every branch of the critical
+     * curve, also when a ray from the origin crosses it more than
+     * once (e.g. for a ClusterLens).
+     * \param extent half the side length of the evaluated square
+     * \param resolution number of grid points per axis
+     * \return one vector of points per closed curve.
+     */
+    virtual std::vector<std::vector<cv::Point2d>> criticalCurves(
+          double extent, int resolution ) const ;
     /**
      * \brief The point of the caustic in the direction \a phi, i.e. the
      * source-plane image of the critical point at the angle \a phi.
@@ -331,6 +370,13 @@ public:
     /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$
      * sampled from the map. */
     virtual double psiYYvalue( double x, double y ) const ;
+
+    /** \brief The grid step of the sampled potential map: one pixel
+     * per unit in the lens plane, cf. pointCoordinate(). */
+    virtual double psiSampleStep() const ;
+    /** \brief Half the side length of the area covered by the
+     * sampled potential map. */
+    virtual double psiSampleExtent() const ;
 
     /**
      * \brief Regenerate the derivative maps from the potential map
@@ -482,9 +528,10 @@ public:
  * \brief Sampled version of a PsiFunctionLens.
  *
  * The potential of the wrapped analytical lens is sampled on a grid
- * and evaluated as a SampledLens.  This allows the critical curve
- * (criticalXi()) and caustics (caustic()) to be computed from the
- * sampled potential.
+ * and evaluated as a SampledLens.  The critical curve (criticalXi(),
+ * criticalCurves()) is computed generically from the sampled maps,
+ * which makes the sampled lens an independent alternative to the
+ * analytic lens.
  */
 class SampledPsiFunctionLens : public SampledLens {
    private:
@@ -502,9 +549,6 @@ class SampledPsiFunctionLens : public SampledLens {
       SampledPsiFunctionLens(PsiFunctionLens* lens, int size) ;
       /** \brief Regenerate the sampled maps at the resolution \a size. */
       virtual void updatePsi( cv::Size size ) ;
-      /** \brief The critical radius in the direction \a phi, computed
-       * from the sampled potential. */
-      virtual double criticalXi( double phi ) const ;
       /** \brief The caustic point in the direction \a phi, computed from
        * the sampled potential. */
       virtual cv::Point2d caustic( double phi ) const ;
