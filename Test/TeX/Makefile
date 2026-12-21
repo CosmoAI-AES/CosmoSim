@@ -28,7 +28,7 @@
 #
 # Requirements: sympy (in the build venv) and pdflatex.
 
-N ?= 3
+N ?= 2
 NPROC ?= 8
 
 rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
@@ -49,6 +49,11 @@ sis$(N).tex:
 
 chris$(N).tex:
 	$(PYTHON) -m CosmoSim.Roulettes.sie $(N) $(NPROC) --lens SIS --tex $@
+
+sie%.tex:
+	$(PYTHON) -m CosmoSim.Roulettes.sie $* $(NPROC) --tex $@
+fastsie%.tex:
+	$(PYTHON) -m CosmoSim.Roulettes.fastsie $* $(NPROC) --tex $@
 
 %.txt: %.raw
 	sort $< > $@

@@ -30,7 +30,7 @@ keeps a rootdir that is already set.
 ## Test results
 
 The test is not able to prove algebraic equivalence for $\beta_1^2$
-between the old sie calculation and the newer fastsie, but the
-numeric comparison passes.  This is the case already between the
-included files in v3.3.0 and v3.4.0, which did pass normal regression
-tests based on image output.
+between the old sie calculation and the newer fastsie, even though
+they are clearly equivalent by manual inspection.
+There seems to be some obvious simplifications that sympy will not
+make, and therefor it is unable to prove the equivalence.
