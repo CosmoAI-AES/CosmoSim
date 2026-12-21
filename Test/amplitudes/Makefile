@@ -17,7 +17,7 @@ all: sie05-v3.3.0.status sie07sie.status sie07fastsie.status
 	( . ../../bin/env.sh >/dev/null \
 	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ | tee $@ )
 
-bonus.status: sie05-v3.3.0.txt sie07fastsie.txt
+fastsie.status: sie07sie.txt sie07fastsie.txt
 	( . ../../bin/env.sh >/dev/null \
 	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ | tee $@ )
 

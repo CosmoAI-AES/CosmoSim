@@ -26,3 +26,11 @@ by bin/env.sh (see Validation/README.md).  Make runs recipes with
 $0 set to the shell itself, where env.sh's rootdir detection
 cannot work, so the root is computed here and passed on - env.sh
 keeps a rootdir that is already set.
+
+## Test results
+
+The test is not able to prove algebraic equivalence for $\beta_1^2$
+between the old sie calculation and the newer fastsie, but the
+numeric comparison passes.  This is the case already between the
+included files in v3.3.0 and v3.4.0, which did pass normal regression
+tests based on image output.
