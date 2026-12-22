@@ -277,14 +277,41 @@ PYBIND11_MODULE(CosmoSimPy, m) {
             "Roulette amplitudes alpha and beta loaded from file.\n\n"
             "Constructor: (filename); the file has one m:s:alpha:beta "
             "line per index pair, with SymEngine expressions in the "
-            "variables x, y, g, f, and p.")
+            "variables x, y, g, f, and p.  SIE term-table files "
+            "(fastsie --tables) are also supported and load without "
+            "any expression parsing or compilation.")
         .def(py::init<std::string>())
         .def("getMaxOrder", &Amplitudes::getMaxOrder,
              "The highest Roulette order m for which amplitudes were "
              "found in the file (-1 if none).")
         .def("isDefined", &Amplitudes::isDefined,
              "Test whether the amplitude (m, s) is defined in the file.",
-             py::arg("m"), py::arg("s")) ;
+             py::arg("m"), py::arg("s"))
+        .def("alpha",
+             []( Amplitudes &a, double x, double y, int m, int s,
+                 double einsteinR, double ellipseratio, double theta ) {
+                 return a.alpha( cv::Point2d( x, y ), m, s, einsteinR,
+                                 ellipseratio, theta ) ;
+             },
+             "Evaluate the Roulette amplitude alpha(m, s) at the "
+             "lens-plane point (x, y), with the given Einstein radius, "
+             "ellipse ratio, and orientation angle in radians.",
+             py::arg("x"), py::arg("y"), py::arg("m"), py::arg("s"),
+             py::arg("einsteinR"), py::arg("ellipseratio"),
+             py::arg("theta"))
+        .def("beta",
+             []( Amplitudes &a, double x, double y, int m, int s,
+                 double einsteinR, double ellipseratio, double theta ) {
+                 return a.beta( cv::Point2d( x, y ), m, s, einsteinR,
+                                ellipseratio, theta ) ;
+             },
+             "Evaluate the Roulette amplitude beta(m, s) at the "
+             "lens-plane point (x, y), with the given Einstein radius, "
+             "ellipse ratio, and orientation angle in radians.",
+             py::arg("x"), py::arg("y"), py::arg("m"), py::arg("s"),
+             py::arg("einsteinR"), py::arg("ellipseratio"),
+             py::arg("theta"))
+        ;
     py::class_<SimulatorModel>(m, "SimulatorModel",
             "Base class for the simulation models.\n\n"
             "Combines a Source and a Lens and produces the "
