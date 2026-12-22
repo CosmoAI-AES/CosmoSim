@@ -32,7 +32,7 @@ setup(  # https://scikit-build.readthedocs.io/en/latest/usage.html#setup-options
        # C++ Dependencies
     cmake_minimum_required_version="3.15",
     cmake_install_dir="src/",
-    package_data={ "CosmoSim" : [ "*.txt", "*.png", "*.so", "*.pyd" ] },
+    package_data={ "CosmoSim" : [ "*.txt", "*.tbl", "*.png", "*.so", "*.pyd" ] },
     **kw
 )
 
