@@ -1,0 +1,3 @@
+# Generated same-order amplitude pairs (Makefile `check` target).
+o*.txt
+o*.tbl
