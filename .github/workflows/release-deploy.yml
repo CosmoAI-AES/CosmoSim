@@ -105,7 +105,10 @@ jobs:
 
   testpypi:
     name: Upload to TestPyPI (pre-release)
-    if: ${{ (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.route.outputs.destination == 'testpypi' }}
+    # !cancelled() is required: when build is skipped (artifact reuse),
+    # GitHub short-circuits jobs with skipped needs and never evaluates
+    # their if -- the result check alone would be unreachable.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.route.outputs.destination == 'testpypi' }}
     needs: [build, route]
     runs-on: ubuntu-latest
     environment:
@@ -137,7 +140,8 @@ jobs:
 
   pypi:
     name: Upload to PyPI
-    if: ${{ (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.route.outputs.destination == 'pypi' }}
+    # Same !cancelled() requirement as the testpypi job (see above).
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'skipped') && needs.route.outputs.destination == 'pypi' }}
     needs: [build, route]
     runs-on: ubuntu-latest
     environment:
