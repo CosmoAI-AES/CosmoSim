@@ -4,29 +4,36 @@
 rootdir := $(abspath $(dir $(lastword $(MAKEFILE_LIST)))/../..)
 export rootdir
 
-REF := sie10-v3.4.0.txt
+# ampcompare reports its verdict as the exit status; the recipes
+# stream its output through tee, whose exit status would otherwise
+# mask a failing comparison (a red comparison must be a red make).
+# pipefail needs bash; the default /bin/sh has no such option.
+SHELL := /bin/bash
+.SHELLFLAGS := -o pipefail -c
 
-all: sie05-v3.3.0.status sie07sie.status sie07fastsie.status
+REF := $(rootdir)/src/CosmoSim/sie10.txt
 
-# *** Generators (same invocations as RegressionTest/amplitudes) ***
-
+all: sie05-v3.3.0.symbolic.status sie07sie.symbolic.status sie07fastsie.numeric.status sie10-v3.4.0.numeric.status 
 
 # *** Comparisons ***
 
-%.status: %.txt $(REF)
+%.symbolic.status: %.txt $(REF)
 	( . ../../bin/env.sh >/dev/null \
-	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ | tee $@ )
+	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare --nproc 16 $^ | tee $@ )
+%.numeric.status: %.txt $(REF)
+	( . ../../bin/env.sh >/dev/null \
+	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare --nproc 16 --numeric-only $^ | tee $@ )
 
 fastsie.status: sie07sie.txt sie07fastsie.txt
 	( . ../../bin/env.sh >/dev/null \
-	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare $^ | tee $@ )
+	    && $$PYTHON -m CosmoSim.Roulettes.ampcompare --nproc 16 --numeric-only $^ | tee $@ )
+
+# *** Plumbing and housekeeping ***
 
 clean:
 	rm -f *.status
 
-# Remove the generated tables too - the committed release
-# references are named with the version they come from and survive.
-distclean: clean
-	rm -f sie05.txt sie05old.txt sie10.txt sie10old.txt
-
 alltests: all
+
+%.txt: %.txt.gz
+	zcat $< > $@

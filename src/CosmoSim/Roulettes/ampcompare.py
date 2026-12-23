@@ -40,8 +40,11 @@ Usage:
 Options:
     --symbolic      symbolically simplify every difference
     --numeric-only  skip the symbolic checks entirely
-    --points N      number of sample points (default 5)
+    --points N      number of sample points (default 8)
     --symorder M    symbolic check by default for m <= M (default 1)
+    --nproc N       compare keys in parallel with N worker processes
+                    (default 1, serial).  Each worker parses its own
+                    keys, so parsing large tables is parallel too.
 
 Exit status is 0 when the tables are equivalent, 1 when they are not
 (or cannot be compared), and 2 on usage or parse errors.
@@ -50,6 +53,7 @@ Exit status is 0 when the tables are equivalent, 1 when they are not
 """
 
 import argparse
+import multiprocessing
 import random
 import sys
 import time
@@ -113,6 +117,34 @@ def readTable( fn ):
                 raise ValueError( f"{fn}:{lineno}: duplicate key {key}" )
             table[key] = ( sympy.sympify( parts[2], locals = VARSYM ),
                            sympy.sympify( parts[3], locals = VARSYM ) )
+    return table
+
+def readRawTable( fn ):
+    """!
+    @brief Read an amplitude table without parsing the expressions.
+
+    Like readTable(), but alpha and beta are kept as strings, for
+    parsing in worker processes (--nproc).  The line format and the
+    validation (malformed lines, duplicate keys) are identical.
+
+    @param fn the file name
+    @return a dict of (m, s) -> (alpha, beta) strings
+    @throws ValueError on malformed lines or duplicate keys
+    """
+    table = { }
+    with open( fn ) as fh:
+        for lineno, line in enumerate( fh, 1 ):
+            line = line.strip()
+            if not line:
+                continue
+            parts = line.split( ":", 3 )
+            if len( parts ) != 4:
+                raise ValueError(
+                    f"{fn}:{lineno}: malformed line: {line[:50]}..." )
+            key = ( int( parts[0] ), int( parts[1] ) )
+            if key in table:
+                raise ValueError( f"{fn}:{lineno}: duplicate key {key}" )
+            table[key] = ( parts[2], parts[3] )
     return table
 
 def samplePoints( npoints, seed=None ):
@@ -204,7 +236,7 @@ def symbolicallyEqual( e1, e2 ):
 
 
 def compareAmplitudes( key, name, e1, e2, points,
-                       symbolic, numeric_only ):
+                       symbolic, numeric_only, symorder=SYMORDER ):
     """!
     @brief Compare one component of one amplitude.
 
@@ -237,7 +269,7 @@ def compareAmplitudes( key, name, e1, e2, points,
 
     # Symbolic double-check: always when the numeric test failed
     # (to weed out false alarms) and, by default, for low orders.
-    if symbolic or not numeq or m <= SYMORDER:
+    if symbolic or not numeq or m <= symorder:
         if symbolicallyEqual( e1, e2 ):
             return ( None, None )
         if numeq:
@@ -257,6 +289,34 @@ def printindices( ls ):
     ms = { m for (m,_) in ls }
     for m0 in ms:
         print( [ (m,s) for (m,s) in ls if m == m0 ] )
+
+def _compareKey( task ):
+    """!
+    @brief Pool worker: parse one key from both tables and compare it.
+
+    The expressions arrive as raw strings and are parsed here, so
+    the parse cost of large tables is distributed across the pool.
+    mpmath precision is a process-global setting, so it is set here
+    rather than inherited from the parent.
+
+    @param task (key, (alpha1, beta1), (alpha2, beta2), points,
+                 symbolic, numeric_only, symorder)
+    @return (key, problems, notes) for this key
+    """
+    key, rec1, rec2, points, symbolic, numeric_only, symorder = task
+    mpmath.mp.dps = DPS
+    problems, notes = [ ], [ ]
+    for idx, name in ( (0, "alpha"), (1, "beta") ):
+        e1 = sympy.sympify( rec1[idx], locals = VARSYM )
+        e2 = sympy.sympify( rec2[idx], locals = VARSYM )
+        problem, note = compareAmplitudes(
+                key, name, e1, e2, points, symbolic, numeric_only,
+                symorder )
+        if problem is not None:
+            problems.append( problem )
+        if note is not None:
+            notes.append( note )
+    return key, problems, notes
 
 def main():
     """!
@@ -282,14 +342,21 @@ def main():
     parser.add_argument( "--symorder", type = int, default = SYMORDER,
                         help = f"symbolic check by default for m <= M "
                                f"(default {SYMORDER})" )
+    parser.add_argument( "--nproc", type = int, default = 1,
+                        help = "number of worker processes for the "
+                               "comparison (default 1: serial)" )
     args = parser.parse_args()
     if args.symbolic and args.numeric_only:
         parser.error( "--symbolic and --numeric-only are exclusive" )
 
     mpmath.mp.dps = DPS
     try:
-        t1 = readTable( args.file1 )
-        t2 = readTable( args.file2 )
+        if args.nproc > 1:
+            t1 = readRawTable( args.file1 )
+            t2 = readRawTable( args.file2 )
+        else:
+            t1 = readTable( args.file1 )
+            t2 = readTable( args.file2 )
     except ( ValueError, sympy.SympifyError ) as err:
         print( f"Error: {err}" )
         sys.exit( 2 )
@@ -302,17 +369,40 @@ def main():
     missing1 = k2 - k1
 
     points = samplePoints( args.points, seed=args.seed )
-    for key in sorted( k1 & k2 ):
-        start = time.time()
-        for idx, name in ( (0, "alpha"), (1, "beta") ):
-            problem, note = compareAmplitudes(
-                    key, name, t1[key][idx], t2[key][idx], points,
-                    args.symbolic, args.numeric_only )
-            if problem is not None:
-              problems.append( problem )
-            if note is not None:
-              notes.append( note )
-        print( ".", key, f"{time.time()-start:.1f}s", flush = True )
+    if args.nproc > 1:
+        # Keys are independent, so each worker parses and compares
+        # one key of both tables.  The start method is pinned to
+        # spawn (cf. the fork pin in the amplitudes generators,
+        # PR #277 / issue #257); the worker is a top-level module
+        # function, which spawn handles under python -m.  Results
+        # are sorted by key so the verdict text matches the serial
+        # path; only the progress lines follow completion order.
+        tasks = [ ( key, t1[key], t2[key], points, args.symbolic,
+                    args.numeric_only, args.symorder )
+                  for key in sorted( k1 & k2 ) ]
+        results = [ ]
+        ctx = multiprocessing.get_context( "spawn" )
+        with ctx.Pool( args.nproc ) as pool:
+            for key, kproblems, knots in pool.imap_unordered(
+                    _compareKey, tasks, chunksize = 1 ):
+                results.append( ( key, kproblems, knots ) )
+                print( ".", key, flush = True )
+        results.sort( )
+        for key, kproblems, knots in results:
+            problems.extend( kproblems )
+            notes.extend( knots )
+    else:
+        for key in sorted( k1 & k2 ):
+            start = time.time()
+            for idx, name in ( (0, "alpha"), (1, "beta") ):
+                problem, note = compareAmplitudes(
+                        key, name, t1[key][idx], t2[key][idx], points,
+                        args.symbolic, args.numeric_only, args.symorder )
+                if problem is not None:
+                  problems.append( problem )
+                if note is not None:
+                  notes.append( note )
+            print( ".", key, f"{time.time()-start:.1f}s", flush = True )
 
     for note in notes:
         print( "Note:", note )

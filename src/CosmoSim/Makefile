@@ -1,4 +1,4 @@
-all: pm50.txt sis50.txt sie10.txt sie16.txt
+all: pm50.txt sis50.txt sie10.txt
 
 sis: sis50.txt 
 pm50.txt sis50.txt sie10.txt:
