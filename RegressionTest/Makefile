@@ -1,5 +1,9 @@
 
-all: alltests
+all: alltests runtests
+
+runtests:
+	cd rouletteoutput ; sh runtest.sh
+	cd amplitudes ; sh runtest.sh
 
 status: cpptests
 	cat */*.status
@@ -20,26 +24,7 @@ clean alltests:
 	cd roulettegen-old ; $(MAKE) $@
 	cd roulettegen ; $(MAKE) $@
 	cd sersic ; $(MAKE) $@
-	cd rouletteoutput ; $(MAKE) $@
-	cd amplitudes ; $(MAKE) $@
 
-cpptests:
-	cd raytrace ; $(MAKE) alltests
-	cd roulette ; $(MAKE) alltests
-	cd old-sampled ; $(MAKE) alltests
-	cd new-roulette ; $(MAKE) alltests
-	cd new-raytrace ; $(MAKE) alltests
-	cd sampled-roulette ; $(MAKE) alltests
-	cd sampled-raytrace ; $(MAKE) alltests
-	cd cluster-roulette ; $(MAKE) alltests
-	cd cluster-raytrace ; $(MAKE) alltests
-	cd cluster-sampled-roulette ; $(MAKE) alltests
-	cd cluster-sampled-raytrace ; $(MAKE) alltests
-	cd constellation ; $(MAKE) alltests
-	cd roulettegen-old ; $(MAKE) alltests
-	cd roulettegen ; $(MAKE) alltests
-	cd sersic ; $(MAKE) alltests
-	cd rouletteoutput ; $(MAKE) alltests
 
 baselines:
 	cd raytrace ; $(MAKE) baseline`date "+%Y%m%d"` 
