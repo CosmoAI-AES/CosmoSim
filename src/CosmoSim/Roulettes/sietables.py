@@ -10,10 +10,10 @@ Amplitudes class - no expressions are parsed or compiled at load.
 It depends only on sie2026 (the potential derivative recurrence);
 none of the symbolic expression generators in sie.py / fastsie.py
 are involved.  Those generators are scheduled for retirement in
-v3.6.0; until then, thirdworker() in fastsie.py remains the
-reference implementation of the same Roulette assembly formula,
-and writetables() mirrors it exactly so the two paths are
-auditable against each other.
+v3.6.0 (issue #287); until then, thirdworker() in fastsie.py
+remains the reference implementation of the same Roulette
+assembly formula, and writetables() mirrors it exactly so the
+two paths are auditable against each other.
 
 The module is used directly:
 
