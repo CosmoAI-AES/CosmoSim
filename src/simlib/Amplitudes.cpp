@@ -54,7 +54,7 @@ Amplitudes::Amplitudes( std::string fn ) :
     }
 
     /* Term-table files are recognised by their leading comment header
-     * (fastsie --tables always writes one); expression files start
+     * (sietables always writes one); expression files start
      * directly with a data line. */
     int first = input.peek() ;
     if ( first == '#' || first == 'o' ) {
@@ -92,7 +92,7 @@ Amplitudes::Amplitudes( std::string fn ) :
 
 }
 
-/* *** Term-table format (SIE, fastsie --tables) *** */
+/* *** Term-table format (SIE, sietables) *** */
 
 void Amplitudes::loadTables( std::ifstream &input ) {
     std::string line ;

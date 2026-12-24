@@ -4,7 +4,7 @@
 """!
 @brief Compare table-mode Amplitudes against symbolic Amplitudes.
 
-The term-table format (fastsie --tables) and the expression format
+The term-table format (sietables) and the expression format
 are two renderings of the same generated data.  This script loads
 the same-order amplitude data in both formats through the compiled
 CosmoSimPy bindings and evaluates alpha and beta at random sample

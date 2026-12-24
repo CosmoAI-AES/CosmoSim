@@ -278,7 +278,7 @@ PYBIND11_MODULE(CosmoSimPy, m) {
             "Constructor: (filename); the file has one m:s:alpha:beta "
             "line per index pair, with SymEngine expressions in the "
             "variables x, y, g, f, and p.  SIE term-table files "
-            "(fastsie --tables) are also supported and load without "
+            "(sietables) are also supported and load without "
             "any expression parsing or compilation.")
         .def(py::init<std::string>())
         .def("getMaxOrder", &Amplitudes::getMaxOrder,

@@ -20,7 +20,7 @@ o%.txt:
 	$(PYTHON) -m CosmoSim.Roulettes.fastsie $* $(NP) --output $@
 
 o%.tbl:
-	$(PYTHON) -m CosmoSim.Roulettes.fastsie $* --tables $@
+	$(PYTHON) -m CosmoSim.Roulettes.sietables $* --output $@
 
 clean:
 	rm -f o*.txt o*.tbl

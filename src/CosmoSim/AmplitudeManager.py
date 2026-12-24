@@ -42,7 +42,7 @@ def getSIEAmplitudes():
     """!@brief Get the default Amplitudes object for SIE.
 
     The term-table format (sie15.tbl, written by
-    ``fastsie --tables``) is preferred: it carries the same data
+    ``CosmoSim.Roulettes.sietables``) is preferred: it carries the same data
     without any expression parsing or compilation, so it loads
     in milliseconds instead of minutes.  The shipped expression
     file (sie10.txt) is the fallback and remains the format

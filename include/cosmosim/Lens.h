@@ -47,7 +47,7 @@ using namespace SymEngine;
  *
  * Alternatively, the file may hold the SIE amplitude data in the
  * compact term-table format emitted by
- * `CosmoSim.Roulettes.fastsie --tables`: the potential derivative
+ * `CosmoSim.Roulettes.sietables`: the potential derivative
  * tables (coefficient/exponent rows over the eight base quantities
  * \f$x, y, x', y', f, f', R, R'\f$) and the Roulette assembly rows.
  * No expressions are parsed or compiled in this format; the
@@ -55,7 +55,7 @@ using namespace SymEngine;
  * loading effectively instantaneous.  Table files are recognised by
  * their leading comment header (`#`) and exact rational `p/q`
  * coefficients; the two formats provide the same values (see
- * `writetables()` in fastsie.py).
+ * `writetables()` in sietables.py).
  *
  * The pairs found in the file are tracked, and amplitudes are only
  * defined for those pairs.  Requesting an amplitude that the file
