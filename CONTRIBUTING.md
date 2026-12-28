@@ -85,16 +85,39 @@ truth for what was published.
    upload — it can never reach PyPI.
 
 4. Only maintainers (ruleset bypass actors) can push `v*` tags; the
-   tag ruleset rejects attempts by anyone else.
+   tag ruleset rejects attempts by anyone else.  If a deployment
+   fails with nothing published, a maintainer may move the tag to a
+   fixed commit (delete and re-push); the tag stays the single
+   source of truth, and no artifact ever existed at the old
+   position.
+
+### Maintenance branches
+
+A released minor line is maintained on its `release/X.Y` branch,
+cut from the release tag and kept on origin:
+
+```bash
+git branch release/X.Y vX.Y.0
+git push -u origin release/X.Y
+```
+
+Bug fixes for the line go through PRs into `release/X.Y` (the
+branch is not protected; keep the PR discipline by convention)
+and are released by tagging the branch tip.  A release from a
+maintenance branch deliberately excludes later development on
+`main`.  A fix that also applies to `main` must be mirrored
+there, so no fix lives only on a release branch.
 
 ### Hotfixes
 
 Branch from the released tag (`git checkout -b bug/NNN/desc vX.Y.Z`),
 fix, open a PR against `main`, merge, and tag the patch release.
+For an old minor line, fix it on its `release/X.Y` branch instead
+(see Maintenance branches) and tag the patch there.
 
 ## What not to do
 
 - Do not bump versions on side branches.
 - Do not push directly to `main` (it is rejected).
-- Do not create long-lived release branches — tag instead.
-- Do not push version tags pointing at commits outside `main`.
+- Do not push version tags pointing at commits outside `main` or
+  a `release/X.Y` branch tip.
