@@ -31,6 +31,12 @@
 - The SIE regeneration rules of `src/CosmoSim/Makefile` and the
   SIE TeX targets under `Test/TeX` are gone with the generators.
 
+### Fixed
+
+- A `.gitattributes` pins all text files to their repository
+  bytes, preventing the mangling of the SIE table files on
+  Windows checkouts (issue #294).
+
 ## 3.5.0 - 2026-12-28
 
 ### Added
