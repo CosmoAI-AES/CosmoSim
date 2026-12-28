@@ -143,10 +143,13 @@ pts = [(r*np.cos(p), r*np.sin(p))
 errs = [abs(sl.detA(x, y) - lenses["SIE"].detA(x, y)) for x, y in pts]
 check("sampled detA vs analytic detA (SIE)",
       max(errs), 0.08)
-# and the root: sampled criticalXi still delegates to the analytic
-# lens (unchanged in this PR), so only check consistency of the maps
+# and the root: sampled criticalXi is computed generically from the
+# lens's own maps (the delegation to the analytic lens was removed in
+# the critical-curves cleanup, issue #168), so the accuracy is about
+# one sampling step of the tabulated potential - the same tolerance
+# as the sampled detA check above, scaled to the map resolution.
 err = max(abs(sl.criticalXi(p) - xcrit(p)) for p in phi)
-check("sampled criticalXi (delegation) unchanged", err, 1e-12)
+check("sampled criticalXi from own maps", err, 2.0)
 
 # ----------------------------------------------- ray without a crossing ----
 # A cluster member offset far from the origin: the ray opposite to
