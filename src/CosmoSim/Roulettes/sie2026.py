@@ -7,9 +7,9 @@ exponent/coefficient tables.
 Instead of symbolic expressions, each derivative is represented as
 a list of terms, where every term is a pair (coefficient, exponent
 vector) over the eight base quantities
-@f$(x, y, x', y', f, f', R, R')@f$.  The tables feed
-fastsie.symdiff(), which assembles the symbolic expressions from
-them.
+@f$(x, y, x', y', f, f', R, R')@f$.  The tables are written to
+file by sietables and loaded natively by the C++ Amplitudes
+class; no symbolic expressions are assembled from them.
 
 @ingroup roulettes
 """

@@ -21,8 +21,9 @@ https://cosmoai-aes.github.io/.
   implementing critical curves, and not yet reviewed by human
   developers.
 
-+ `termtables` validate the new tables format from CosmoSim.Roulettes.sietable
-  against the old formula format from CosmoSim.Roulettes.fastsie.
++ `termtables` validate the new tables format from CosmoSim.Roulettes.sietables
+  against the frozen expression reference o7.txt (the last output of the
+  retired fastsie generator, issue #287).
 
 + **roulette-vs-raytrace/** — created December 2026: exploratory
   convergence test for human inspection, run with the current
@@ -37,16 +38,14 @@ https://cosmoai-aes.github.io/.
   which validated the production setting (nterms 8) under the
   masked criterion; see Validation/README.md.
 
-+ **amplitudes/** — created December 2026 for issue #258: slow and
-  careful comparison of the two calculations of the SIE roulette
-  amplitudes — the symbolic differentiator
-  (`CosmoSim.Roulettes.sie`) and the fast generator
-  (`CosmoSim.Roulettes.fastsie`) — at the highest orders, where
-  the slow generator runs for hours.  The tables are generated
-  externally under `src/CosmoSim/` and compared algebraically
-  (`ampcompare`); the test is run ad hoc whenever amplitude
-  generation changes, unlike the fast amplitudes regression test
-  (`RegressionTest/amplitudes/`, driven by its `runtest.sh`).
++ **amplitudes/** — reference data for the SIE roulette
+  amplitudes, published with the releases they name.  The
+  comparison machinery (`ampcompare`) and the generators it
+  compared (`CosmoSim.Roulettes.sie`, `CosmoSim.Roulettes.fastsie`)
+  were retired in v3.6.0 (issue #287); see its README.  The fast
+  amplitudes regression test survives in
+  `RegressionTest/amplitudes/` (PM and SIS), driven by its
+  `runtest.sh`.
 
 + **tweak2/** — revamped (December 2026) to work with v3.5.
   The goal is to visualise the effect of modifying selected roulette

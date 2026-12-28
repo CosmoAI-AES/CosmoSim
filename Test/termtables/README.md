@@ -20,28 +20,33 @@ audit-trail filter:
   sits from that truth, together with the cancellation amplification
   that sets the expected noise scale.
 
+The expression side of the checks is the frozen reference `o7.txt` -
+the validated order-7 output of the `fastsie` generator, retired in
+v3.6.0 with the other SIE expression generators (issue #287); the
+expression format can no longer be generated, so the filters compare
+the current `sietables` output against this committed file.
+
 ## Usage
 
 Run from the repository root, with the package built and installed
-into `src/` (cf. `Setup/build.sh`).  Generate a same-order pair of
-files with the generator, then check:
+into `src/` (cf. `Setup/build.sh`).  Generate the table side of the
+order-7 pair and check:
 
-    # order 7 pair (seconds to generate, about a minute to check)
-    PYTHONPATH=src python -m CosmoSim.Roulettes.fastsie 7 4 --output /tmp/o7.txt
     PYTHONPATH=src python -m CosmoSim.Roulettes.sietables 7 --output /tmp/o7.tbl
-    PYTHONPATH=src python Test/termtables/tablecheck.py /tmp/o7.txt /tmp/o7.tbl
+    PYTHONPATH=src python Test/termtables/tablecheck.py o7.txt /tmp/o7.tbl
 
     # or, through the Makefile:
     make -C Test/termtables check
 
     # high-precision anchor on selected keys of an order-7 pair
-    # (the .txt side must be generated as above)
-    PYTHONPATH=src python Test/termtables/truthanchor.py /tmp/o7.txt /tmp/o7.tbl 7 8 7 6
+    PYTHONPATH=src python Test/termtables/truthanchor.py o7.txt /tmp/o7.tbl 7 8 7 6
 
-For the shipped data, check the tables against the order-15
-expressions if a reference expression file is available - the
-expression load dominates the runtime (about 15 minutes for
-order 15; the table side loads in milliseconds):
+For the shipped data, check the tables against an order-15
+expression file if a preserved reference is available - the
+expression generators are retired (#287), so such a file can no
+longer be generated, and the expression load dominates the runtime
+(about 15 minutes for order 15; the table side loads in
+milliseconds):
 
     PYTHONPATH=src python Test/termtables/tablecheck.py <o15.txt> src/CosmoSim/sie15.tbl
     PYTHONPATH=src python Test/termtables/truthanchor.py <o15.txt> src/CosmoSim/sie15.tbl 15 8 15 0
@@ -54,5 +59,6 @@ anchor - with the table path consistently the closer of the two.
 
 ## Makefile targets
 
-* `check` - generate an order-7 pair and run the equivalence filter.
-* `clean` - remove the generated files.
+* `check` - generate the order-7 table side and run the equivalence
+  filter against the frozen expression reference.
+* `clean` - remove the generated table files.
