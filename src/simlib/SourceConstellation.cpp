@@ -20,8 +20,8 @@ void SourceConstellation::addSource( Source *l, double x, double y ) {
    this->src[this->nsrc++] = l ;
    std::cout << "SourceConstellation::addSource]] returns\n" ;
 }
-void SourceConstellation::drawParallel(cv::Mat& dst){
-   std::cout << "SourceConstellation::drawParallel]]\n" ;
+void SourceConstellation::drawSource(cv::Mat& dst){
+   std::cout << "SourceConstellation::drawSource]]\n" ;
     /* Colour members (e.g. ImageSource, TriangleSource) have to be
      * reconciled with the raster type.  If any member is colour,
      * promote dst to colour so no information is lost; members with
@@ -36,15 +36,15 @@ void SourceConstellation::drawParallel(cv::Mat& dst){
        dst = conv ;
     }
     for ( int i=0 ; i<nsrc ; ++i ) {
-       std::cout << "SourceConstellation::drawParallel]] Constituent source no. "
+       std::cout << "SourceConstellation::drawSource]] Constituent source no. "
           << i << "\n" ;
        /* Planar co-ordinates have the second axis pointing up, while
         * image rows count down from the top; hence the shift in the
         * row direction is -y (cf. imageCoordinate() in simaux.cpp). */
        cv::Mat tr = (cv::Mat_<double>(2,3) << 1, 0, xshift[i], 0, 1, -yshift[i]);
-       std::cout << "SourceConstellation::drawParallel]] " << src << "\n" ;
+       std::cout << "SourceConstellation::drawSource]] " << src << "\n" ;
        cv::Mat s = src[i]->getImage() ;
-       std::cout << "SourceConstellation::drawParallel]] getImage() from constituent source has returned.\n" ;
+       std::cout << "SourceConstellation::drawSource]] getImage() from constituent source has returned.\n" ;
        cv::Mat tmp = cv::Mat::zeros(s.size(), s.type());
        cv::warpAffine(s, tmp, tr, s.size()) ;
        if ( tmp.channels() != dst.channels() ) {
@@ -58,5 +58,5 @@ void SourceConstellation::drawParallel(cv::Mat& dst){
        }
        cv::add( dst, tmp, dst ) ;
     }
-   std::cout << "SourceConstellation::drawParallel]] returns\n" ;
+   std::cout << "SourceConstellation::drawSource]] returns\n" ;
 }

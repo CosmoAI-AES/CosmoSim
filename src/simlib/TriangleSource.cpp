@@ -14,14 +14,9 @@ TriangleSource::TriangleSource( int sz, double sig ) :
 { }
 
 
-void TriangleSource::drawSource(cv::Mat& dst) {
-   std::cout << "TriangleSource::drawSource() - not implemented\n" ;
-}
-
-/* drawParallel() draws the source image.
+/* drawSource() draws the source image.
  * It is not really parallel in this subclass. */
-void TriangleSource::drawParallel(cv::Mat& dst){
-
+void TriangleSource::drawSource(cv::Mat& dst){
     int r0 = dst.rows/2, c0 = dst.cols/2;
     cv::Point pt1 = cv::Point( r0+sigma, c0 ) ;
     cv::Point pt2 = cv::Point( r0+cos(2*PI/3)*sigma, c0+sin(2*PI/3)*sigma ) ;

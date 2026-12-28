@@ -42,7 +42,12 @@ std::string EllipsoidSource::idString() {
    return "Ellipsoid  Source" ;
 };
 
-/* Draw the source image.  The sourceSize is interpreted as the standard deviation in a Sersic or Gaussian distribution */
+/* Draw the source image.  The sourceSize is interpreted as the
+ * standard deviation in a Sersic or Gaussian distribution.
+ * The rotation to the source orientation runs once, after the
+ * parallel row loop has drawn the full image - drawSource() is
+ * called exactly once per image (from getImage()), so this is
+ * outside the parallel region. */
 void EllipsoidSource::drawSource(cv::Mat& dst) {
     #pragma omp parallel for schedule(static)
     for (int row = 0; row < dst.rows; row++) {
@@ -62,15 +67,6 @@ void EllipsoidSource::drawSource(cv::Mat& dst) {
 	    }
         }
     }
-}
-
-/* drawParallel() draws the source image via drawSource() (which
- * owns its parallelism) and then rotates the canvas to the
- * source orientation - the rotation must run once after the
- * full image is drawn, so it lives here rather than inside
- * drawSource(). */
-void EllipsoidSource::drawParallel(cv::Mat& dst){
-    drawSource( dst ) ;
     cv::Mat rot = cv::getRotationMatrix2D( cv::Point(dst.rows/2, dst.cols/2), theta*180/PI, 1);
     cv::warpAffine(dst, dst, rot, dst.size());    // crop distorted image
 }

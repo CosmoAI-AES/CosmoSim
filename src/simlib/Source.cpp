@@ -31,21 +31,10 @@ std::string Source::idString() {
 cv::Mat Source::getImage() { 
    if (DEBUG) std::cout << "[Source::getImage()]\n" << std::flush ;
    if ( ! drawn ) {
-      drawParallel( imgApparent ) ;
+      drawSource( imgApparent ) ;
       drawn = 1 ;
    }
    return imgApparent ; 
-}
-
-/* drawParallel() draws the source image through the drawSource()
- * hook, which owns its parallelism: each implementation runs its
- * row loop under '#pragma omp parallel for schedule(static)' over
- * the full image - the runtime owns the partition (ceil+clamp by
- * construction, so the bottom rows are drawn for any thread
- * count, issue #279) and a team smaller than
- * omp_get_max_threads() simply shares the rows. */
-void Source::drawParallel(cv::Mat& dst){
-    drawSource( dst ) ;
 }
 
 void Source::drawSource(cv::Mat& dst) {
