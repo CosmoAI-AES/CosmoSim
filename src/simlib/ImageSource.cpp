@@ -7,8 +7,6 @@
 
 #include "cosmosim/Source.h"
 
-#include <thread>
-
 ImageSource::ImageSource( int sz,  std::string fn ) :
    Source(sz) {
    filename = fn ;
