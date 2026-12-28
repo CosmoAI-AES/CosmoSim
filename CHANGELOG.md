@@ -50,6 +50,13 @@
 
 ### Removed
 
+- The drafted `undistort()` (both the `SimulatorModel` stub and
+  the `RaytraceModel` implementation) is retired: drafted May
+  2024 ("compiles, not tested"), it was never wired to anything -
+  no callers, not exposed to Python, and the actual (undistorted)
+  source image is `getActual()`'s translation of the apparent
+  image.  The caustics machinery evaluates `caustic()` pointwise
+  and has no use for an image remap (issue #281).
 - The SIE expression generators `CosmoSim.Roulettes.sie` and
   `CosmoSim.Roulettes.fastsie` are retired, as announced by the
   3.5.0 deprecation (issue #287).  SIE amplitude data is
