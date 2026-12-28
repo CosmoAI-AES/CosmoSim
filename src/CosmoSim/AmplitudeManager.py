@@ -39,8 +39,19 @@ def getSISAmplitudes():
     return getAmplitudes( getPathFN( "sis50.txt" ) )
 
 def getSIEAmplitudes():
-    """!@brief Get the default Amplitudes object for SIE (sie10.txt)."""
-    return getAmplitudes( getPathFN( "sie10.txt" ) )
+    """!@brief Get the default Amplitudes object for SIE.
+
+    The term-table format (sie15.tbl, written by
+    ``CosmoSim.Roulettes.sietables``) is preferred: it carries the same data
+    without any expression parsing or compilation, so it loads
+    in milliseconds instead of minutes.  The shipped expression
+    file (sie10.txt) is the fallback and remains the format
+    consumed by the symbolic test machinery.
+    """
+    fn = getPathFN( "sie15.tbl" )
+    if not os.path.exists( fn ):
+        fn = getPathFN( "sie10.txt" )
+    return getAmplitudes( fn )
 
 def getAmplitudesByMode( mode ):
     """!

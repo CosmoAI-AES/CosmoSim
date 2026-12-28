@@ -4,6 +4,7 @@ all: alltests runtests
 runtests:
 	cd rouletteoutput ; sh runtest.sh
 	cd amplitudes ; sh runtest.sh
+	cd sietables ; sh runtest.sh
 
 status: cpptests
 	cat */*.status
