@@ -80,14 +80,17 @@ void RaytraceModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
           << " (" << source->idString() << ")\n" ;
     }
 
-    /* Each OpenMP thread takes the same contiguous chunk of rows the
-     * std::thread code used to: one ceil(rows/n) block, clamped at the
-     * bottom of the image - identical partition, identical output. */
-    #pragma omp parallel
-    {
-        int rng = dst.rows ;
-        int rng1 = ceil( (double) rng / (double) omp_get_num_threads() ) ;
-        int begin = rng1*omp_get_thread_num(), end = begin + rng1 ;
+    /* The image is split into n contiguous chunks of ceil(rows/n)
+     * rows (the last clamped at the image bottom) and distributed
+     * by the runtime.  distort() writes only its own rows, so the
+     * output does not depend on the chunking; a team smaller than
+     * n simply takes several chunks each, so every row is covered. */
+    int n = omp_get_max_threads() ;
+    int rng1 = ( dst.rows + n - 1 ) / n ;
+    #pragma omp parallel for schedule(static)
+    for ( int i = 0; i < n; i++ ) {
+        int begin = rng1 * i ;
+        int end = begin + rng1 ;
         if ( end > dst.rows ) end = dst.rows ;
         distort( begin, end, src, dst ) ;
     }

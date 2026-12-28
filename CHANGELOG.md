@@ -9,8 +9,9 @@
   (`SimulatorModel::parallelDistort`,
   `RaytraceModel::parallelDistort`, and the `drawSource`
   wrappers of `Source` and `EllipsoidSource`) run their row
-  ranges in OpenMP regions with the identical partition, so
-  renders are byte-identical.  The runtime ships with the
+  ranges in `parallel for` loops over contiguous chunks,
+  distributed by the runtime (`schedule(static)`).  The
+  runtime ships with the
   compiler on Linux (libgomp) and Windows (vcomp; the code
   stays within the OpenMP 2.0 pragma subset); macOS needs
   `brew install libomp` (CI installs it and passes
@@ -21,6 +22,15 @@
   parallel region (the record on #133), while the shipped
   wheel keeps the full parallelism - `OMP_NUM_THREADS` is read
   at run time.
+
+### Fixed
+
+- `Source::drawParallel()` and `EllipsoidSource::drawParallel()`
+  partitioned the image with integer division, which silently
+  left the bottom rows undrawn whenever the image height was not
+  divisible by the thread count (issue #279).  The chunks now
+  cover the full image - ceil(rows/n) rows each, the last
+  clamped at the image bottom - for every thread count.
 
 ### Removed
 

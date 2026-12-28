@@ -178,13 +178,18 @@ void SimulatorModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
     } else if (DEBUG) {
         std::cout << "[SimulatorModel] No mask \n" ;
     } 
-    /* Each OpenMP thread takes the same contiguous chunk of rows the
-     * std::thread code used to: one ceil(rng/n) block, clamped at the
-     * bottom of the image - identical partition, identical output. */
-    #pragma omp parallel
-    {
-        int rng1 = ceil( (double) rng / (double) omp_get_num_threads() ) ;
-        int begin = lower + rng1*omp_get_thread_num(), end = begin + rng1 ;
+    /* The row range [lower, lower+rng) is split into n contiguous
+     * chunks of ceil(rng/n) rows (the last clamped at the image
+     * bottom) and distributed by the runtime.  distort() writes
+     * only its own rows and mask-checks per pixel, so the output
+     * does not depend on the chunking; a team smaller than n
+     * simply takes several chunks each, so every row is covered. */
+    int n = omp_get_max_threads() ;
+    int rng1 = ( rng + n - 1 ) / n ;
+    #pragma omp parallel for schedule(static)
+    for ( int i = 0; i < n; i++ ) {
+        int begin = lower + rng1 * i ;
+        int end = begin + rng1 ;
         if ( end > dst.rows ) end = dst.rows ;
         distort( begin, end, src, dst ) ;
     }

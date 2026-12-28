@@ -63,14 +63,22 @@ void EllipsoidSource::drawSource(int begin, int end, cv::Mat& dst) {
     }
 }
 
-/* drawParallel() split the image into chunks to draw it in parallel using drawSource() */
+/* drawParallel() split the image into chunks to draw it in parallel
+ * using drawSource().  Each of the n = omp_get_max_threads() chunks
+ * covers ceil(rows/n) rows, the last clamped at the image bottom,
+ * so the full image is drawn for any thread count - the bottom rows
+ * included even when rows is not divisible by the chunk count
+ * (issue #279; the old integer-division partition left them
+ * undrawn).  A team smaller than n simply takes several chunks
+ * each under schedule(static), so no row is ever skipped. */
 void EllipsoidSource::drawParallel(cv::Mat& dst){
-    #pragma omp parallel
-    {
-        int tid = omp_get_thread_num() ;
-        int n_threads = omp_get_num_threads() ;
-        int begin = dst.rows / n_threads * tid ;
-        int end = dst.rows / n_threads * ( tid + 1 ) ;
+    int n = omp_get_max_threads() ;
+    int rng1 = ( dst.rows + n - 1 ) / n ;
+    #pragma omp parallel for schedule(static)
+    for ( int i = 0; i < n; i++ ) {
+        int begin = rng1 * i ;
+        int end = begin + rng1 ;
+        if ( end > dst.rows ) end = dst.rows ;
         this->drawSource( begin, end, dst ) ;
     }
     cv::Mat rot = cv::getRotationMatrix2D( cv::Point(dst.rows/2, dst.cols/2), theta*180/PI, 1);
