@@ -118,18 +118,38 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - name: Download artifacts (built in this run)
+      # The distributions only (issue #297): the build also uploads
+      # cibw-test-results-* evidence artifacts, which match a broad
+      # cibw-* glob and unpack as directories that twine rejects -
+      # select the wheels and the sdist explicitly instead.
+      - name: Download wheels (built in this run)
         if: ${{ !inputs.build-run-id }}
         uses: actions/download-artifact@v8
         with:
-          pattern: cibw-*
+          pattern: cibw-wheels-*
           path: dist
           merge-multiple: true
-      - name: Download artifacts (from run ${{ inputs.build-run-id }})
+      - name: Download sdist (built in this run)
+        if: ${{ !inputs.build-run-id }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cibw-sdist
+          path: dist
+          merge-multiple: true
+      - name: Download wheels (from run ${{ inputs.build-run-id }})
         if: ${{ inputs.build-run-id }}
         uses: actions/download-artifact@v8
         with:
-          pattern: cibw-*
+          pattern: cibw-wheels-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ inputs.build-run-id }}
+          github-token: ${{ github.token }}
+      - name: Download sdist (from run ${{ inputs.build-run-id }})
+        if: ${{ inputs.build-run-id }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cibw-sdist
           path: dist
           merge-multiple: true
           run-id: ${{ inputs.build-run-id }}
@@ -150,18 +170,35 @@ jobs:
       id-token: write
       actions: read
     steps:
-      - name: Download artifacts (built in this run)
+      # The distributions only - see the testpypi job (issue #297).
+      - name: Download wheels (built in this run)
         if: ${{ !inputs.build-run-id }}
         uses: actions/download-artifact@v8
         with:
-          pattern: cibw-*
+          pattern: cibw-wheels-*
           path: dist
           merge-multiple: true
-      - name: Download artifacts (from run ${{ inputs.build-run-id }})
+      - name: Download sdist (built in this run)
+        if: ${{ !inputs.build-run-id }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cibw-sdist
+          path: dist
+          merge-multiple: true
+      - name: Download wheels (from run ${{ inputs.build-run-id }})
         if: ${{ inputs.build-run-id }}
         uses: actions/download-artifact@v8
         with:
-          pattern: cibw-*
+          pattern: cibw-wheels-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ inputs.build-run-id }}
+          github-token: ${{ github.token }}
+      - name: Download sdist (from run ${{ inputs.build-run-id }})
+        if: ${{ inputs.build-run-id }}
+        uses: actions/download-artifact@v8
+        with:
+          pattern: cibw-sdist
           path: dist
           merge-multiple: true
           run-id: ${{ inputs.build-run-id }}
