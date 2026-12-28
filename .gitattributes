@@ -1,0 +1,16 @@
+# Byte hygiene for the platform matrix (issue #294).
+#
+# The repository is LF-native, but GitHub's Windows runners default
+# core.autocrlf=true, so a bare checkout CRLF-converts every text
+# file there.  The v3.5.0 release deployment caught the consequence:
+# the Windows wheel shipped a CRLF-mangled sie15.tbl (rejected by the
+# sietables sha check) and the byte-exact baselines stopped matching.
+#
+# text=auto: git stores and detects text as-is; binaries (images,
+# PDFs, build artifacts) are never touched.
+# eol=lf: every text file checks out with exactly its repository
+# bytes on every platform - data files, baselines, scripts - so the
+# wheels and the byte-exact regression checks see the validated
+# artifacts everywhere.  The index is all-LF already, so nothing
+# renormalises; on Linux this file changes nothing at all.
+* text=auto eol=lf
