@@ -31,6 +31,13 @@
   wheel keeps the full parallelism - `OMP_NUM_THREADS` is read
   at run time.
 
+- `SampledPsiFunctionLens::updatePsi()` now runs its row loop
+  over the 512x512 (262,144-cell) psi sampling grid under
+  `parallel for` (`schedule(static)`); each grid cell is
+  written by exactly one thread, and the `gradient()` and
+  `updateDerivatives()` steps stay serial after the region
+  (issue #282).
+
 ### Fixed
 
 - `drawParallel()` partitioned the source image with integer
