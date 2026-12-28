@@ -2,6 +2,26 @@
 
 ## 3.6.0 - 2026-12-XX  Unreleased
 
+### Changed
+
+- The C++ core's manual `std::thread` parallelisation is
+  replaced by OpenMP (issue #133): the four call sites
+  (`SimulatorModel::parallelDistort`,
+  `RaytraceModel::parallelDistort`, and the `drawSource`
+  wrappers of `Source` and `EllipsoidSource`) run their row
+  ranges in OpenMP regions with the identical partition, so
+  renders are byte-identical.  The runtime ships with the
+  compiler on Linux (libgomp) and Windows (vcomp; the code
+  stays within the OpenMP 2.0 pragma subset); macOS needs
+  `brew install libomp` (CI installs it and passes
+  `-DOpenMP_ROOT`, as does `Setup/build.sh` locally).  The
+  Windows cibuildwheel test phase runs with
+  `OMP_NUM_THREADS=1`: the tests validate correctness, not
+  speed, and MSVC's vcomp runtime spin-waits after every
+  parallel region (the record on #133), while the shipped
+  wheel keeps the full parallelism - `OMP_NUM_THREADS` is read
+  at run time.
+
 ### Removed
 
 - The SIE expression generators `CosmoSim.Roulettes.sie` and
