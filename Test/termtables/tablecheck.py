@@ -37,7 +37,8 @@ from CosmoSim.CosmoSimPy import Amplitudes
 
 
 def samplepoints(npoints, seed=20261222):
-    """Random sample points in the smooth domain (cf. ampcompare)."""
+    """Random sample points in the smooth domain (as the retired
+    ampcompare used)."""
     rng = random.Random(seed)
     return [(rng.uniform(0.1, 1.5), rng.uniform(0.1, 1.5),
              rng.uniform(0.5, 2.0), rng.uniform(0.25, 0.85),

@@ -8,12 +8,9 @@ This module writes the SIE amplitude data in the compact
 coefficient/exponent term-table format loaded natively by the C++
 Amplitudes class - no expressions are parsed or compiled at load.
 It depends only on sie2026 (the potential derivative recurrence);
-none of the symbolic expression generators in sie.py / fastsie.py
-are involved.  Those generators are scheduled for retirement in
-v3.6.0 (issue #287); until then, thirdworker() in fastsie.py
-remains the reference implementation of the same Roulette
-assembly formula, and writetables() mirrors it exactly so the
-two paths are auditable against each other.
+the symbolic expression generators (sie.py, fastsie.py) were
+retired in v3.6.0 (issue #287), and writetables() is the sole
+living implementation of the Roulette assembly formula.
 
 The module is used directly:
 
@@ -83,10 +80,12 @@ def writetables( fn, n ):
       derivative order pair (i, j), the list of
       (coefficient, exponents) rows over the eight base
       quantities (x, y, x', y', f, f', R, R'); and
-    + the Roulette assembly (the same expansion thirdworker()
-      in fastsie.py uses): for each amplitude (m, s), the gamma
-      prefactor and the (Re, Im, i, j) rows of the expansion of
-      (x + Iy)^s (x^2 + y^2)^a with a = (m+1-s)//2.
+    + the Roulette assembly: for each amplitude (m, s), the
+      gamma prefactor and the (Re, Im, i, j) rows of the
+      expansion of (x + Iy)^s (x^2 + y^2)^a with
+      a = (m+1-s)//2 (the expansion previously implemented by
+      fastsie's thirdworker(), which writetables() mirrored
+      exactly while both existed).
 
     All numbers are written as exact rationals p/q, so the file
     is a loss-free rendering of the data find_exp_cof()
@@ -125,7 +124,7 @@ def writetables( fn, n ):
                 fh.write( f"{q.numerator}/{q.denominator} {exps}\n" )
 
         # Roulette assembly: gamma and the (x+Iy)^s (x^2+y^2)^a
-        # expansion, exactly as thirdworker() evaluates it.
+        # expansion.
         for m in range( 0, n + 1 ):
             for s in range( (m+1)%2, m+2, 2 ):
                 a = ( m + 1 - s ) // 2

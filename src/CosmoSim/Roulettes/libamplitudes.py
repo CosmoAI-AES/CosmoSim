@@ -90,74 +90,18 @@ def psiPM():
     alpha = sympy.factor(diff(psi, x))
     beta = sympy.factor(diff(psi, y))
     return (psi,alpha,beta,x,y)
-def psiSIE():
-    """!
-    @brief The SIE lensing potential and its first derivatives.
 
-    The potential is expressed in terms of @f$\\operatorname{asinh}@f$
-    and @f$\\arcsin@f$ in the rotated coordinates, with @f$g@f$ the
-    Einstein radius and @f$f@f$ the ellipse ratio.
-
-    @return the tuple (psi, alpha, beta, x, y) with sympy
-    expressions and symbols
-    """
-    print( "psiSIE()" )
-    # g is the Einstein radius and (x,y) coordinates in the lens plane
-    x, y = symbols('x, y', real=True)
-    g = symbols("g", positive=True, real=True)
-    f = symbols("f", positive=True, real=True)
-    r = sqrt(x ** 2 + y ** 2)
-    alpha = g * sqrt( f/(1-f*f) ) * asinh( ( sqrt( 1-f*f ) / f ) * x/r )
-    beta = g * sqrt( f/(1-f*f) ) * asin( sqrt( 1-f*f )* y/r )
-    psi = g * sqrt( f/(1-f*f) ) * (
-                y * asin( sqrt( 1-f*f )* y/r )
-                + x * asinh( ( sqrt( 1-f*f )/f) * x/r ) )
-    return (psi,alpha,beta,x,y)
-
-
-def cfunc(m,k,s):
-    """!
-    @brief The cosine integral @f$c_{mks}@f$ of the Roulettes
-    framework.
-
-    @param m the first index (order)
-    @param k the summation index
-    @param s the second index
-    @return the integral of
-    @f$\\sin^k\\phi\\cos^{m-k+1}\\phi\\cos(s\\phi)@f$ over
-    @f$[-\\pi,\\pi]@f$, divided by @f$\\pi@f$
-    """
-    p = symbols("phi", real=True)
-    f = sin(p)**k*cos(p)**(m-k+1)*cos(s*p)
-    return sympy.integrate(f,(p,-pi,+pi))/pi
-def sfunc(m,k,s):
-    """!
-    @brief The sine integral @f$s_{mks}@f$ of the Roulettes
-    framework.
-
-    @param m the first index (order)
-    @param k the summation index
-    @param s the second index
-    @return the integral of
-    @f$\\sin^k\\phi\\cos^{m-k+1}\\phi\\sin(s\\phi)@f$ over
-    @f$[-\\pi,\\pi]@f$, divided by @f$\\pi@f$
-    """
-    p = symbols("phi", real=True)
-    f = sin(p)**k*cos(p)**(m-k+1)*sin(s*p)
-    return sympy.integrate(f,(p,-pi,+pi))/pi
 
 def zeroth(lens="SIS"):
     """!
     @brief Get the zeroth order data for the given lens model.
 
-    @param lens the lens model name (`SIS`, `SIE`, or `PM`)
+    @param lens the lens model name (`SIS` or `PM`)
     @return the tuple (psi, alpha, beta, x, y) from the
     model-specific psi*() function
     """
     if lens == "SIS":
         return psiSIS()
-    if lens == "SIE":
-        return psiSIE()
     if lens == "PM":
         return psiPM()
     raise "Unknown lens model"

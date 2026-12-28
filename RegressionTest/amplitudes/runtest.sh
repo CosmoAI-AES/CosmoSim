@@ -6,18 +6,23 @@ Regression test for roulettes amplitude generators.
 
 Validates the s CosmoSim.Roulettes module, with scripts
 + CosmoSim.Roulettes for PM and SIS
-+ CosmoSim.Roulettes.sie for SIE (legacy)
-+ CosmoSim.Roulettes.fastsie for SIE (current)
 
 The generator output is required to match the baseline byte
 for byte.  Accidental regression is presumed to be extremely
 rare, and can be handled manually.
 
-Algebraic equivalence testing is provided under Test/amplitudes.
+The SIE expression generators (sie, fastsie) were retired in
+v3.6.0 (issue #287); their regression checks are gone with
+them, and the SIE data (the term tables) is regression-tested
+by ../sietables/ instead.
+
+Algebraic equivalence testing is provided under Test/amplitudes
+(reference data; the comparison machinery retired with the
+generators, see its README).
 
 This is the single entry point for all use of the test.
 Usage:  sh runtest.sh [stem ...]
-        (default: all four checks)
+        (default: both checks)
 
 For each check <stem>: the verdict is written to <stem>.status
 ("Regression test succeeds" or "Amplitudes discrepancy"), the
@@ -63,28 +68,20 @@ check () {
    cat $stem.status
 }
 
-# The four checks; $PYTHON comes from bin/env.sh.
+# The two checks; $PYTHON comes from bin/env.sh.
 run_pm25 () {
    check pm25 $PYTHON -m CosmoSim.Roulettes --lens PM 25
 }
 run_sis25 () {
    check sis25 $PYTHON -m CosmoSim.Roulettes --lens SIS 25
 }
-run_sie05fastsie () {
-   check sie05fastsie $PYTHON -m CosmoSim.Roulettes.fastsie 5
-}
-run_sie05sie () {
-   check sie05sie $PYTHON -m CosmoSim.Roulettes.sie --lens SIE 5
-}
 
-test $# -gt 0 || set -- pm25 sis25 sie05fastsie sie05sie
+test $# -gt 0 || set -- pm25 sis25
 for stem
 do
    case $stem in
    pm25)          run_pm25 ;;
    sis25)         run_sis25 ;;
-   sie05fastsie)  run_sie05fastsie ;;
-   sie05sie)      run_sie05sie ;;
    *) echo "runtest.sh: unknown check $stem" >&2 ; result=1 ;;
    esac
 done

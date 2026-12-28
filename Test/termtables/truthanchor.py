@@ -82,7 +82,8 @@ def psi_hp(psi, i, j, x, y, g, f, p):
     f1 = mpmath.sqrt(1 - f * f)
     r1 = mpmath.sqrt(x1 * x1 + f * f * y1 * y1)
     if d == 1:
-        # Theorem 1, as in fastsie.symdiff(); not tabulated.
+        # Theorem 1, as the retired fastsie.symdiff() evaluated it;
+        # not tabulated.
         A = mpmath.asinh((f1 / f) * x1 / r)
         B = mpmath.asin(f1 * y1 / r)
         prf1 = g * mpmath.sqrt(f) / f1
@@ -115,7 +116,8 @@ def amp_hp(psi, amp, gamma, m, s, x, y, g, f, p, isbeta):
 
 
 def samplepoints(n, seed):
-    """Random sample points in the smooth domain (cf. ampcompare)."""
+    """Random sample points in the smooth domain (as the retired
+    ampcompare used)."""
     rng = random.Random(seed)
     return [(rng.uniform(0.1, 1.5), rng.uniform(0.1, 1.5),
              rng.uniform(0.5, 2.0), rng.uniform(0.25, 0.85),
