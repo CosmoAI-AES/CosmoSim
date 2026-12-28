@@ -68,6 +68,9 @@
 
 ### Fixed
 
+- A `.gitattributes` pins all text files to their repository
+  bytes, preventing the mangling of the SIE table files on
+  Windows checkouts (issue #294).
 - The generic `Lens::criticalXi()` solved $\|\alpha\| = \|\theta\|$
   (the fixed point of the deflection), which coincides with the
   critical-curve condition $\det\mathcal{A}=0$ only for circular
