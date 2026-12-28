@@ -64,7 +64,7 @@ protected:
     /** \brief Draw the source into \a img using multiple threads. */
     virtual void drawParallel(cv::Mat &img) ;
     /** \brief Draw rows [begin, end) of the image into \a img. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    virtual void drawSource(cv::Mat &img) ;
 };
 
 /**
@@ -123,7 +123,7 @@ public:
 
 protected:
     /** \brief Draw rows [begin, end) of the source into \a img. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    virtual void drawSource(cv::Mat &img) ;
 };
 
 /**
@@ -168,7 +168,7 @@ public:
 
 protected:
     /** \brief Draw rows [begin, end) of the source into \a img. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    virtual void drawSource(cv::Mat &img) ;
     /** \brief Draw the source into \a img. */
     virtual void drawParallel(cv::Mat &img) ;
 
@@ -199,7 +199,7 @@ public:
 
 protected:
     /** \brief Not implemented for this class. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    virtual void drawSource(cv::Mat &img) ;
     /** \brief Draw the source into \a img. */
     virtual void drawParallel(cv::Mat &img) ;
 
@@ -225,7 +225,7 @@ class ImageSource : public Source {
    protected:
       std::string filename ;
       /** \brief Not implemented for this class. */
-      virtual void drawSource(int begin, int end, cv::Mat &img) ;
+      virtual void drawSource(cv::Mat &img) ;
 };
 
 

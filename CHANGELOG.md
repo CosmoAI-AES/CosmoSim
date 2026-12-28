@@ -5,13 +5,14 @@
 ### Changed
 
 - The C++ core's manual `std::thread` parallelisation is
-  replaced by OpenMP (issue #133): the four call sites
-  (`SimulatorModel::parallelDistort`,
-  `RaytraceModel::parallelDistort`, and the `drawSource`
-  wrappers of `Source` and `EllipsoidSource`) run their row
-  ranges in `parallel for` loops over contiguous chunks,
-  distributed by the runtime (`schedule(static)`).  The
-  runtime ships with the
+  replaced by OpenMP (issue #133): the `drawSource`
+  implementations run their row loops under `parallel for`
+  (`schedule(static)`, the runtime owns the row partition),
+  and the two `parallelDistort` sites distribute contiguous
+  row chunks to `distort()` the same way.  The
+  `drawSource(int begin, int end, ...)` range parameters of
+  the `std::thread` era are gone - drawing hooks take the
+  image and cover it whole.  The runtime ships with the
   compiler on Linux (libgomp) and Windows (vcomp; the code
   stays within the OpenMP 2.0 pragma subset); macOS needs
   `brew install libomp` (CI installs it and passes
@@ -25,12 +26,13 @@
 
 ### Fixed
 
-- `Source::drawParallel()` and `EllipsoidSource::drawParallel()`
-  partitioned the image with integer division, which silently
-  left the bottom rows undrawn whenever the image height was not
-  divisible by the thread count (issue #279).  The chunks now
-  cover the full image - ceil(rows/n) rows each, the last
-  clamped at the image bottom - for every thread count.
+- `drawParallel()` partitioned the source image with integer
+  division, which silently left the bottom rows undrawn
+  whenever the image height was not divisible by the thread
+  count (issue #279).  The drawing hooks (`drawSource`) now
+  run their row loop under `parallel for`, which distributes
+  every row, so the full image is drawn for every thread
+  count.
 
 ### Removed
 

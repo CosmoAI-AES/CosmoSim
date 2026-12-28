@@ -37,26 +37,17 @@ cv::Mat Source::getImage() {
    return imgApparent ; 
 }
 
-/* drawParallel() split the image into chunks to draw it in parallel
- * using drawSource().  Each of the n = omp_get_max_threads() chunks
- * covers ceil(rows/n) rows, the last clamped at the image bottom,
- * so the full image is drawn for any thread count - the bottom rows
- * included even when rows is not divisible by the chunk count
- * (issue #279; the old integer-division partition left them
- * undrawn).  A team smaller than n simply takes several chunks
- * each under schedule(static), so no row is ever skipped. */
+/* drawParallel() draws the source image through the drawSource()
+ * hook, which owns its parallelism: each implementation runs its
+ * row loop under '#pragma omp parallel for schedule(static)' over
+ * the full image - the runtime owns the partition (ceil+clamp by
+ * construction, so the bottom rows are drawn for any thread
+ * count, issue #279) and a team smaller than
+ * omp_get_max_threads() simply shares the rows. */
 void Source::drawParallel(cv::Mat& dst){
-    int n = omp_get_max_threads() ;
-    int rng1 = ( dst.rows + n - 1 ) / n ;
-    #pragma omp parallel for schedule(static)
-    for ( int i = 0; i < n; i++ ) {
-        int begin = rng1 * i ;
-        int end = begin + rng1 ;
-        if ( end > dst.rows ) end = dst.rows ;
-        this->drawSource( begin, end, dst ) ;
-    }
+    drawSource( dst ) ;
 }
 
-void Source::drawSource(int begin, int end, cv::Mat& dst) {
+void Source::drawSource(cv::Mat& dst) {
       throw NotImplemented() ;
 }

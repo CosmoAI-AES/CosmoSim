@@ -43,8 +43,9 @@ std::string EllipsoidSource::idString() {
 };
 
 /* Draw the source image.  The sourceSize is interpreted as the standard deviation in a Sersic or Gaussian distribution */
-void EllipsoidSource::drawSource(int begin, int end, cv::Mat& dst) {
-    for (int row = begin; row < end; row++) {
+void EllipsoidSource::drawSource(cv::Mat& dst) {
+    #pragma omp parallel for schedule(static)
+    for (int row = 0; row < dst.rows; row++) {
         for (int col = 0; col < dst.cols; col++) {
             int x = col - dst.cols/2;
             int y = row - dst.rows/2;
@@ -63,24 +64,13 @@ void EllipsoidSource::drawSource(int begin, int end, cv::Mat& dst) {
     }
 }
 
-/* drawParallel() split the image into chunks to draw it in parallel
- * using drawSource().  Each of the n = omp_get_max_threads() chunks
- * covers ceil(rows/n) rows, the last clamped at the image bottom,
- * so the full image is drawn for any thread count - the bottom rows
- * included even when rows is not divisible by the chunk count
- * (issue #279; the old integer-division partition left them
- * undrawn).  A team smaller than n simply takes several chunks
- * each under schedule(static), so no row is ever skipped. */
+/* drawParallel() draws the source image via drawSource() (which
+ * owns its parallelism) and then rotates the canvas to the
+ * source orientation - the rotation must run once after the
+ * full image is drawn, so it lives here rather than inside
+ * drawSource(). */
 void EllipsoidSource::drawParallel(cv::Mat& dst){
-    int n = omp_get_max_threads() ;
-    int rng1 = ( dst.rows + n - 1 ) / n ;
-    #pragma omp parallel for schedule(static)
-    for ( int i = 0; i < n; i++ ) {
-        int begin = rng1 * i ;
-        int end = begin + rng1 ;
-        if ( end > dst.rows ) end = dst.rows ;
-        this->drawSource( begin, end, dst ) ;
-    }
+    drawSource( dst ) ;
     cv::Mat rot = cv::getRotationMatrix2D( cv::Point(dst.rows/2, dst.cols/2), theta*180/PI, 1);
     cv::warpAffine(dst, dst, rot, dst.size());    // crop distorted image
 }

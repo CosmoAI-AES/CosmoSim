@@ -14,7 +14,7 @@ TriangleSource::TriangleSource( int sz, double sig ) :
 { }
 
 
-void TriangleSource::drawSource(int begin, int end, cv::Mat& dst) {
+void TriangleSource::drawSource(cv::Mat& dst) {
    std::cout << "TriangleSource::drawSource() - not implemented\n" ;
 }
 
