@@ -13,7 +13,7 @@
 /* Exact rational "p/q" (or plain integer) as written in the term-table
  * format; converted to double.  The conversion rounds only when the
  * rational is not exactly representable - the table files written by
- * fastsie hold values that are (they are exact renderings of the
+ * sietables hold values that are (they are exact renderings of the
  * generator's coefficients), so nothing is lost. */
 static double parseRational( const std::string &tok ) {
     auto slash = tok.find( '/' ) ;

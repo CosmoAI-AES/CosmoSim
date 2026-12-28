@@ -20,7 +20,41 @@ The module is used directly:
     python -m CosmoSim.Roulettes.sietables 15 --output sie15.tbl
 
 The tables are validated by Test/termtables/ (tablecheck.py and
-truthanchor.py; see also Notes/term-table-report.md).
+truthanchor.py; see also Notes/term-table-report.md) and
+regression-tested by RegressionTest/sietables/.
+
+Number semantics (issue #284)
+----------------------------
+
+The two kinds of numbers in the file have different exactness:
+
++ The amp rows (the gamma prefactors and the (Re, Im, i, j)
+  coefficients) are pure combinatorics, computed by sympy as
+  exact integers and rationals.  They are exact, period.
+
++ The psi rows hold the potential derivative coefficients of
+  find_exp_cof().  The recurrence produces integers (the +-1
+  seed rows are integers and no division is involved), but it
+  evaluates them in numpy float64 arrays, so they are exact
+  only while they stay below 2**53.  Measured on the order-15
+  tables: every coefficient through derivative order 15 is
+  below 2**53 (the largest is about 5.1e15), while the
+  order-16 rows - the derivatives the order-15 amplitudes are
+  assembled from - reach 2.6e17 and can carry last-place
+  float64 rounding from the generation.
+
+The p/q rendering is loss-free relative to the float64 data
+(Fraction() is exact), so the file is an exact rendering of
+what find_exp_cof() computed - it is not a promise that the
+highest-order rows equal the exact integer recurrence.
+RegressionTest/sietables measures this directly: re-applying
+the exact integer recurrence to the shipped order-15 file
+agrees with it to a worst relative difference of 9.0e-16.
+This is no limitation in practice: the C++ evaluation converts
+the coefficients to double anyway (exactly recovering the
+generated float64s, since the file renders them exactly), and
+its result is bounded by the double cancellation noise of the
+evaluation itself (see Test/termtables/truthanchor.py).
 
 @ingroup roulettes
 """
@@ -55,10 +89,14 @@ def writetables( fn, n ):
       (x + Iy)^s (x^2 + y^2)^a with a = (m+1-s)//2.
 
     All numbers are written as exact rationals p/q, so the file
-    is a loss-free rendering of the generated data: nothing is
-    rounded in the conversion.  (The first-order derivatives
-    are not tabulated; they are evaluated directly in C++
-    using Theorem 1, as in symdiff().)
+    is a loss-free rendering of the data find_exp_cof()
+    computes: nothing is rounded in the conversion.  (The
+    caveat on what that data is exact *as* - the float64
+    generation of the highest derivative orders - is the
+    module docstring's Number semantics section.)  The
+    first-order derivatives are not tabulated; they are
+    evaluated directly in C++ using Theorem 1, as in
+    symdiff().
 
     The file starts with a comment header (required: the C++
     loader recognises the format by it).
