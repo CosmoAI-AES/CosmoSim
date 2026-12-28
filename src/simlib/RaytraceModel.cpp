@@ -23,9 +23,16 @@ cv::Point2d RaytraceModel::calculateEta( cv::Point2d xi ) {
     */
    return (xi - xy) ;
 }
-void RaytraceModel::distort(int begin, int end, const cv::Mat& src, cv::Mat& dst) {
-
-    for (int row = begin; row < end; row++) {
+void RaytraceModel::distort(const cv::Mat& src, cv::Mat& dst) {
+    if (DEBUG) {
+       std::cout << "[RaytraceModel::distort] " << lens->idString()
+          << " (" << source->idString() << ")\n" ;
+    }
+    /* Each pixel writes only its own position in dst, so the
+     * output does not depend on how the runtime distributes the
+     * rows. */
+    #pragma omp parallel for schedule(static)
+    for (int row = 0; row < dst.rows; row++) {
         for (int col = 0; col < dst.cols; col++) {
 
             cv::Point2d eta, xi, ij ;
@@ -70,29 +77,6 @@ void RaytraceModel::undistort(const cv::Mat& src, cv::Mat& dst) {
                  }
             }
         }
-    }
-}
-
-/* This just splits the image space in chunks and runs distort() in parallel */
-void RaytraceModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
-    if (DEBUG) {
-       std::cout << "[RaytraceModel::parallelDistort] " << lens->idString()
-          << " (" << source->idString() << ")\n" ;
-    }
-
-    /* The image is split into n contiguous chunks of ceil(rows/n)
-     * rows (the last clamped at the image bottom) and distributed
-     * by the runtime.  distort() writes only its own rows, so the
-     * output does not depend on the chunking; a team smaller than
-     * n simply takes several chunks each, so every row is covered. */
-    int n = omp_get_max_threads() ;
-    int rng1 = ( dst.rows + n - 1 ) / n ;
-    #pragma omp parallel for schedule(static)
-    for ( int i = 0; i < n; i++ ) {
-        int begin = rng1 * i ;
-        int end = begin + rng1 ;
-        if ( end > dst.rows ) end = dst.rows ;
-        distort( begin, end, src, dst ) ;
     }
 }
 

@@ -6,17 +6,20 @@
 
 - The C++ core's manual `std::thread` parallelisation is
   replaced by OpenMP (issue #133): the `drawSource`
-  implementations run their row loops under `parallel for`
-  (`schedule(static)`, the runtime owns the row partition),
-  and the two `parallelDistort` sites distribute contiguous
-  row chunks to `distort()` the same way.  The
-  `drawSource(int begin, int end, ...)` range parameters of
+  implementations and the two `distort` implementations run
+  their row loops under `parallel for` (`schedule(static)`,
+  the runtime owns the row partition).  The
+  `drawSource(int begin, int end, ...)` and
+  `distort(int begin, int end, ...)` range parameters of
   the `std::thread` era are gone - drawing hooks take the
-  image and cover it whole.  The `drawParallel()` wrapper
-  layer is gone with them: `getImage()` calls `drawSource()`
-  directly, and the `EllipsoidSource` rotation runs at the
-  end of its `drawSource()`, after the parallel loop.  The
-  runtime ships with the
+  image and cover it whole, and the distortion entry points
+  compute their own row window (the mask window) - and the
+  `drawParallel()` and `parallelDistort()` wrapper layers
+  are gone with them: `getImage()` calls `drawSource()`
+  directly, `updateInner()` calls `distort()` directly, and
+  the `EllipsoidSource` rotation runs at the end of its
+  `drawSource()`, after the parallel loop.  The runtime
+  ships with the
   compiler on Linux (libgomp) and Windows (vcomp; the code
   stays within the OpenMP 2.0 pragma subset); macOS needs
   `brew install libomp` (CI installs it and passes
