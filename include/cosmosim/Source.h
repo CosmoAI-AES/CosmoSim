@@ -61,10 +61,11 @@ public:
     virtual std::string idString() ;
 
 protected:
-    /** \brief Draw the source into \a img using multiple threads. */
-    virtual void drawParallel(cv::Mat &img) ;
-    /** \brief Draw rows [begin, end) of the image into \a img. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    /** \brief Draw the source into \a img.  Called once by
+     * getImage(); implementations own their parallelism (their
+     * row loops run under `parallel for`) and may post-process
+     * the completed image.  The default throws. */
+    virtual void drawSource(cv::Mat &img) ;
 };
 
 /**
@@ -93,7 +94,7 @@ class SourceConstellation : public Source {
 
    protected:
        /** \brief Draw all the member sources into \a img. */
-       virtual void drawParallel(cv::Mat &img) ;
+       virtual void drawSource(cv::Mat &img) ;
 };
 
 /**
@@ -122,8 +123,8 @@ public:
     virtual std::string idString() ;
 
 protected:
-    /** \brief Draw rows [begin, end) of the source into \a img. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    /** \brief Draw the source into \a img. */
+    virtual void drawSource(cv::Mat &img) ;
 };
 
 /**
@@ -167,10 +168,8 @@ public:
     virtual std::string idString() ;
 
 protected:
-    /** \brief Draw rows [begin, end) of the source into \a img. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
     /** \brief Draw the source into \a img. */
-    virtual void drawParallel(cv::Mat &img) ;
+    virtual void drawSource(cv::Mat &img) ;
 
 };
 
@@ -198,10 +197,8 @@ public:
     TriangleSource(int sz,double sigma) ;
 
 protected:
-    /** \brief Not implemented for this class. */
-    virtual void drawSource(int begin, int end, cv::Mat &img) ;
     /** \brief Draw the source into \a img. */
-    virtual void drawParallel(cv::Mat &img) ;
+    virtual void drawSource(cv::Mat &img) ;
 
 };
 
@@ -224,8 +221,9 @@ class ImageSource : public Source {
       virtual cv::Mat getImage() ;
    protected:
       std::string filename ;
-      /** \brief Not implemented for this class. */
-      virtual void drawSource(int begin, int end, cv::Mat &img) ;
+    /** \brief Draw the source into \a img.  The default
+     * implementation loads nothing and returns a blank image. */
+    virtual void drawSource(cv::Mat &img) ;
 };
 
 

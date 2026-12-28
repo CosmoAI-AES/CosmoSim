@@ -2,6 +2,45 @@
 
 ## 3.6.0 - 2026-12-XX  Unreleased
 
+### Changed
+
+- The C++ core's manual `std::thread` parallelisation is
+  replaced by OpenMP (issue #133): the `drawSource`
+  implementations and the two `distort` implementations run
+  their row loops under `parallel for` (`schedule(static)`,
+  the runtime owns the row partition).  The
+  `drawSource(int begin, int end, ...)` and
+  `distort(int begin, int end, ...)` range parameters of
+  the `std::thread` era are gone - drawing hooks take the
+  image and cover it whole, and the distortion entry points
+  compute their own row window (the mask window) - and the
+  `drawParallel()` and `parallelDistort()` wrapper layers
+  are gone with them: `getImage()` calls `drawSource()`
+  directly, `updateInner()` calls `distort()` directly, and
+  the `EllipsoidSource` rotation runs at the end of its
+  `drawSource()`, after the parallel loop.  The runtime
+  ships with the
+  compiler on Linux (libgomp) and Windows (vcomp; the code
+  stays within the OpenMP 2.0 pragma subset); macOS needs
+  `brew install libomp` (CI installs it and passes
+  `-DOpenMP_ROOT`, as does `Setup/build.sh` locally).  The
+  Windows cibuildwheel test phase runs with
+  `OMP_NUM_THREADS=1`: the tests validate correctness, not
+  speed, and MSVC's vcomp runtime spin-waits after every
+  parallel region (the record on #133), while the shipped
+  wheel keeps the full parallelism - `OMP_NUM_THREADS` is read
+  at run time.
+
+### Fixed
+
+- `drawParallel()` partitioned the source image with integer
+  division, which silently left the bottom rows undrawn
+  whenever the image height was not divisible by the thread
+  count (issue #279).  The drawing hooks (`drawSource`) now
+  run their row loop under `parallel for`, which distributes
+  every row, so the full image is drawn for every thread
+  count.
+
 ### Removed
 
 - The SIE expression generators `CosmoSim.Roulettes.sie` and

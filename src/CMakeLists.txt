@@ -28,7 +28,7 @@ set(SimLibFiles
 add_library(SimLib ${SimLibFiles})
 set_target_properties(SimLib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_include_directories(SimLib PUBLIC BEFORE "${CMAKE_SOURCE_DIR}/include" ${pybind11_INCLUDE_DIRS})
-target_link_libraries(SimLib ${OpenCV_LIBS} symengine)
+target_link_libraries(SimLib ${OpenCV_LIBS} symengine OpenMP::OpenMP_CXX)
 
 # Python Bindings
 pybind11_add_module(CosmoSimPy MODULE CosmoSim/bindings.cpp )

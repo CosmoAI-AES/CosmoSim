@@ -6,7 +6,7 @@
 #include "cosmosim/Simulator.h"
 #include "simaux.h"
 
-#include <thread>
+#include <omp.h>
 #include <pybind11/pybind11.h>
 namespace py = pybind11;
 
@@ -141,7 +141,7 @@ void SimulatorModel::updateInner( ) {
     this->calculateAlphaBeta() ;
 
     imgDistorted = cv::Mat::zeros(imgApparent.size(), imgApparent.type()) ;
-    parallelDistort(imgApparent, imgDistorted);
+    distort(imgApparent, imgDistorted);
 
     // Calculate run time for this function and print diagnostic output
     auto endTime = std::chrono::system_clock::now();
@@ -152,20 +152,27 @@ void SimulatorModel::updateInner( ) {
 }
 
 
-/* This just splits the image space in chunks and runs distort() in parallel */
-void SimulatorModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
-    int n_threads = std::thread::hardware_concurrency() ;
+/** The default implementation of distort() is intended for the roulette
+ * formalism.  Several subclasses use this, but for Raytrace it is overridden.
+ * The implementation depends on getDistortedPos() which must be implemented
+ * by subclasses not overriding distort().
+ */
+void SimulatorModel::distort(const cv::Mat& src, cv::Mat& dst) {
     if (DEBUG) {
-       std::cout << "[SimulatorModel::parallelDistort] " << n_threads << " threads (maskMode="
+       std::cout << "[SimulatorModel::distort] " << omp_get_max_threads() << " OpenMP threads (maskMode="
                  << maskMode << ")\n" 
-                 << "[SimulatorModel::parallelDistort] etaOffset=" << etaOffset 
+                 << "[SimulatorModel::distort] etaOffset=" << etaOffset 
 		 << "; nu=" << nu << "; eta" << eta 
 		 << "; referenceXi=" << referenceXi << std::endl ;
     }
 
-    std::vector<std::thread> threads_vec;
+    /* The mask window: rows outside it are left at zero (the
+     * caller zeroed dst).  The runtime owns the row partition of
+     * the window; each pixel writes only its own position and
+     * the mask is checked per pixel, so the output does not
+     * depend on the distribution. */
     double maskRadius = getMaskRadius() ;
-    int lower=0, rng=dst.rows, rng1 ; 
+    int lower=0, rng=dst.rows ; 
     if ( maskMode ) {
         double mrng ;
         cv::Point2d origin = getXi() ;
@@ -180,36 +187,13 @@ void SimulatorModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
     } else if (DEBUG) {
         std::cout << "[SimulatorModel] No mask \n" ;
     } 
-    rng1 = ceil( (double) rng / (double) n_threads ) ;
-    if (DEBUG) std::cout << "[SimulatorModel::parallelDistort] lower=" << lower << "; rng=" << rng
-            << "; rng1=" << rng1 << std::endl ;
-    for (int i = 0; i < n_threads; i++) {
-        int begin = lower+rng1*i, end = begin+rng1 ;
-        if ( end > dst.rows ) end = dst.rows ;
-        std::thread t([begin, end, src, &dst, this]() { distort(begin, end, src, dst); });
-        threads_vec.push_back(std::move(t));
-    }
-
-    for (auto& thread : threads_vec) {
-        thread.join();
-    }
-}
-
-/** The default implementation of distort() is intended for the roulette
- * formalism.  Several subclasses use this, but for Raytrace it is overridden.
- * The implementation depends on getDistortedPos() which must be implemented
- * by subclasses not overriding distort().
- */
-void SimulatorModel::distort(int begin, int end, const cv::Mat& src, cv::Mat& dst) {
-    // Iterate over the pixels in the image distorted image.
-    // (row,col) are pixel co-ordinates
-    double maskRadius = getMaskRadius() ;
     cv::Point2d xi = getXi() ;
     if (DEBUG>1) {
        std::cout << "[SimulatorModel::distort] refXi=" 
-                 << xi << " begin=" << begin << "; end=" << end << std::endl ;
+                 << xi << "; rows " << lower << ".." << lower+rng << std::endl ;
     }
-    for (int row = begin; row < end; row++) {
+    #pragma omp parallel for schedule(static)
+    for (int row = lower; row < lower + rng; row++) {
         for (int col = 0; col < dst.cols; col++) {
 
             cv::Point2d pos, ij, refij=cv::Point2d(row,col) ;

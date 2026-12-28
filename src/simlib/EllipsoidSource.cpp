@@ -2,7 +2,7 @@
 
 #include "cosmosim/Simulator.h"
 #include "sersic.h"
-#include <thread>
+#include <omp.h>
 #include <stdexcept>
 
 EllipsoidSource::EllipsoidSource( int sz, double sig1, double sig2, double thet, LightProfileSpec lightprf, double luminosity, double nsersic) :
@@ -42,9 +42,15 @@ std::string EllipsoidSource::idString() {
    return "Ellipsoid  Source" ;
 };
 
-/* Draw the source image.  The sourceSize is interpreted as the standard deviation in a Sersic or Gaussian distribution */
-void EllipsoidSource::drawSource(int begin, int end, cv::Mat& dst) {
-    for (int row = begin; row < end; row++) {
+/* Draw the source image.  The sourceSize is interpreted as the
+ * standard deviation in a Sersic or Gaussian distribution.
+ * The rotation to the source orientation runs once, after the
+ * parallel row loop has drawn the full image - drawSource() is
+ * called exactly once per image (from getImage()), so this is
+ * outside the parallel region. */
+void EllipsoidSource::drawSource(cv::Mat& dst) {
+    #pragma omp parallel for schedule(static)
+    for (int row = 0; row < dst.rows; row++) {
         for (int col = 0; col < dst.cols; col++) {
             int x = col - dst.cols/2;
             int y = row - dst.rows/2;
@@ -60,21 +66,6 @@ void EllipsoidSource::drawSource(int begin, int end, cv::Mat& dst) {
 	       throw std::runtime_error( "Unknown light profile." );
 	    }
         }
-    }
-}
-
-/* drawParallel() split the image into chunks to draw it in parallel using drawSource() */
-void EllipsoidSource::drawParallel(cv::Mat& dst){
-    int n_threads = std::thread::hardware_concurrency();
-    std::vector<std::thread> threads_vec;
-    for (int i = 0; i < n_threads; i++) {
-        int begin = dst.rows / n_threads * i;
-        int end = dst.rows / n_threads * (i + 1);
-        std::thread t([begin, end, &dst, this]() { this->drawSource(begin, end, dst ); });
-        threads_vec.push_back(std::move(t));
-    }
-    for (auto& thread : threads_vec) {
-        thread.join();
     }
     cv::Mat rot = cv::getRotationMatrix2D( cv::Point(dst.rows/2, dst.cols/2), theta*180/PI, 1);
     cv::warpAffine(dst, dst, rot, dst.size());    // crop distorted image

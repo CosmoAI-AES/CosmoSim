@@ -4,7 +4,7 @@
 
 #include <cmath>
 #include <iostream>
-#include <thread>
+#include <omp.h>
 #include "simaux.h"
 
 cv::Point2d RaytraceModel::calculateEta( cv::Point2d xi ) {
@@ -23,9 +23,16 @@ cv::Point2d RaytraceModel::calculateEta( cv::Point2d xi ) {
     */
    return (xi - xy) ;
 }
-void RaytraceModel::distort(int begin, int end, const cv::Mat& src, cv::Mat& dst) {
-
-    for (int row = begin; row < end; row++) {
+void RaytraceModel::distort(const cv::Mat& src, cv::Mat& dst) {
+    if (DEBUG) {
+       std::cout << "[RaytraceModel::distort] " << lens->idString()
+          << " (" << source->idString() << ")\n" ;
+    }
+    /* Each pixel writes only its own position in dst, so the
+     * output does not depend on how the runtime distributes the
+     * rows. */
+    #pragma omp parallel for schedule(static)
+    for (int row = 0; row < dst.rows; row++) {
         for (int col = 0; col < dst.cols; col++) {
 
             cv::Point2d eta, xi, ij ;
@@ -70,32 +77,6 @@ void RaytraceModel::undistort(const cv::Mat& src, cv::Mat& dst) {
                  }
             }
         }
-    }
-}
-
-/* This just splits the image space in chunks and runs distort() in parallel */
-void RaytraceModel::parallelDistort(const cv::Mat& src, cv::Mat& dst) {
-    int n_threads = std::thread::hardware_concurrency();
-
-    std::vector<std::thread> threads_vec;
-    int lower=0, rng=dst.rows, rng1 ; 
-
-    if (DEBUG) {
-       std::cout << "[RaytraceModel::parallelDistort] " << lens->idString() 
-          << " (" << source->idString() << ")\n" ;
-    }
-
-    rng1 = ceil( (double) rng / (double) n_threads ) ;
-
-    for (int i = 0; i < n_threads; i++) {
-        int begin = lower+rng1*i, end = begin+rng1 ;
-        if ( end > dst.rows ) end = dst.rows ;
-        std::thread t([begin, end, src, &dst, this]() { distort(begin, end, src, dst); });
-        threads_vec.push_back(std::move(t));
-    }
-
-    for (auto& thread : threads_vec) {
-        thread.join();
     }
 }
 

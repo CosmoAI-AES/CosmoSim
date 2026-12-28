@@ -5,6 +5,7 @@
 #include "cosmosim/Simulator.h"
 #include "cosmosim/Source.h"
 #include "sersic.h"
+#include <omp.h>
 
 SphericalSource::SphericalSource(int sz, double sig, double idx, double lum, LightProfileSpec lightprf) :
         Source::Source(sz),
@@ -25,8 +26,9 @@ std::string SphericalSource::idString() {
 };
 
 /* Draw the source image.  The sourceSize is interpreted as the standard deviation in a Gaussian distribution */
-void SphericalSource::drawSource(int begin, int end, cv::Mat& dst) {
-    for (int row = begin; row < end; row++) {
+void SphericalSource::drawSource(cv::Mat& dst) {
+    #pragma omp parallel for schedule(static)
+    for (int row = 0; row < dst.rows; row++) {
         for (int col = 0; col < dst.cols; col++) {
             int x = col - dst.cols/2;
             int y = row - dst.rows/2;

@@ -33,6 +33,6 @@ cv::Mat ImageSource::getImage() {
    std::cout << "ImageSource.getImage() returns\n" ;
    return imgApparent ; 
 }
-void ImageSource::drawSource( int x, int y, cv::Mat& dst ) {
+void ImageSource::drawSource( cv::Mat& dst ) {
    std::cout << "ImageSource::drawSource() does nothing.\n" ;
 }

@@ -70,6 +70,16 @@ test-requires = ["sympy>=1.14,<1.15"]
 test-skip = [ "cp3??t-*", "*-manylinux_i686" ]
 
 [tool.cibuildwheel.windows]
+# OpenMP (issue #133): MSVC's classic vcomp runtime spin-waits after
+# every parallel region, which doubled the test phase when every render
+# enters a region per simulation step (the record on #133: 39 -> 77
+# minutes per wheel, matrix run 50873883631).  The tests validate
+# correctness, not speed, so the Windows test phase runs the regions
+# with a team of one - no workers to spin-wait for - while the shipped
+# wheel keeps the full parallelism (OMP_NUM_THREADS is read at run
+# time, not baked in).  Applies to the build environment too, where it
+# is inert (no parallel regions are executed at compile time).
+environment = { OMP_NUM_THREADS = "1" }
 # CosmoSim's C++ only uses cv::imread (imgcodecs), so OpenCV video I/O is not
 # needed.  Disable opencv's with_ffmpeg so the wheel build does NOT compile the
 # flaky ffmpeg + libaom-av1 source tree on MSVC (the cause of the historically
