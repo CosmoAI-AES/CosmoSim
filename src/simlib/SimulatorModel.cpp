@@ -229,9 +229,6 @@ void SimulatorModel::distort(const cv::Mat& src, cv::Mat& dst) {
         }
     }
 }
-void SimulatorModel::undistort(const cv::Mat& src, cv::Mat& dst) {
-    throw NotImplemented() ;
-}
 
 /* Initialiser.  The default implementation does nothing.
  * This is correct for any subclass that does not need the alpha/beta tables. */

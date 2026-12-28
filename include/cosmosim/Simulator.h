@@ -63,7 +63,6 @@ protected:
      * window).  The default implements the roulette formalism
      * via getDistortedPos(). */
     virtual void distort(const cv::Mat &src, cv::Mat &dst);
-    virtual void undistort(const cv::Mat &src, cv::Mat &dst);
 
     Source *source = NULL ;
     Lens *lens = NULL ;
@@ -276,7 +275,6 @@ protected:
      * pixel is mapped through the lens equation (see the base
      * class contract). */
     virtual void distort(const cv::Mat& src, cv::Mat& dst) ;
-    virtual void undistort(const cv::Mat &src, cv::Mat &dst);
     virtual cv::Point2d getDistortedPos(double r, double theta) const ;
 private:
 };

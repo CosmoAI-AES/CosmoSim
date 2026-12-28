@@ -31,6 +31,13 @@
   wheel keeps the full parallelism - `OMP_NUM_THREADS` is read
   at run time.
 
+- `SampledPsiFunctionLens::updatePsi()` now runs its row loop
+  over the 512x512 (262,144-cell) psi sampling grid under
+  `parallel for` (`schedule(static)`); each grid cell is
+  written by exactly one thread, and the `gradient()` and
+  `updateDerivatives()` steps stay serial after the region
+  (issue #282).
+
 ### Fixed
 
 - `drawParallel()` partitioned the source image with integer
@@ -43,6 +50,13 @@
 
 ### Removed
 
+- The drafted `undistort()` (both the `SimulatorModel` stub and
+  the `RaytraceModel` implementation) is retired: drafted May
+  2024 ("compiles, not tested"), it was never wired to anything -
+  no callers, not exposed to Python, and the actual (undistorted)
+  source image is `getActual()`'s translation of the apparent
+  image.  The caustics machinery evaluates `caustic()` pointwise
+  and has no use for an image remap (issue #281).
 - The SIE expression generators `CosmoSim.Roulettes.sie` and
   `CosmoSim.Roulettes.fastsie` are retired, as announced by the
   3.5.0 deprecation (issue #287).  SIE amplitude data is

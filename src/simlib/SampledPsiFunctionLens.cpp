@@ -2,6 +2,7 @@
 
 #include "cosmosim/Lens.h"
 #include "simaux.h"
+#include <omp.h>
 
 SampledPsiFunctionLens::SampledPsiFunctionLens( PsiFunctionLens *psilens ) :
   SampledPsiFunctionLens(psilens, 512) {}
@@ -20,6 +21,14 @@ void SampledPsiFunctionLens::updatePsi( cv::Size size ) {
 
    psi = cv::Mat::zeros(size, CV_64F );
 
+   /* Each grid cell is written by exactly one thread - rows are
+    * distributed statically over the threads and every (i,j) is
+    * visited once - and psiValue() is a const, pure evaluation of
+    * the wrapped lens, so there are no races and the grid does not
+    * depend on the thread count.  The region runs during
+    * construction (updatePsi) with no Python API inside, so the GIL
+    * is not at issue. */
+   #pragma omp parallel for schedule(static)
    for ( int i=0 ; i<nrows ; ++i ) {
       for ( int j=0 ; j<ncols ; ++j ) {
          cv::Point2d ij( i, j ) ;
