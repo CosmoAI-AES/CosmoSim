@@ -134,7 +134,10 @@ def ampPrint(alphabeta,fn=None):
         ampWrite(alphabeta,sys.stdout)
     else:
         print( "ampPrint" )
-        with open(fn, 'w') as f:
+        # newline="\n": generator output must be LF on every
+        # platform (issue #294) - the byte-exact regression
+        # baselines are LF.
+        with open(fn, 'w', newline="\n") as f:
             print( "Opened file", fn ) 
             ampWrite(alphabeta,f)
 
@@ -154,7 +157,7 @@ def texPrint(alphabeta,fn,latex=latex,opt="12pt,paper=a4"):
     @param opt the document class options
     """
     print( "texPrint" )
-    with open(fn, 'w') as f:
+    with open(fn, 'w', newline="\n") as f:
         print( "Opened TeX file", fn ) 
         f.write( "\\documentclass["+opt+"]{scrartcl}\n" )
         f.write( "\\usepackage{amsmath}\n" )
