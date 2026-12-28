@@ -18,6 +18,10 @@ RouletteManager and the workers are reused by other generator
 modules; the new `fastsie` module has its own, much faster
 thirdworker based on the closed form of the amplitudes.
 
+This module and `fastsie` are deprecated and will be retired in
+v3.6.0 (issue #287); the term-table generator `sietables`
+replaces them for SIE amplitude data.
+
 - `n` is the maximum number of terms
 - `nproc` is the number of threads
 
@@ -329,6 +333,11 @@ def main(f=thirdworker):
 
     @param f the stage three worker to use
     """
+    print( "Warning: CosmoSim.Roulettes.sie (the SIE expression "
+           "generator) is deprecated and will be retired in "
+           "v3.6.0 (issue #287).  Use "
+           "`python -m CosmoSim.Roulettes.sietables` to generate "
+           "SIE amplitude data.", file = sys.stderr )
     parser = argparse.ArgumentParser(description='Generate roulette amplitude formulæ for CosmoSim.')
     parser.add_argument('n', metavar='N', type=int, nargs="?", default=50,
                     help='Max m (number of terms)')

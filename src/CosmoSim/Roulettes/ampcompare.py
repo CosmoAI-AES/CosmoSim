@@ -5,6 +5,11 @@
 @brief Test whether two roulette amplitude tables are algebraically
 equivalent.
 
+Deprecated: this tool compares expression-format tables and will
+be retired in v3.6.0 (issue #287), together with the SIE
+expression generators.  The term-table format (sietables) is
+validated by Test/termtables and RegressionTest/sietables.
+
 Each line of an amplitude table (see libamplitudes.ampWrite) has the
 format
 
@@ -323,6 +328,10 @@ def main():
     @brief Parse the arguments, compare the two tables, and exit
     with the verdict.
     """
+    print( "Warning: CosmoSim.Roulettes.ampcompare is deprecated "
+           "and will be retired in v3.6.0 (issue #287), together "
+           "with the SIE expression generators whose output "
+           "format it compares.", file = sys.stderr )
     parser = argparse.ArgumentParser(
         description = "Test that two roulette amplitude tables are "
                       "algebraically equivalent." )

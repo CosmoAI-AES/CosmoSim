@@ -193,6 +193,11 @@ if __name__ == "__main__":
     # deadlocks.  On Windows (spawn only) this raises ValueError
     # instead of hanging.
     mp.set_start_method("fork", force=True)
+    print( "Warning: CosmoSim.Roulettes.fastsie (the fast SIE "
+           "expression generator) is deprecated and will be "
+           "retired in v3.6.0 (issue #287).  Use "
+           "`python -m CosmoSim.Roulettes.sietables` to generate "
+           "SIE amplitude data.", file = sys.stderr )
     parser = argparse.ArgumentParser(description='Generate roulette amplitude formulæ for CosmoSim.')
     parser.add_argument('n', metavar='N', type=int, nargs="?", default=50,
                     help='Max m (number of terms)')
