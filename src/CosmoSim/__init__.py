@@ -20,7 +20,7 @@ from .CLI import Arguments
 Parameters = Arguments.Parameters
 setDebug = cs.setDebug
 
-__version__ = "3.5.0b2"
+__version__ = "3.5.0"
 
 def getMS(minm,maxm=None):
     """!
