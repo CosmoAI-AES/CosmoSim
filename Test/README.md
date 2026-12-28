@@ -17,6 +17,12 @@ https://cosmoai-aes.github.io/.
 
 ## Exploratory tests
 
++ `criticalxi.py` - AI generated - created for the ongoing work
+  implementing critical curves, and not yet validated.
+
++ `termtables` validate the new tables format from CosmoSim.Roulettes.sietable
+  against the old formula format from CosmoSim.Roulettes.fastsie.
+
 + **roulette-vs-raytrace/** — created December 2026: exploratory
   convergence test for human inspection, run with the current
   simulator on the shared `Validation/dataset.csv` dataset.  The
