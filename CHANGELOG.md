@@ -10,11 +10,13 @@
   zero of det A by radial bisection.  Unlike `criticalXi()`, which
   returns a single radius per direction, this captures curves
   crossed more than once per ray and disjoint curves, as produced
-  by ClusterLens; exposed to Python.  The det A grid scan runs
-  under `parallel for` (`schedule(static)`) - each cell is written
-  by exactly one thread and the traced curves are identical for
-  every thread count.  (Issues #167, #223; the surviving scope of
-  #280.)
+  by ClusterLens; exposed to Python.  The construction runs its
+  evaluation stages under `parallel for` (`schedule(static)`): the
+  det A grid scan by rows, and every contour vertex refined
+  independently from a flattened buffer - each cell and each
+  buffer slot is written by exactly one thread, and the contour
+  extraction and the assembly stay serial, so the curves are
+  identical for every thread count (issues #167, #223, #280).
 - `Lens::psiSampleStep()`/`psiSampleExtent()`: the grid step and
   the extent of the sampled potential map (zero for analytic
   lenses); the critical-curve machinery uses them to stay inside
@@ -24,8 +26,9 @@
   under the lens equation, `eta = xi - grad psi (xi)`.  The
   definition is generic over every lens model with potential
   derivatives, so the point mass and ClusterLens have caustics for
-  the first time; exposed to Python.  (Issues #166, #225, #223; the
-  caustic half of #168.)
+  the first time; exposed to Python.  The vertex mapping runs
+  under `parallel for` like the critical-curve stages (issues
+  #166, #225, #223; the caustic half of #168.)
 - Validation test for the caustic extraction (`Validation/caustics/`).
 - Validation tests comparing the critical curves and the caustics
   of the sampled lenses against their analytic counterparts

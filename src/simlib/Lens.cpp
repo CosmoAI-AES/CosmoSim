@@ -240,38 +240,58 @@ std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
    cv::findContours( mask, contours, cv::RETR_LIST,
                      cv::CHAIN_APPROX_NONE ) ;
 
-   /* The painted cut-out is traced as a contour of its own when the
-    * negative region lies entirely inside it: the traced boundary
-    * is then the edge of the painted disc, not a critical curve.
-    * Every vertex of that spurious contour is a painted pixel,
-    * i.e. strictly closer to the centre than rmin, while any
-    * genuine contour reaches beyond the cut-out.  Drop the curves
-    * whose every vertex lies inside the cut-out radius. */
-   if ( rmin > 0 ) {
-      std::vector<std::vector<cv::Point>> kept ;
-      kept.reserve( contours.size() ) ;
-      for ( auto &contour : contours ) {
+   /* Drop the contours that are not critical curves, in one pass:
+    * the traced edge of the painted cut-out (when the negative
+    * region lies entirely inside it, the traced boundary is the
+    * edge of the painted disc - every vertex is strictly closer to
+    * the centre than rmin, while any genuine contour reaches
+    * beyond the cut-out) and the degenerate one- and two-pixel
+    * contours (noise, not curves). */
+   std::vector<std::vector<cv::Point>> traced ;
+   traced.reserve( contours.size() ) ;
+   for ( auto &contour : contours ) {
+      if ( contour.size() <= 2 ) continue ;
+      if ( rmin > 0 ) {
          bool inside = true ;
          for ( auto &ij : contour ) {
             double x = -extent + ij.x*scale ;
             double y = extent - ij.y*scale ;
             if ( x*x + y*y >= rmin*rmin ) { inside = false ; break ; }
          }
-         if ( !inside ) kept.push_back( std::move( contour ) ) ;
+         if ( inside ) continue ;
       }
-      contours.swap( kept ) ;
+      traced.push_back( std::move( contour ) ) ;
+   }
+   contours.swap( traced ) ;
+
+   /* Flatten the contour vertices and refine each independently:
+    * refineCriticalPoint() is a local radial bisection calling
+    * only detA(), every vertex is written by exactly one thread,
+    * and the serial assembly below preserves the vertex order, so
+    * the polygons are identical for every thread count. */
+   size_t ngrid = 0 ;
+   for ( auto &contour : contours ) ngrid += contour.size() ;
+   std::vector<cv::Point2d> grid( ngrid ), refined( ngrid ) ;
+   size_t k = 0 ;
+   for ( auto &contour : contours ) {
+      /* findContours returns (col,row); invert the grid mapping.
+       * The refinement to the zero of det A follows below. */
+      for ( auto &ij : contour )
+         grid[k++] = cv::Point2d( -extent + ij.x*scale,
+                                   extent - ij.y*scale ) ;
+   }
+   #pragma omp parallel for schedule(static)
+   for ( int i=0 ; i<(int)ngrid ; ++i ) {
+      refined[i] = refineCriticalPoint( this, grid[i], scale ) ;
    }
 
-   /* Invert the grid mapping (findContours returns (col,row)) and
-    * refine every vertex to the zero of det A. */
+   /* Serial assembly, preserving the vertex order. */
+   k = 0 ;
    for ( auto &contour : contours ) {
-      if ( contour.size() <= 2 ) continue ;
       std::vector<cv::Point2d> curve ;
       curve.reserve( contour.size() ) ;
-      for ( auto &ij : contour ) {
-         cv::Point2d p( -extent + ij.x*scale, extent - ij.y*scale ) ;
-         curve.push_back( refineCriticalPoint( this, p, scale ) ) ;
-      }
+      for ( size_t j=0 ; j<contour.size() ; ++j )
+         curve.push_back( refined[k++] ) ;
       curves.push_back( std::move( curve ) ) ;
    }
    if (DEBUG) std::cout << "[Lens::criticalCurves] " << curves.size()
@@ -285,15 +305,36 @@ std::vector<std::vector<cv::Point2d>> Lens::causticCurves(
     * equation, eta = xi - grad psi (xi), applied to every vertex of
     * the refined critical polygons; this is generic over every lens
     * model with potential derivatives. */
+   auto critical = criticalCurves( extent, resolution ) ;
    std::vector<std::vector<cv::Point2d>> curves ;
-   for ( auto &critical : criticalCurves( extent, resolution ) ) {
+
+   /* Flatten the vertices and map each independently: the gradient
+    * values are const, pure evaluations of the lens (as detA() in
+    * criticalCurves()), every vertex is written by exactly one
+    * thread, and the serial assembly preserves the curve
+    * structure, so the output is identical for every thread
+    * count.  No Python API is called inside the region. */
+   size_t nflat = 0 ;
+   for ( auto &ccurve : critical ) nflat += ccurve.size() ;
+   std::vector<cv::Point2d> flat( nflat ), image( nflat ) ;
+   size_t k = 0 ;
+   for ( auto &ccurve : critical )
+      for ( auto &xi : ccurve )
+         flat[k++] = xi ;
+   #pragma omp parallel for schedule(static)
+   for ( int i=0 ; i<(int)nflat ; ++i ) {
+      image[i] = cv::Point2d(
+            flat[i].x - psiXvalue( flat[i].x, flat[i].y ),
+            flat[i].y - psiYvalue( flat[i].x, flat[i].y ) ) ;
+   }
+
+   /* Serial assembly, preserving the curve structure. */
+   k = 0 ;
+   for ( auto &ccurve : critical ) {
       std::vector<cv::Point2d> caustic ;
-      caustic.reserve( critical.size() ) ;
-      for ( auto &xi : critical ) {
-         caustic.push_back( cv::Point2d(
-               xi.x - psiXvalue( xi.x, xi.y ),
-               xi.y - psiYvalue( xi.x, xi.y ) ) ) ;
-      }
+      caustic.reserve( ccurve.size() ) ;
+      for ( size_t j=0 ; j<ccurve.size() ; ++j )
+         caustic.push_back( image[k++] ) ;
       curves.push_back( std::move( caustic ) ) ;
    }
    if (DEBUG) std::cout << "[Lens::causticCurves] " << curves.size()
