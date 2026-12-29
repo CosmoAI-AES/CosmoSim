@@ -47,6 +47,10 @@ cv::Point2d pointCoordinate( cv::Point2d pt, cv::Mat im ) ;
 /** \brief Numerical gradient of the sampled potential: the first
  * output image is \f$\partial\psi/\partial x\f$ and the second is
  * \f$\partial\psi/\partial y\f$; the scales compensate for the
- * Sobel normalisation and the mirroring of the \f$y\f$ axis. */
+ * Sobel normalisation and the mirroring of the \f$y\f$ axis.
+ * The filters are applied to a transposed copy so that the pass
+ * order - and hence the rounding, to which the high-order
+ * Roulette amplitudes are sensitive - matches the historical
+ * pipeline bit for bit; see the comment in simaux.cpp. */
 void gradient(cv::InputArray, cv::OutputArray, cv::OutputArray ) ; 
 

@@ -335,8 +335,10 @@ protected:
      * psiX is dpsi/dx, psiY is dpsi/dy, psiXX/psiXY/psiYY the
      * corresponding second derivatives (cf. updateDerivatives()
      * in SampledLens.cpp).  The accessors read at the (row, col)
-     * pixel from imageCoordinate(), so the public API is
-     * Cartesian (x, y) throughout. */
+     * pixel from imageCoordinate() with the half-even rounding of
+     * the historical at(Point) reads, so the public API is
+     * Cartesian (x, y) throughout and the values are bit for bit
+     * those of the old pipeline. */
     cv::Mat psi, psiX, psiY ;
     cv::Mat psiXX, psiXY, psiYY ;
 public:

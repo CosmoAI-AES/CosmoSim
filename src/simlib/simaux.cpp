@@ -46,20 +46,31 @@ double factorial_(unsigned int n){
 /* Notes on the Sobel filters below.
  * - Sobel() does not normalise the filter by default, hence
  *   the scaling factor of 1.0/8.
- * - The sampled maps are stored in the natural image
- *   orientation (cf. simaux.h): the columns run along the
- *   physical x direction and the rows along the physical -y
- *   direction.
- * - Sobel "dx" differentiates along the columns, i.e. the
- *   physical x direction; the first output is d(psi)/dx.
- * - Sobel "dy" differentiates along the rows, i.e. the physical
- *   -y direction; the negative scale turns this around, so the
- *   second output is d(psi)/dy.
+ * - The maps are stored in the natural image orientation (cf.
+ *   simaux.h): the columns run along the physical x direction and
+ *   the rows along the physical -y direction; the first output is
+ *   d(psi)/dx and the second d(psi)/dy, with the scales
+ *   compensating the Sobel normalisation and the mirroring.
+ * - Sobel() is a separable filter that applies its horizontal
+ *   and vertical passes in a fixed order.  Historically the maps
+ *   were stored transposed, so the passes ran in the opposite
+ *   order; the high-order Roulette amplitudes are cancellation-
+ *   noise dominated (issue #262) and reordering the passes shifts
+ *   their noise floor (the sampled-vs-roulette validation fails
+ *   by 10%, cf. PR #307).  The filters are therefore applied to a
+ *   transposed copy, exactly as before the storage change, and
+ *   the outputs transposed back: the results are bit for bit
+ *   those of the historical pipeline.  The transposes are pure
+ *   data movement, negligible next to the filtering itself.
  */
 
 void gradient(cv::InputArray src, cv::OutputArray outdX, cv::OutputArray outdY) {
-   Sobel(src, outdX, CV_64F, 1, 0, 3, 1.0/8 ) ;
-   Sobel(src, outdY, CV_64F, 0, 1, 3, -1.0/8 ) ;
+   cv::Mat srcT, tmpX, tmpY ;
+   cv::transpose( src.getMat(), srcT ) ;
+   Sobel(srcT, tmpX, CV_64F, 0, 1, 3, 1.0/8 ) ;
+   Sobel(srcT, tmpY, CV_64F, 1, 0, 3, -1.0/8 ) ;
+   cv::transpose( tmpX, outdX.getMatRef() ) ;
+   cv::transpose( tmpY, outdY.getMatRef() ) ;
    // Sobel(src, out, ddepth, 1, 0, ksize, scale, delta, BORDER_DEFAULT);
    // Sobel(src, out, ddepth, 0, 1, ksize, scale, delta, BORDER_DEFAULT);
 }
