@@ -313,10 +313,35 @@ public:
     virtual std::vector<std::vector<cv::Point2d>> criticalCurves(
           double extent, int resolution ) const ;
     /**
+     * \brief The complete caustic curve(s) as closed polygons: the
+     * image of the critical curve(s) under the lens equation,
+     * \f$\eta = \xi - \nabla\psi(\xi)\f$, applied to every vertex
+     * of the polygons from criticalCurves().
+     *
+     * This generic definition draws the caustic for every lens
+     * model that implements the potential derivatives (including
+     * the point mass and ClusterLens, which have no closed-form
+     * caustic()); for the axisymmetric lenses the caustic
+     * degenerates to the single point at the origin.
+     * \param extent half the side length of the evaluated square
+     * \param resolution number of grid points per axis
+     * \return one vector of points per caustic curve.
+     */
+    virtual std::vector<std::vector<cv::Point2d>> causticCurves(
+          double extent, int resolution ) const ;
+    /**
      * \brief The point of the caustic in the direction \a phi, i.e. the
      * source-plane image of the critical point at the angle \a phi.
+     *
+     * The base implementation is generic: the critical point is
+     * found with criticalXi() and mapped through the lens equation,
+     * \f$\eta = \xi - \nabla\psi(\xi)\f$, so every lens model with
+     * potential derivatives has a caustic.  Subclasses with a
+     * closed form (SIE, SIS) override it.
      * \param phi polar angle in radians
-     * \throws NotImplemented in the base class.
+     * \throws std::runtime_error when the ray in the direction
+     * \a phi does not cross the critical curve (propagated from
+     * criticalXi()).
      */
     virtual cv::Point2d caustic( double phi ) const ;
 
@@ -589,9 +614,6 @@ class SampledPsiFunctionLens : public SampledLens {
       SampledPsiFunctionLens(PsiFunctionLens* lens, int size) ;
       /** \brief Regenerate the sampled maps at the resolution \a size. */
       virtual void updatePsi( cv::Size size ) ;
-      /** \brief The caustic point in the direction \a phi, computed from
-       * the sampled potential. */
-      virtual cv::Point2d caustic( double phi ) const ;
 
 } ;
 
