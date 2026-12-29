@@ -94,7 +94,10 @@ def imageCoordinate( pt, im ):
 
     @param pt the point in Cartesian image (mathematical) coordinates
     @param im the image; only its size is used
-    @return the point as (row, column) pixel indices
+    @return the point as (column, row) pixel indices, as expected by
+    the OpenCV Python drawing functions (e.g. cv2.circle).  Note
+    that the C++ imageCoordinate() in simaux returns the (row, col)
+    pair in the opposite order.
     """
     nrows, ncols = im.shape[:2]
     (x,y) = pt

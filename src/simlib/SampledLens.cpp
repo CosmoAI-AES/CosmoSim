@@ -51,7 +51,7 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
         cv::Point pij( (int)ij.x + xiProbeOffsets[i][0],
                        (int)ij.y + xiProbeOffsets[i][1] ) ;
         if ( pij.x < 0 || pij.y < 0
-                || pij.x >= psi.cols || pij.y >= psi.rows )
+                || pij.x >= psi.rows || pij.y >= psi.cols )
             return false ;
         *xy = pointCoordinate( cv::Point2d( pij.x, pij.y ), psi ) ;
         return true ;
@@ -118,10 +118,10 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         s = mp+1 ; m = mp ;
         if ( mp == 0 ) {
           // This is the outer base case, for m=0, s=1
-          gradient(psi, matBouter, matAouter) ;
+          gradient(psi, matAouter, matBouter) ;
         } else {
-          gradient(matAouter, matAy, matAx) ;
-          gradient(matBouter, matBy, matBx) ;
+          gradient(matAouter, matAx, matAy) ;
+          gradient(matBouter, matBx, matBy) ;
 
           C = (m+1.0)/(m+1.0+s) ;
           //  if ( s == 1 ) C *= 2 ; // This is impossible, but used in the formula.
@@ -133,8 +133,8 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         matA = matAouter.clone() ;
         matB = matBouter.clone() ;
 
-        alphas_val[m][s] = matA.at<double>( ij ) ;
-        betas_val[m][s] =  matB.at<double>( ij ) ;
+        alphas_val[m][s] = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+        betas_val[m][s] =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
         if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") alpha=" 
               << alphas_val[m][s]  << "; beta="
@@ -145,14 +145,14 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
             C = (m+1.0)/(m+1.0-s) ;
             if ( s == 0 ) C /= 2.0 ;
 
-            gradient(matA, matAy, matAx) ;
-            gradient(matB, matBy, matBx) ;
+            gradient(matA, matAx, matAy) ;
+            gradient(matB, matBx, matBy) ;
 
             matA = C*(matAx + matBy) ;
             matB = C*(matBx - matAy) ;
 
-            alphas_val[m][s] = matA.at<double>( ij ) ;
-            betas_val[m][s] =  matB.at<double>( ij ) ;
+            alphas_val[m][s] = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+            betas_val[m][s] =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
             if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") " 
               << alphas_val[m][s]  << "/"
@@ -162,45 +162,55 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
 }
 double SampledLens::psiValue( double x, double y ) const { 
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psi.at<double>( ij ) ;
+   return psi.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 double SampledLens::psiXvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiY.at<double>( ij ) ;
+   return psiX.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 double SampledLens::psiYvalue( double x, double y ) const { 
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiX.at<double>( ij ) ;
+   return psiY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 
-/* Second derivatives sampled from the Sobel-filtered maps.
- * Beware that gradient() (simaux.cpp) returns the derivative along
- * the physical y direction in its first output and along x in its
- * second output, and that the psiX/psiY maps are named the opposite
- * way round (psiX holds dpsi/dy and psiY holds dpsi/dx).
+/* Derivatives sampled from the Sobel-filtered maps.
+ *
+ * The maps are stored in the natural image orientation (cf.
+ * updatePsi() and simaux.h), every member holds the derivative
+ * its name says, and the accessors read at the (row, col) pixel
+ * from imageCoordinate(), rounded half-to-even with cvRound -
+ * the rounding of the historical Mat::at(Point) reads, preserved
+ * so that the values are bit for bit those of the old pipeline
+ * (the high-order roulette amplitudes are sensitive to the
+ * rounding, issue #262); the public API is Cartesian throughout.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiXX.at<double>( ij ) ;
+   return psiXX.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 double SampledLens::psiXYvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiXY.at<double>( ij ) ;
+   return psiXY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 double SampledLens::psiYYvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiYY.at<double>( ij ) ;
+   return psiYY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 
 void SampledLens::updateDerivatives( ) {
-   /* First derivatives:  psiX = dpsi/dy,  psiY = dpsi/dx . */
+   /* First derivatives: gradient() gives dpsi/dx in its first
+    * output and dpsi/dy in its second (natural storage), so every
+    * member holds the derivative its name says.
+    * psiXY is taken as d(psiY)/dx - the first output of the
+    * third call - rather than d(psiX)/dy: the two compositions
+    * agree in exact arithmetic but differ in rounding, and the
+    * high-order roulette amplitudes are sensitive to it (issue
+    * #262); this is the composition the historical pipeline
+    * used, kept bit for bit. */
    gradient( psi, psiX, psiY ) ;
-   /* Second derivatives:
-    * d(psiY)/dx = psi_xx,  d(psiX)/dy = psi_yy,
-    * d(psiX)/dx = psi_xy . */
    cv::Mat scratch ;
-   gradient( psiY, scratch, psiXX ) ;
-   gradient( psiX, psiYY, psiXY ) ;
+   gradient( psiX, psiXX, scratch ) ;
+   gradient( psiY, psiXY, psiYY ) ;
 }
 
 cv::Mat SampledLens::getPsi() const {

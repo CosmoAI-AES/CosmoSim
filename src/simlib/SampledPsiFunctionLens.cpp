@@ -33,7 +33,13 @@ void SampledPsiFunctionLens::updatePsi( cv::Size size ) {
       for ( int j=0 ; j<ncols ; ++j ) {
          cv::Point2d ij( i, j ) ;
          cv::Point2d xy = pointCoordinate( ij, psi ) ;
-	 psi.at<double>( ij ) = lens->psiValue( xy.x, xy.y ) ;
+	 /* Written at explicit (row, col) indices, so the map has the
+	  * natural image orientation: element [r][c] holds the
+	  * potential at (x, y) = (c - cols/2, rows/2 - r), x along
+	  * the columns and y mirrored along the rows, like the
+	  * display images; cf. simaux.h.  This is where the storage
+	  * convention is set. */
+	 psi.at<double>( i, j ) = lens->psiValue( xy.x, xy.y ) ;
       }
    }
 

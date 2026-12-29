@@ -328,6 +328,17 @@ private:
     std::array<std::array<double, 202>, 201> alphas_val {};
     std::array<std::array<double, 202>, 201> betas_val {};
 protected:
+    /* The sampled potential and its derivative maps, stored in the
+     * natural image orientation - element [r][c] holds the value
+     * at (x, y) = (c - cols/2, rows/2 - r), cf. simaux.h - so
+     * that every member holds the derivative its name says:
+     * psiX is dpsi/dx, psiY is dpsi/dy, psiXX/psiXY/psiYY the
+     * corresponding second derivatives (cf. updateDerivatives()
+     * in SampledLens.cpp).  The accessors read at the (row, col)
+     * pixel from imageCoordinate() with the half-even rounding of
+     * the historical at(Point) reads, so the public API is
+     * Cartesian (x, y) throughout and the values are bit for bit
+     * those of the old pipeline. */
     cv::Mat psi, psiX, psiY ;
     cv::Mat psiXX, psiXY, psiYY ;
 public:
