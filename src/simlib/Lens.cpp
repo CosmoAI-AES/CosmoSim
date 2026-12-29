@@ -7,6 +7,8 @@
 #include <stdexcept>
 #include <string>
 
+#include <omp.h>
+
 Lens::Lens() { 
    if (DEBUG>1) std::cout << "[Lens] init " << this->idString() << "\n" ;
 }
@@ -213,6 +215,14 @@ std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
    double rmin = 5*psiSampleStep() ;
    cv::Mat mask = cv::Mat::zeros( resolution, resolution, CV_8UC1 ) ;
    double scale = 2*extent/(resolution-1) ;
+   /* Each mask cell is written by exactly one thread - rows are
+    * distributed statically over the threads and every (row,col)
+    * is visited once - and detA() is a const, pure evaluation of
+    * the lens (closed forms for the analytic models, reads from
+    * the prebuilt maps for the sampled models), so there are no
+    * races and the mask does not depend on the thread count.  No
+    * Python API is called inside the region. */
+   #pragma omp parallel for schedule(static)
    for ( int row=0 ; row<resolution ; ++row ) {
       double y = extent - row*scale ;
       for ( int col=0 ; col<resolution ; ++col ) {
@@ -228,16 +238,35 @@ std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
    std::vector<std::vector<cv::Point>> contours ;
    cv::findContours( mask, contours, cv::RETR_LIST,
                      cv::CHAIN_APPROX_NONE ) ;
+
+   /* Flatten the contour vertices and refine each independently:
+    * refineCriticalPoint() is a local radial bisection calling
+    * only detA(), every vertex is written by exactly one thread,
+    * and the serial assembly below preserves the vertex order, so
+    * the polygons are identical for every thread count. */
+   size_t ngrid = 0 ;
+   for ( auto &contour : contours ) ngrid += contour.size() ;
+   std::vector<cv::Point2d> grid( ngrid ), refined( ngrid ) ;
+   size_t k = 0 ;
+   for ( auto &contour : contours ) {
+      /* findContours returns (col,row); invert the grid mapping.
+       * The refinement to the zero of det A follows below. */
+      for ( auto &ij : contour )
+         grid[k++] = cv::Point2d( -extent + ij.x*scale,
+                                   extent - ij.y*scale ) ;
+   }
+   #pragma omp parallel for schedule(static)
+   for ( int i=0 ; i<(int)ngrid ; ++i ) {
+      refined[i] = refineCriticalPoint( this, grid[i], scale ) ;
+   }
+
+   k = 0 ;
    for ( auto &contour : contours ) {
       std::vector<cv::Point2d> curve ;
       curve.reserve( contour.size() ) ;
-      for ( auto &ij : contour ) {
-         /* findContours returns (col,row); invert the grid mapping
-          * and refine the point to the zero of det A. */
-         cv::Point2d p( -extent + ij.x*scale, extent - ij.y*scale ) ;
-         curve.push_back( refineCriticalPoint( this, p, scale ) ) ;
-      }
-      if ( curve.size() > 2 ) curves.push_back( curve ) ;
+      for ( size_t j=0 ; j<contour.size() ; ++j )
+         curve.push_back( refined[k++] ) ;
+      if ( curve.size() > 2 ) curves.push_back( std::move( curve ) ) ;
    }
    if (DEBUG) std::cout << "[Lens::criticalCurves] " << curves.size()
              << " curve(s) found\n" ;
@@ -250,15 +279,35 @@ std::vector<std::vector<cv::Point2d>> Lens::causticCurves(
     * equation, eta = xi - grad psi (xi), applied to every vertex of
     * the refined critical polygons; this is generic over every lens
     * model with potential derivatives. */
+   auto critical = criticalCurves( extent, resolution ) ;
    std::vector<std::vector<cv::Point2d>> curves ;
-   for ( auto &critical : criticalCurves( extent, resolution ) ) {
+
+   /* Flatten the vertices and map each independently: the gradient
+    * values are const, pure evaluations of the lens (as detA() in
+    * criticalCurves()), every vertex is written by exactly one
+    * thread, and the serial assembly preserves the curve structure,
+    * so the output is identical for every thread count.  No Python
+    * API is called inside the region. */
+   size_t nflat = 0 ;
+   for ( auto &ccurve : critical ) nflat += ccurve.size() ;
+   std::vector<cv::Point2d> flat( nflat ), image( nflat ) ;
+   size_t k = 0 ;
+   for ( auto &ccurve : critical )
+      for ( auto &xi : ccurve )
+         flat[k++] = xi ;
+   #pragma omp parallel for schedule(static)
+   for ( int i=0 ; i<(int)nflat ; ++i ) {
+      image[i] = cv::Point2d(
+            flat[i].x - psiXvalue( flat[i].x, flat[i].y ),
+            flat[i].y - psiYvalue( flat[i].x, flat[i].y ) ) ;
+   }
+
+   k = 0 ;
+   for ( auto &ccurve : critical ) {
       std::vector<cv::Point2d> caustic ;
-      caustic.reserve( critical.size() ) ;
-      for ( auto &xi : critical ) {
-         caustic.push_back( cv::Point2d(
-               xi.x - psiXvalue( xi.x, xi.y ),
-               xi.y - psiYvalue( xi.x, xi.y ) ) ) ;
-      }
+      caustic.reserve( ccurve.size() ) ;
+      for ( size_t j=0 ; j<ccurve.size() ; ++j )
+         caustic.push_back( image[k++] ) ;
       curves.push_back( std::move( caustic ) ) ;
    }
    if (DEBUG) std::cout << "[Lens::causticCurves] " << curves.size()

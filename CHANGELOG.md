@@ -71,6 +71,16 @@
   written by exactly one thread, and the `gradient()` and
   `updateDerivatives()` steps stay serial after the region
   (issue #282).
+- `Lens::criticalCurves()` and `Lens::causticCurves()` run their
+  evaluation stages under `parallel for` (`schedule(static)`): the
+  det A mask grid is scanned by rows, and every contour vertex is
+  refined (radial bisection) and mapped through the lens equation
+  independently; the contour extraction and assembly stay serial,
+  so the curves are identical for every thread count (issue #280).
+  This parallelises the heavy serial evaluation left on the
+  `--criticalcurves` annotation path after the drawing rework - the
+  1800-ray root-find loops that motivated #280 were removed by the
+  critical/caustic drawing rework (issues #167, #225, #223).
 
 ### Fixed
 
