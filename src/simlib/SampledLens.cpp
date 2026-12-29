@@ -197,6 +197,17 @@ double SampledLens::psiYYvalue( double x, double y ) const {
    return psiYY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
 }
 
+double SampledLens::psiSampleStep() const {
+   /* The map has one pixel per unit in the lens plane,
+    * cf. updatePsi() and pointCoordinate(). */
+   return 1.0 ;
+}
+double SampledLens::psiSampleExtent() const {
+   if ( psi.empty() ) return 0 ;
+   double ext = ( psi.cols < psi.rows ) ? psi.cols : psi.rows ;
+   return ext/2.0 - 1.0 ;
+}
+
 void SampledLens::updateDerivatives( ) {
    /* First derivatives: gradient() gives dpsi/dx in its first
     * output and dpsi/dy in its second (natural storage), so every

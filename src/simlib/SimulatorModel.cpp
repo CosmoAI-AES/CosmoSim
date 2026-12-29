@@ -6,6 +6,7 @@
 #include "cosmosim/Simulator.h"
 #include "simaux.h"
 
+#include <cmath>
 #include <omp.h>
 #include <pybind11/pybind11.h>
 namespace py = pybind11;
@@ -82,47 +83,93 @@ cv::Mat SimulatorModel::getCritical() {
    drawCritical( img ) ;
    return img ;
 }
-void SimulatorModel::drawCaustics( cv::Mat img ) {
-   try {
-      for ( int i=0 ; i < 360*5 ; ++i ) {
-         double phi = i*PI/(180*5) ;
-         cv::Point2d xy = lens->caustic( phi ) ;
-         cv::Point2d ij = imageCoordinate( xy, img ) ;
-         cv::Vec3b red = (0,0,255) ;
-         if ( 3 == img.channels() ) {
-            img.at<cv::Vec3b>( ij.x, ij.y ) = red ;
-         } else {
-            img.at<uchar>( ij.x, ij.y ) = 255 ;
-         }
+
+/* Map a physical point to an integer pixel (col,row) in the image;
+ * return false if the point falls outside the image. */
+static bool imagePixel( cv::Point2d xy, cv::Mat img, cv::Point &ij ) {
+   cv::Point2d pt = imageCoordinate( xy, img ) ;
+   /* imageCoordinate() returns (row,col) */
+   int row = (int)lround(pt.x), col = (int)lround(pt.y) ;
+   if ( row < 0 || col < 0 || row >= img.rows || col >= img.cols )
+      return false ;
+   ij = cv::Point( col, row ) ;
+   return true ;
+}
+
+/* Draw one closed curve, given in physical co-ordinates, on the
+ * image.  Points outside the image are dropped, and the curve is
+ * drawn as one or more open polylines. */
+static void drawCurve( cv::Mat img, std::vector<cv::Point2d> const & curve,
+                       cv::Scalar colour ) {
+   std::vector<cv::Point> pts ;
+   for ( auto &xy : curve ) {
+      cv::Point ij ;
+      if ( imagePixel( xy, img, ij ) ) {
+         pts.push_back( ij ) ;
+      } else {
+         if ( pts.size() > 1 )
+            cv::polylines( img, pts, false, colour, 1, cv::LINE_AA ) ;
+         pts.clear() ;
       }
-   } catch ( NotImplemented e ) {
-      std::cerr << e.what() << std::endl ;
-      std::cerr << "Caustics not drawn" << std::endl ;
    }
+   if ( pts.size() > 1 )
+      cv::polylines( img, pts, false, colour, 1, cv::LINE_AA ) ;
 }
 void SimulatorModel::drawCritical( cv::Mat img ) {
-   /* criticalXi() raises std::runtime_error on rays that do not
-    * cross the critical curve (e.g. between the members of a
-    * cluster); the drawing then stops with a message rather than
-    * letting the error escape to the caller. */
+   /* The critical curve is drawn from the complete curves extracted
+    * as zero contours of det A (Lens::criticalCurves()), which also
+    * handles rays that cross the critical curve more than once and
+    * rays that do not cross it at all (sparse clusters). */
    try {
-      for ( int i=0 ; i < 360*5 ; ++i ) {
-         double phi = i*PI/(180*5) ;
-         double xi = lens->criticalXi( phi ) ;
-         double x = cos(phi)*xi ;
-         double y = sin(phi)*xi ;
-         cv::Point2d xy = cv::Point( x, y ) ;
-         cv::Point2d ij = imageCoordinate( xy, img ) ;
-         cv::Vec3b red = (0,0,255) ;
-         if ( 3 == img.channels() ) {
-            img.at<cv::Vec3b>( ij.x, ij.y ) = red ;
-         } else {
-            img.at<uchar>( ij.x, ij.y ) = 255 ;
-         }
+      double extent = std::min( img.rows, img.cols )/2.0 ;
+      int resolution = std::max( 128, (int)extent ) ;
+      auto curves = lens->criticalCurves( extent, resolution ) ;
+      cv::Scalar red = ( 3 == img.channels() )
+            ? cv::Scalar( 0, 0, 255 ) : cv::Scalar( 255 ) ;
+      for ( auto &curve : curves ) {
+         drawCurve( img, curve, red ) ;
       }
    } catch ( std::exception & e ) {
       std::cerr << e.what() << std::endl ;
       std::cerr << "Critical Curves not drawn" << std::endl ;
+   }
+}
+void SimulatorModel::drawCaustics( cv::Mat img ) {
+   /* The caustics are drawn as the image of the critical curves
+    * under the lens equation (Lens::causticCurves()), which gives
+    * closed, anti-aliased polylines for every lens model with
+    * potential derivatives - no closed-form caustic() is needed,
+    * and rays without a crossing no longer abort the drawing. */
+   try {
+      double extent = std::min( img.rows, img.cols )/2.0 ;
+      int resolution = std::max( 128, (int)extent ) ;
+      auto curves = lens->causticCurves( extent, resolution ) ;
+      cv::Scalar red = ( 3 == img.channels() )
+            ? cv::Scalar( 0, 0, 255 ) : cv::Scalar( 255 ) ;
+      for ( auto &curve : curves ) {
+         /* The axisymmetric lenses (SIS, point mass) have a point
+          * caustic: the curve collapses to a single pixel, where a
+          * polyline draws nothing - mark the pixel instead. */
+         cv::Point first ; int seen = 0 ;
+         for ( auto &xy : curve ) {
+            cv::Point ij ;
+            if ( !imagePixel( xy, img, ij ) ) continue ;
+            if ( seen == 0 ) { first = ij ; seen = 1 ; }
+            else if ( ij != first ) { seen = 2 ; break ; }
+         }
+         if ( seen == 1 ) {
+            if ( 3 == img.channels() )
+               img.at<cv::Vec3b>( first.y, first.x ) =
+                     cv::Vec3b( 0, 0, 255 ) ;
+            else
+               img.at<uchar>( first.y, first.x ) = 255 ;
+         } else {
+            drawCurve( img, curve, red ) ;
+         }
+      }
+   } catch ( std::exception & e ) {
+      std::cerr << e.what() << std::endl ;
+      std::cerr << "Caustics not drawn" << std::endl ;
    }
 }
 void SimulatorModel::updateInner( ) {

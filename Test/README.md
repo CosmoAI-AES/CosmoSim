@@ -17,9 +17,8 @@ https://cosmoai-aes.github.io/.
 
 ## Exploratory tests
 
-+ `criticalxi.py` - AI generated - created for the ongoing work
-  implementing critical curves, and not yet reviewed by human
-  developers.
++ `criticalxi.py` moved to `Validation/criticalxi/` (see
+  Validation/README.md) when the critical-curve work was validated.
 
 + `termtables` validate the new tables format from CosmoSim.Roulettes.sietables
   against the frozen expression reference o7.txt (the last output of the

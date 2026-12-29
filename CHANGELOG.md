@@ -2,7 +2,64 @@
 
 ## 3.6.0 - 2026-12-XX  Unreleased
 
+### Added
+
+- `Lens::criticalCurves(extent, resolution)`: the complete critical
+  curve(s) as closed polygons - the boundary of the region where
+  det A < 0 is traced on a grid and every vertex is refined to the
+  zero of det A by radial bisection.  Unlike `criticalXi()`, which
+  returns a single radius per direction, this captures curves
+  crossed more than once per ray and disjoint curves, as produced
+  by ClusterLens; exposed to Python.  The construction runs its
+  evaluation stages under `parallel for` (`schedule(static)`): the
+  det A grid scan by rows, and every contour vertex refined
+  independently from a flattened buffer - each cell and each
+  buffer slot is written by exactly one thread, and the contour
+  extraction and the assembly stay serial, so the curves are
+  identical for every thread count (issues #167, #223, #280).
+- `Lens::psiSampleStep()`/`psiSampleExtent()`: the grid step and
+  the extent of the sampled potential map (zero for analytic
+  lenses); the critical-curve machinery uses them to stay inside
+  the map and out of the noise of the tabulated potential.
+- `Lens::causticCurves(extent, resolution)`: the complete caustic
+  curve(s) as closed polygons, the image of the critical curve(s)
+  under the lens equation, `eta = xi - grad psi (xi)`.  The
+  definition is generic over every lens model with potential
+  derivatives, so the point mass and ClusterLens have caustics for
+  the first time; exposed to Python.  The vertex mapping runs
+  under `parallel for` like the critical-curve stages (issues
+  #166, #225, #223; the caustic half of #168.)
+- Validation test for the caustic extraction (`Validation/caustics/`).
+- Validation tests comparing the critical curves and the caustics
+  of the sampled lenses against their analytic counterparts
+  (`Validation/criticalcurves-sampling/`,
+  `Validation/caustics-sampling/`): the pointwise roots and the
+  complete curves as point sets, for SIS, the point mass, and SIE.
+- Validation test for the critical-curve extraction
+  (`Validation/criticalcurves/`), including the coarse-grid
+  refinement and the sampled cut-out cases.
+- `Test/criticalxi.py` moves to `Validation/criticalxi/`: it is a
+  deterministic invariant check with a pass/fail verdict and now
+  gates PRs with the other validation tests, per the Test
+  directories policy in CONTRIBUTING.md.
+
 ### Changed
+
+- `SampledPsiFunctionLens` computes `criticalXi()` generically from
+  its own sampled maps (the delegation to the wrapped analytic
+  lens is removed); the ray search starts beyond the noise of the
+  tabulated potential and is bounded to the sampled map.  The
+  accuracy is about one sampling step.  (Issue #168, the
+  critical-curve half.)
+- `Lens::caustic(phi)` has a generic base implementation (the
+  critical radius from `criticalXi()`, mapped through the lens
+  equation) instead of throwing `NotImplemented`: every lens model
+  has the pointwise caustic.  (Issue #166.)
+- `SampledPsiFunctionLens` computes `caustic(phi)` from its own
+  sampled maps through the generic base implementation (the
+  delegation to the wrapped analytic lens, which contradicted the
+  method's documentation, is removed); the accuracy is about one
+  sampling step, as for `criticalXi()`.  (Issue #168.)
 
 - The C++ core's manual `std::thread` parallelisation is
   replaced by OpenMP (issue #133): the `drawSource`
@@ -40,6 +97,23 @@
 
 ### Fixed
 
+- `SimulatorModel::drawCaustics()` draws the caustics from
+  `causticCurves()` as continuous, anti-aliased polylines, in red
+  on colour images.  This fixes the same comma-operator bug as the
+  critical curve (white instead of red), the swapped row/column
+  indices with their out-of-bounds writes, and the abort at the
+  first ray without a crossing; the point caustics of the
+  axisymmetric lenses (SIS, point mass) are marked as a visible
+  pixel instead of collapsing to nothing.  The GUI's caustics
+  overlay (`getActualImage(caustics=True)`) now draws for every
+  lens model.  (Issue #225.)
+- `SimulatorModel::drawCritical()` draws the critical curve from
+  `criticalCurves()` as continuous, anti-aliased polylines.  This
+  fixes the comma-operator bug that rendered white instead of red
+  on colour images, the swapped row/column indices with their
+  writes out of image bounds, and unconnected single pixels; rays
+  without a crossing no longer abort the drawing.  (Issues #167,
+  #223.)
 - `drawParallel()` partitioned the source image with integer
   division, which silently left the bottom rows undrawn
   whenever the image height was not divisible by the thread

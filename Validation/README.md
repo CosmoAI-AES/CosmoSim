@@ -171,6 +171,60 @@ v3.0 era) when it moved onto the shared driver.
   exercising the `ClusterLens` amplitude bookkeeping, likewise
   enforced pixel-for-pixel.  **passes** — pixel-identical.
 
+### Critical curves
+
+The det A machinery and the critical-curve extraction are checked
+against closed forms and independent references — these are pure
+API checks (no images are simulated), so they run the check script
+directly rather than through the image-comparison driver.
+
++ `criticalxi/` — det A against finite differences of the
+  deflection for every lens model, and the pointwise critical
+  radius (closed forms and the generic bisection, including the
+  sampled lens computing the root from its own maps within the
+  sampling step) against independent references, plus the
+  `RuntimeError` semantics for rays without a crossing.
+  **passes** (13 checks; issue #233, sampled half: #168).
++ `criticalcurves/` — the complete curves as polygons: SIE (incl.
+  orientation), the Einstein circles, disjoint cluster curves on
+  det A = 0, the refinement at coarse drawing defaults, the sampled
+  cut-out cases, and pixel-level drawing checks.  **passes**
+  (issues #167, #223; the critical half of #168).
++ `caustics/` — the generic caustics: the closed-form SIE caustic,
+  the degenerate point caustics of SIS and the point mass, the
+  cluster caustics verified vertex by vertex against the
+  lens-equation image of the critical curves, the sampled lens
+  computing caustics from its own maps, the `RuntimeError` error
+  path, and pixel-level drawing checks.  **passes** (issues #166,
+  #225, #223; the caustic half of #168).
+
+### Sampled vs. analytic curves
+
+The sampled lens runs the whole curve machinery on its own
+tabulated maps.  The det A field is piecewise constant per pixel,
+so the sampled curve deviates from the analytic one by about one
+sampling step — O(h), coarser than the O(h²) image errors of
+`sampled-vs-raytrace/`, because locating the zero of a
+piecewise-constant field is pixel-limited.  These are pure API
+checks like the ones above (no images are simulated).
+
++ `criticalcurves-sampling/` — the pointwise `criticalXi()` over
+  a full turn of rays (bound two sampling steps; observed 0.70)
+  and the complete curves as point sets, nearest-point distance in
+  both directions (bound three steps, covering the two-step
+  deviation plus the polygon discretisation floor; observed 0.83),
+  for SIS and the point mass (the Einstein circle) and SIE (the
+  tilted ellipse, exercising the natural-storage co-ordinate
+  conventions).  **passes**.
++ `caustics-sampling/` — the same comparison for the caustics.
+  The caustic point inherits the sampled radius error amplified by
+  the local sensitivity |dη/dξ| (2 for the point mass, 1 for SIS
+  at their critical radii — observed 1.54, bound 2.5 steps); the
+  curve comparison adds the discretisation floor as above
+  (observed 1.50, bound 3).  The degenerate point caustics of the
+  axisymmetric lenses bound how far the sampled machinery scatters
+  a curve that collapses to a single point.  **passes**.
+
 ## The shared resim dataset
 
 All three resimulation tests (`resim/`, `resim-centred/`, and
