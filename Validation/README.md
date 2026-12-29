@@ -225,6 +225,23 @@ checks like the ones above (no images are simulated).
   axisymmetric lenses bound how far the sampled machinery scatters
   a curve that collapses to a single point.  **passes**.
 
+### Source-image annotation
+
+The caustics live in the source plane, so the natural annotation
+of the source image is the caustic curves — the twin of the
+critical-curve overlay that `getAnnotated()` draws on the
+distorted image.  `getActualImage(caustics=colour)` draws them
+through the generic `causticCurves()` machinery; this suite pins
+the notebook-API plumbing (the drawing machinery itself is gated
+by `caustics/`).
+
++ `source-annotation/` — the plumbing contract through `SimImage`:
+  without a colour the output is byte-identical to the plain call;
+  the SIE astroid is drawn in the requested colour with every
+  changed pixel on the analytic caustic (no spurious marks); the
+  degenerate SIS point caustic is marked as exactly one pixel at
+  the origin.  **passes** (issue #227).
+
 ## The shared resim dataset
 
 All three resimulation tests (`resim/`, `resim-centred/`, and

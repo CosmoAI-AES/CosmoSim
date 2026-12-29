@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from .. import setDebug
-from ..Image import centreImage, drawAxes, crop, annotatePoint, annotateCircle, translateImage
+from ..Image import centreImage, drawAxes, crop, annotatePoint, annotateCircle, translateImage, overlay
 from .Arguments import CosmoParser, Parameters
 
 class GenericSim:
@@ -93,23 +93,41 @@ class GenericSim:
             im.shape = im.shape[:2]
         self.image = im
         return  im
-    def getActualImage(self):
+    def getActualImage(self,caustics=None):
         """!
         @brief Get the actual (undistorted) source image.
 
         Reference lines are added if requested by the `reflines`
-        parameter.
+        parameter, and the caustics may be drawn on the source
+        image in a colour of choice.
 
+        @param caustics colour (B, G, R) for the caustics overlay,
+        or None to return the source image unannotated
         @return the source image as a numpy array
         """
         param = self.param
         try:
-           return self.sim.getActualImage( reflines=param.get( "reflines" ) )
+           im = self.sim.getActualImage( reflines=param.get( "reflines" ) )
         except:
            im = np.array( self.sim.getActual() )
            if self.verbose: print( "actual image", type(im) )
            if im.shape[2] == 1 : im.shape = im.shape[:2]
-           return im
+        if caustics is not None:
+           # The caustics live in the source plane, so they are
+           # drawn on the source image.  The mask is the twin of
+           # the critical-curve mask that getAnnotated() overlays
+           # on the distorted image, and is overlaid in the
+           # requested colour the same way.
+           mask = np.array( self.sim.getCaustics() )
+           if mask.shape[:2] != im.shape[:2]:
+              mask = cv.resize( mask, (im.shape[1], im.shape[0]) )
+           mask = mask.astype( np.float64 )
+           mask /= 255
+           b, g, r = caustics
+           mask = np.dstack( [ mask*b, mask*g, mask*r ] )
+           mask = mask.astype( np.uint8 )
+           im = overlay( im, mask )
+        return im
     def getActual(self):
         """!
         @brief Write the source image to file.

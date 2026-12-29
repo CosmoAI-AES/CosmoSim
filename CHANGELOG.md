@@ -35,6 +35,19 @@
   (`Validation/criticalcurves-sampling/`,
   `Validation/caustics-sampling/`): the pointwise roots and the
   complete curves as point sets, for SIS, the point mass, and SIE.
+- `SimulatorModel::getCaustics()`: an image highlighting the
+  caustics of the lens - the twin of `getCritical()`, drawn from
+  the generic `causticCurves()` machinery; exposed to Python
+  (issue #227).
+- `GenericSim.getActualImage(caustics=...)`: the source image of
+  the notebook API can be annotated with the caustics in a colour
+  of choice - the twin of the critical-curve overlay that
+  `getAnnotated()` draws on the distorted image.  The caustics
+  live in the source plane, so they belong on the source image;
+  passing a colour draws them, `None` (the default) leaves the
+  output unchanged (issue #227).
+- Validation test for the source-image annotation
+  (`Validation/source-annotation/`).
 - Validation test for the critical-curve extraction
   (`Validation/criticalcurves/`), including the coarse-grid
   refinement and the sampled cut-out cases.
