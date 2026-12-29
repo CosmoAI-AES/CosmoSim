@@ -160,17 +160,38 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         }
     }
 }
-double SampledLens::psiValue( double x, double y ) const { 
-   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psi.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+/* Convert the physical position (x, y) to the (row, col) pixel
+ * where the maps are read - imageCoordinate() packs the (row, col)
+ * pair into the point as (.x, .y), rounded half-to-even as at the
+ * call sites below - and check that the pixel lies inside the
+ * sampled map: Mat::at() is unchecked, so an evaluation outside
+ * the map would be undefined behaviour (observed: segfault), not
+ * an error (issue #304).  The sampled lenses' own machinery stays
+ * inside: the criticalXi() walk is bounded by psiSampleExtent(),
+ * whose margin of one pixel accounts exactly for this rounding. */
+cv::Point SampledLens::mapPixel( double x, double y ) const {
+   cv::Point2d rc = imageCoordinate( cv::Point2d( x, y ), psi ) ;
+   int row = cvRound( rc.x ), col = cvRound( rc.y ) ;
+   if ( row < 0 || row >= psi.rows || col < 0 || col >= psi.cols ) {
+      throw std::out_of_range( "[SampledLens] position ("
+            + std::to_string( x ) + ", " + std::to_string( y )
+            + ") is outside the sampled map (extent +/-"
+            + std::to_string( psiSampleExtent() ) + ")" ) ;
+   }
+   return cv::Point( row, col ) ;
+}
+
+double SampledLens::psiValue( double x, double y ) const {
+   cv::Point ij = mapPixel( x, y ) ;
+   return psi.at<double>( ij.x, ij.y ) ;
 }
 double SampledLens::psiXvalue( double x, double y ) const {
-   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiX.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+   cv::Point ij = mapPixel( x, y ) ;
+   return psiX.at<double>( ij.x, ij.y ) ;
 }
-double SampledLens::psiYvalue( double x, double y ) const { 
-   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+double SampledLens::psiYvalue( double x, double y ) const {
+   cv::Point ij = mapPixel( x, y ) ;
+   return psiY.at<double>( ij.x, ij.y ) ;
 }
 
 /* Derivatives sampled from the Sobel-filtered maps.
@@ -185,16 +206,16 @@ double SampledLens::psiYvalue( double x, double y ) const {
  * rounding, issue #262); the public API is Cartesian throughout.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
-   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiXX.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+   cv::Point ij = mapPixel( x, y ) ;
+   return psiXX.at<double>( ij.x, ij.y ) ;
 }
 double SampledLens::psiXYvalue( double x, double y ) const {
-   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiXY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+   cv::Point ij = mapPixel( x, y ) ;
+   return psiXY.at<double>( ij.x, ij.y ) ;
 }
 double SampledLens::psiYYvalue( double x, double y ) const {
-   cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiYY.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+   cv::Point ij = mapPixel( x, y ) ;
+   return psiYY.at<double>( ij.x, ij.y ) ;
 }
 
 double SampledLens::psiSampleStep() const {

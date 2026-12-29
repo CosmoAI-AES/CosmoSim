@@ -115,6 +115,19 @@
 
 ### Fixed
 
+- `SampledLens` map access is bounds-checked: the evaluation
+  methods (`psiValue()`, the first and second derivative
+  accessors) throw `std::out_of_range` - an `IndexError` in
+  Python - when the position lies outside the sampled map, instead
+  of the undefined behaviour of the unchecked `Mat::at()` read
+  (observed: segfault).  The one-pixel margin of
+  `psiSampleExtent()` accounts for the pixel rounding, so the
+  lens's own machinery (the `criticalXi()` walk, the
+  `criticalCurves()` grid) stays inside the map; the full
+  validation battery and the sampled-raytrace byte identity are
+  unchanged.  The second-derivative accessors and
+  `psiSampleStep()`/`psiSampleExtent()` are now exposed to
+  Python.  (Issue #304.)
 - `SimulatorModel::drawCaustics()` draws the caustics from
   `causticCurves()` as continuous, anti-aliased polylines, in red
   on colour images.  This fixes the same comma-operator bug as the

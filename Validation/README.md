@@ -128,6 +128,16 @@ truncations, without a verdict, is `Test/roulette-vs-raytrace/`.
 
 ### The sampled lens potential
 
++ `sampled-bounds/` — the bounds check of the `SampledLens`
+  evaluation methods: every accessor raises (`IndexError` in
+  Python) for a position outside the sampled map, with the
+  boundary exact — the extent itself is the last valid pixel
+  (the one-pixel margin of `psiSampleExtent()` accounts for the
+  rounding), half a pixel beyond it raises — and the in-map reads
+  unchanged: the potential bit-identical to the analytic one at
+  the integer pixel positions (the historic `at(Point)` rounding,
+  cf. issue #262) and every accessor piecewise constant per
+  pixel.  **passes** (issue #304).
 + `sampled-vs-raytrace/` — The `--sampled` option replaces the
   analytic ψ by a sampling on the raster with discrete (Sobel)
   gradients; in Raytrace mode the sampled images must agree with

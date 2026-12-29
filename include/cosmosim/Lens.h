@@ -402,6 +402,13 @@ protected:
      * those of the old pipeline. */
     cv::Mat psi, psiX, psiY ;
     cv::Mat psiXX, psiXY, psiYY ;
+    /** \brief The (row, col) pixel where the maps read the
+     * physical position (x, y).
+     * \throws std::out_of_range if the position lies outside the
+     * sampled map - Mat::at() is unchecked, so the evaluation
+     * methods report off-map positions instead of reading out of
+     * bounds (issue #304). */
+    cv::Point mapPixel( double x, double y ) const ;
 public:
     /**
      * \brief Calculate and cache all Roulette amplitudes up to order
@@ -429,21 +436,29 @@ public:
      */
     virtual double getBeta( cv::Point2d xi, int m, int s ) ;
 
-    /** \brief The potential \f$\psi(x,y)\f$ sampled from the map. */
+    /** \brief The potential \f$\psi(x,y)\f$ sampled from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiValue( double x, double y ) const ;
-    /** \brief The derivative \f$\partial\psi/\partial x\f$ sampled from the map. */
+    /** \brief The derivative \f$\partial\psi/\partial x\f$ sampled
+     * from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiXvalue( double x, double y ) const ;
-    /** \brief The derivative \f$\partial\psi/\partial y\f$ sampled from the map. */
+    /** \brief The derivative \f$\partial\psi/\partial y\f$ sampled
+     * from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiYvalue( double x, double y ) const ;
     /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$
-     * sampled from the map. */
+     * sampled from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiXXvalue( double x, double y ) const ;
     /** \brief The second derivative
      * \f$\partial^2\psi/\partial x\,\partial y\f$ sampled from the
-     * map. */
+     * map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiXYvalue( double x, double y ) const ;
     /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$
-     * sampled from the map. */
+     * sampled from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiYYvalue( double x, double y ) const ;
 
     /**
