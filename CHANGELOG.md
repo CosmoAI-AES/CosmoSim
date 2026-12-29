@@ -48,6 +48,11 @@
   output unchanged (issue #227).
 - Validation test for the source-image annotation
   (`Validation/source-annotation/`).
+- Validation test for the thread-invariance of the
+  OpenMP-parallelised outputs (`Validation/thread-invariance/`):
+  a digest over the curve polygons, the drawn overlays, and the
+  sampled maps, computed at `OMP_NUM_THREADS` 1, 4, and 25 in
+  separate processes, must be bit-identical (issue #308).
 - Validation test for the critical-curve extraction
   (`Validation/criticalcurves/`), including the coarse-grid
   refinement and the sampled cut-out cases.

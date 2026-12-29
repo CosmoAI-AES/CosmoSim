@@ -242,6 +242,24 @@ by `caustics/`).
   degenerate SIS point caustic is marked as exactly one pixel at
   the origin.  **passes** (issue #227).
 
+### Thread invariance
+
+The OpenMP-parallelised outputs are designed to be bit-identical
+at every thread count: disjoint slot writes, order-preserving
+assemblies, const-pure evaluation.  This suite makes the contract
+a standing gate — a future reduction, reordered assembly, or
+accidental shared write fails loudly here instead of passing
+silently through the tolerance-based suites.
+
++ `thread-invariance/` — a sha256 over the parallelised outputs
+  (the curve polygons of five lens models at two resolutions, the
+  drawn overlays, the sampled maps read back through the public
+  surface), computed in a separate process per `OMP_NUM_THREADS`
+  setting — 1, 4 (the CI runner's vCPU count), and 25 (deliberate
+  oversubscription) — and compared for identity.  A mismatch is a
+  race or an order dependence in a parallel region, not a
+  tolerance question.  **passes** (issue #308).
+
 ## The shared resim dataset
 
 All three resimulation tests (`resim/`, `resim-centred/`, and
