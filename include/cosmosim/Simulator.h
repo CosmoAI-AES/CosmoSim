@@ -227,6 +227,8 @@ public:
     /* Critical Curves and Caustics */
     /** \brief An image highlighting the critical curve of the lens. */
     cv::Mat getCritical() ;
+    /** \brief An image highlighting the caustics of the lens. */
+    cv::Mat getCaustics() ;
     /** \brief Draw the critical curve on the given image. */
     void drawCritical( cv::Mat img ) ;
     /** \brief Draw the caustics on the given image. */

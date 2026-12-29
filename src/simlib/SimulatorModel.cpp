@@ -83,6 +83,12 @@ cv::Mat SimulatorModel::getCritical() {
    drawCritical( img ) ;
    return img ;
 }
+cv::Mat SimulatorModel::getCaustics() {
+   cv::Mat src = getApparent() ;
+   cv::Mat img = cv::Mat::zeros(src.size(), CV_8UC1 );
+   drawCaustics( img ) ;
+   return img ;
+}
 
 /* Map a physical point to an integer pixel (col,row) in the image;
  * return false if the point falls outside the image. */

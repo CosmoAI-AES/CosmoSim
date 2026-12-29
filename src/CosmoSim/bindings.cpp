@@ -387,6 +387,8 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              "they are already cached and it is a no-op.")
         .def("getCritical", &SimulatorModel::getCritical,
              "Get an image highlighting the critical curve of the lens.")
+        .def("getCaustics", &SimulatorModel::getCaustics,
+             "Get an image highlighting the caustics of the lens.")
         .def("drawCritical", &SimulatorModel::drawCritical,
              "Draw the critical curve on the given image.")
         .def("drawCaustics", &SimulatorModel::drawCaustics,
