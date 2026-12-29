@@ -27,6 +27,11 @@
   the first time; exposed to Python.  (Issues #166, #225, #223; the
   caustic half of #168.)
 - Validation test for the caustic extraction (`Validation/caustics/`).
+- Validation tests comparing the critical curves and the caustics
+  of the sampled lenses against their analytic counterparts
+  (`Validation/criticalcurves-sampling/`,
+  `Validation/caustics-sampling/`): the pointwise roots and the
+  complete curves as point sets, for SIS, the point mass, and SIE.
 - Validation test for the critical-curve extraction
   (`Validation/criticalcurves/`), including the coarse-grid
   refinement and the sampled cut-out cases.
