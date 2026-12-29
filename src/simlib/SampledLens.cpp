@@ -51,7 +51,7 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
         cv::Point pij( (int)ij.x + xiProbeOffsets[i][0],
                        (int)ij.y + xiProbeOffsets[i][1] ) ;
         if ( pij.x < 0 || pij.y < 0
-                || pij.x >= psi.cols || pij.y >= psi.rows )
+                || pij.x >= psi.rows || pij.y >= psi.cols )
             return false ;
         *xy = pointCoordinate( cv::Point2d( pij.x, pij.y ), psi ) ;
         return true ;
@@ -164,6 +164,10 @@ double SampledLens::psiValue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
    return psi.at<double>( ij ) ;
 }
+/* The first-derivative accessors read the opposite member to
+ * compensate the transposed member names (psiX holds dpsi/dy and
+ * psiY holds dpsi/dx, cf. updateDerivatives()); the public API
+ * is Cartesian throughout. */
 double SampledLens::psiXvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
    return psiY.at<double>( ij ) ;
@@ -173,11 +177,16 @@ double SampledLens::psiYvalue( double x, double y ) const {
    return psiX.at<double>( ij ) ;
 }
 
-/* Second derivatives sampled from the Sobel-filtered maps.
- * Beware that gradient() (simaux.cpp) returns the derivative along
- * the physical y direction in its first output and along x in its
- * second output, and that the psiX/psiY maps are named the opposite
- * way round (psiX holds dpsi/dy and psiY holds dpsi/dx).
+/* Derivatives sampled from the maps.
+ *
+ * The maps are stored transposed (cf. simaux.h), so gradient()
+ * returns the derivative along the physical y direction in its
+ * first output and along x in its second output.  The
+ * first-derivative members are named the opposite way round
+ * (psiX holds dpsi/dy and psiY holds dpsi/dx); the accessors
+ * compensate by reading the opposite member, so the public API
+ * is Cartesian throughout.  The second-derivative members hold
+ * the derivatives their names say.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
@@ -193,7 +202,10 @@ double SampledLens::psiYYvalue( double x, double y ) const {
 }
 
 void SampledLens::updateDerivatives( ) {
-   /* First derivatives:  psiX = dpsi/dy,  psiY = dpsi/dx . */
+   /* First derivatives.  gradient() gives dpsi/dy in its first
+    * output, so the member named psiX ends up holding dpsi/dy
+    * and psiY holding dpsi/dx; the accessors compensate (see
+    * the comment above the second-derivative accessors). */
    gradient( psi, psiX, psiY ) ;
    /* Second derivatives:
     * d(psiY)/dx = psi_xx,  d(psiX)/dy = psi_yy,

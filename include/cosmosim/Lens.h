@@ -328,6 +328,14 @@ private:
     std::array<std::array<double, 202>, 201> alphas_val {};
     std::array<std::array<double, 202>, 201> betas_val {};
 protected:
+    /* The sampled potential and its derivative maps.  The maps are
+     * stored transposed - element [r][c] holds the value at
+     * (x, y) = (r - cols/2, rows/2 - c), cf. simaux.h - and the
+     * first-derivative members are named the opposite way round:
+     * psiX holds dpsi/dy and psiY holds dpsi/dx (cf.
+     * updateDerivatives() in SampledLens.cpp).  The accessors
+     * compensate, so the public API is Cartesian (x, y) throughout.
+     * psiXX/psiXY/psiYY hold the derivatives their names say. */
     cv::Mat psi, psiX, psiY ;
     cv::Mat psiXX, psiXY, psiYY ;
 public:
