@@ -2,7 +2,39 @@
 
 ## 3.6.0 - 2026-12-XX  Unreleased
 
+### Added
+
+- `Lens::criticalCurves(extent, resolution)`: the complete critical
+  curve(s) as closed polygons - the boundary of the region where
+  det A < 0 is traced on a grid and every vertex is refined to the
+  zero of det A by radial bisection.  Unlike `criticalXi()`, which
+  returns a single radius per direction, this captures curves
+  crossed more than once per ray and disjoint curves, as produced
+  by ClusterLens; exposed to Python.  The det A grid scan runs
+  under `parallel for` (`schedule(static)`) - each cell is written
+  by exactly one thread and the traced curves are identical for
+  every thread count.  (Issues #167, #223; the surviving scope of
+  #280.)
+- `Lens::psiSampleStep()`/`psiSampleExtent()`: the grid step and
+  the extent of the sampled potential map (zero for analytic
+  lenses); the critical-curve machinery uses them to stay inside
+  the map and out of the noise of the tabulated potential.
+- Validation test for the critical-curve extraction
+  (`Validation/criticalcurves/`), including the coarse-grid
+  refinement and the sampled cut-out cases.
+- `Test/criticalxi.py` moves to `Validation/criticalxi/`: it is a
+  deterministic invariant check with a pass/fail verdict and now
+  gates PRs with the other validation tests, per the Test
+  directories policy in CONTRIBUTING.md.
+
 ### Changed
+
+- `SampledPsiFunctionLens` computes `criticalXi()` generically from
+  its own sampled maps (the delegation to the wrapped analytic
+  lens is removed); the ray search starts beyond the noise of the
+  tabulated potential and is bounded to the sampled map.  The
+  accuracy is about one sampling step.  (Issue #168, the
+  critical-curve half.)
 
 - The C++ core's manual `std::thread` parallelisation is
   replaced by OpenMP (issue #133): the `drawSource`
@@ -40,6 +72,13 @@
 
 ### Fixed
 
+- `SimulatorModel::drawCritical()` draws the critical curve from
+  `criticalCurves()` as continuous, anti-aliased polylines.  This
+  fixes the comma-operator bug that rendered white instead of red
+  on colour images, the swapped row/column indices with their
+  writes out of image bounds, and unconnected single pixels; rays
+  without a crossing no longer abort the drawing.  (Issues #167,
+  #223.)
 - `drawParallel()` partitioned the source image with integer
   division, which silently left the bottom rows undrawn
   whenever the image height was not divisible by the thread

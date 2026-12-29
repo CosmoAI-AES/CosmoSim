@@ -171,6 +171,26 @@ v3.0 era) when it moved onto the shared driver.
   exercising the `ClusterLens` amplitude bookkeeping, likewise
   enforced pixel-for-pixel.  **passes** — pixel-identical.
 
+### Critical curves
+
+The det A machinery and the critical-curve extraction are checked
+against closed forms and independent references — these are pure
+API checks (no images are simulated), so they run the check script
+directly rather than through the image-comparison driver.
+
++ `criticalxi/` — det A against finite differences of the
+  deflection for every lens model, and the pointwise critical
+  radius (closed forms and the generic bisection, including the
+  sampled lens computing the root from its own maps within the
+  sampling step) against independent references, plus the
+  `RuntimeError` semantics for rays without a crossing.
+  **passes** (13 checks; issue #233, sampled half: #168).
++ `criticalcurves/` — the complete curves as polygons: SIE (incl.
+  orientation), the Einstein circles, disjoint cluster curves on
+  det A = 0, the refinement at coarse drawing defaults, the sampled
+  cut-out cases, and pixel-level drawing checks.  **passes**
+  (issues #167, #223; the critical half of #168).
+
 ## The shared resim dataset
 
 All three resimulation tests (`resim/`, `resim-centred/`, and

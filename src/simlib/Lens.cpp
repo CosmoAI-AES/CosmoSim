@@ -3,8 +3,11 @@
 #include "cosmosim/Lens.h"
 #include "simaux.h"
 
+#include <cmath>
 #include <stdexcept>
 #include <string>
+
+#include <omp.h>
 
 Lens::Lens() { 
    if (DEBUG>1) std::cout << "[Lens] init " << this->idString() << "\n" ;
@@ -69,6 +72,8 @@ double Lens::psiYvalue( double x, double y ) const { throw NotImplemented() ; }
 double Lens::psiXXvalue( double x, double y ) const { throw NotImplemented() ; }
 double Lens::psiXYvalue( double x, double y ) const { throw NotImplemented() ; }
 double Lens::psiYYvalue( double x, double y ) const { throw NotImplemented() ; }
+double Lens::psiSampleStep() const { return 0 ; }
+double Lens::psiSampleExtent() const { return 0 ; }
 cv::Point2d Lens::caustic( double phi ) const { throw NotImplemented() ; }
 
 /* Critical curves.
@@ -90,25 +95,42 @@ double Lens::detA( double x, double y ) const {
 
 double Lens::criticalXi( double phi ) const {
    double c = cos(phi), s = sin(phi) ;
+   double dmax = psiSampleExtent() ;
+   double rmax = ( dmax > 0 ) ? dmax : 1e9 ;
+
+   /* det A is not meaningful at radii smaller than a few sampling
+    * steps (sampled lenses), so the search starts beyond them. */
+   double rmin = 5*psiSampleStep() ;
+   if ( rmin < 1e-6 ) rmin = 1e-6 ;
+   if ( rmin > rmax ) rmin = rmax/2 ;
 
    /* Geometric search outward for a sign change of det A along the
     * ray.  For singular lens models det A < 0 near the centre and
     * det A -> 1 at infinity, so a sign change exists whenever the
-    * ray crosses the critical curve. */
-   double rprev = 1e-6, r = 1e-6 ;
+    * ray crosses the critical curve.  The search is bounded by the
+    * sampled map (rmax): evaluating det A beyond it would read the
+    * derivative maps out of bounds. */
+   double rprev = rmin, r = rmin ;
    double dprev = detA( rprev*c, rprev*s ) ;
    double d = dprev ;
    int n = 0 ;
-   while ( ( (dprev > 0) == (d > 0) ) && r < 1e9 && n < 200 ) {
+   while ( ( (dprev > 0) == (d > 0) ) && r < rmax && n < 200 ) {
       rprev = r ; dprev = d ;
       r *= 1.25 ;
+      if ( r > rmax ) r = rmax ;  /* stay inside the sampled map */
       d = detA( r*c, r*s ) ;
       ++n ;
    }
    if ( (dprev > 0) == (d > 0) ) {
-      throw std::runtime_error(
+      std::string msg =
             "criticalXi: no critical point on the ray phi = "
-            + std::to_string( phi ) ) ;
+            + std::to_string( phi ) ;
+      if ( psiSampleStep() > 0 ) {
+         msg += " (searched " + std::to_string( rmin ) + " to "
+              + std::to_string( rmax )
+              + ", the extent of the sampled map)" ;
+      }
+      throw std::runtime_error( msg ) ;
    }
 
    /* Bisection between the last pair of points with opposite
@@ -126,6 +148,125 @@ double Lens::criticalXi( double phi ) const {
    if (DEBUG) std::cout << "[Lens::criticalXi] phi=" << phi
              << "; xi=" << 0.5*(rprev+r) << "\n" ;
    return 0.5*(rprev+r) ;
+}
+
+/* Refine the grid point \a p on the critical curve to the zero of
+ * det A, searching along the radial direction within a few grid
+ * cells (\a cell is the grid step).  This gives sub-cell accuracy;
+ * \a p is returned unchanged when no sign change is found locally.
+ * Inside the noisy centre of a sampled potential (the cut-out that
+ * criticalCurves() paints), the refinement is skipped; the
+ * analytic lenses are smooth all the way in. */
+static cv::Point2d refineCriticalPoint( Lens const * lens,
+                                        cv::Point2d p, double cell ) {
+   double r = sqrt( p.x*p.x + p.y*p.y ) ;
+   if ( r == 0 || r < 5*lens->psiSampleStep() ) return p ;
+   double s = cell/r ;
+   double d0 = lens->detA( p.x, p.y ) ;
+   for ( int dir = 1 ; dir >= -1 ; dir -= 2 ) {
+      /* Walk away from the point, first outward, then inward, until
+       * det A changes sign; the point sits on the boundary of the
+       * negative region, so one of the two directions brackets the
+       * crossing. */
+      double t1 = 1.0, t2 = 1.0 ;
+      double d1 = d0, d2 = d0 ;
+      int steps = 0 ;
+      while ( ( (d2 < 0) == (d0 < 0) ) && steps < 4 ) {
+         t1 = t2 ; t2 += dir*s ; ++steps ;
+         d2 = lens->detA( t2*p.x, t2*p.y ) ;
+      }
+      if ( steps > 0 && ( (d2 < 0) != (d0 < 0) ) ) {
+         /* Bisection between the bracketing points. */
+         for ( int i=0 ; i<25 ; ++i ) {
+            double tm = 0.5*(t1+t2) ;
+            double dm = lens->detA( tm*p.x, tm*p.y ) ;
+            if ( (dm < 0) == (d1 < 0) ) { t1 = tm ; }
+            else { t2 = tm ; }
+         }
+         double tm = 0.5*(t1+t2) ;
+         return tm*p ;
+      }
+   }
+   return p ;
+}
+
+std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
+        double extent, int resolution ) const {
+   std::vector<std::vector<cv::Point2d>> curves ;
+   if ( resolution < 4 || extent <= 0 ) return curves ;
+
+   /* Sampled potentials must not be evaluated outside the map. */
+   double dmax = psiSampleExtent() ;
+   if ( dmax > 0 && extent > dmax ) extent = dmax ;
+
+   /* Paint the region where the amplification is negative
+    * (det A < 0); the critical curve is its boundary.  Points
+    * within a few sampling steps of the centre are not meaningful
+    * for sampled lenses and are painted with the region: for the
+    * singular models the centre is inside the region anyway, and
+    * painting avoids tracing contours in the noise of the
+    * tabulated potential. */
+   double rmin = 5*psiSampleStep() ;
+   cv::Mat mask = cv::Mat::zeros( resolution, resolution, CV_8UC1 ) ;
+   double scale = 2*extent/(resolution-1) ;
+   /* Each mask cell is written by exactly one thread - rows are
+    * distributed statically over the threads and every (row,col)
+    * is visited once - and detA() is a const, pure evaluation of
+    * the lens (closed forms for the analytic models, reads from
+    * the prebuilt maps for the sampled models), so there are no
+    * races and the mask does not depend on the thread count.  No
+    * Python API is called inside the region. */
+   #pragma omp parallel for schedule(static)
+   for ( int row=0 ; row<resolution ; ++row ) {
+      double y = extent - row*scale ;
+      for ( int col=0 ; col<resolution ; ++col ) {
+         double x = -extent + col*scale ;
+         if ( x*x + y*y < rmin*rmin || detA(x,y) < 0 )
+            mask.at<uchar>(row,col) = 255 ;
+      }
+   }
+
+   std::vector<std::vector<cv::Point>> contours ;
+   cv::findContours( mask, contours, cv::RETR_LIST,
+                     cv::CHAIN_APPROX_NONE ) ;
+
+   /* The painted cut-out is traced as a contour of its own when the
+    * negative region lies entirely inside it: the traced boundary
+    * is then the edge of the painted disc, not a critical curve.
+    * Every vertex of that spurious contour is a painted pixel,
+    * i.e. strictly closer to the centre than rmin, while any
+    * genuine contour reaches beyond the cut-out.  Drop the curves
+    * whose every vertex lies inside the cut-out radius. */
+   if ( rmin > 0 ) {
+      std::vector<std::vector<cv::Point>> kept ;
+      kept.reserve( contours.size() ) ;
+      for ( auto &contour : contours ) {
+         bool inside = true ;
+         for ( auto &ij : contour ) {
+            double x = -extent + ij.x*scale ;
+            double y = extent - ij.y*scale ;
+            if ( x*x + y*y >= rmin*rmin ) { inside = false ; break ; }
+         }
+         if ( !inside ) kept.push_back( std::move( contour ) ) ;
+      }
+      contours.swap( kept ) ;
+   }
+
+   /* Invert the grid mapping (findContours returns (col,row)) and
+    * refine every vertex to the zero of det A. */
+   for ( auto &contour : contours ) {
+      if ( contour.size() <= 2 ) continue ;
+      std::vector<cv::Point2d> curve ;
+      curve.reserve( contour.size() ) ;
+      for ( auto &ij : contour ) {
+         cv::Point2d p( -extent + ij.x*scale, extent - ij.y*scale ) ;
+         curve.push_back( refineCriticalPoint( this, p, scale ) ) ;
+      }
+      curves.push_back( std::move( curve ) ) ;
+   }
+   if (DEBUG) std::cout << "[Lens::criticalCurves] " << curves.size()
+             << " curve(s) found\n" ;
+   return curves ;
 }
 
 std::string Lens::idString() {

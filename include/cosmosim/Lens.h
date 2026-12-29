@@ -265,6 +265,24 @@ public:
     virtual double detA( double x, double y ) const ;
 
     /**
+     * \brief The grid step of the sampled potential map, or zero
+     * when the potential is analytic.
+     *
+     * Radii below a few sampling steps from the centre are not
+     * meaningful for sampled lenses; the critical-curve machinery
+     * uses this to stay out of the noise of the tabulated
+     * potential.  (SampledLens overrides.)
+     */
+    virtual double psiSampleStep() const ;
+    /**
+     * \brief Half the side length of the area covered by the
+     * sampled potential map, or zero when the potential is
+     * analytic.  The critical-curve machinery does not evaluate
+     * beyond it.  (SampledLens overrides.)
+     */
+    virtual double psiSampleExtent() const ;
+
+    /**
      * \brief The radius of the critical curve in the direction \a phi.
      * \param phi polar angle in radians
      * \return the innermost radius at which
@@ -275,6 +293,24 @@ public:
      * critical curve.
      */
     virtual double criticalXi( double phi ) const ;
+    /**
+     * \brief The complete critical curve(s) as closed polygons,
+     * extracted as zero contours of \f$\det\mathcal{A}\f$.
+     *
+     * The determinant is sampled on a grid over
+     * \f$[-\textit{extent},\textit{extent}]^2\f$, the boundary of
+     * the negative region is traced as pixel contours, and every
+     * contour vertex is refined to the zero by radial bisection.
+     * Unlike criticalXi(), which returns a single radius per
+     * direction, this captures every branch of the critical
+     * curve, also when a ray from the origin crosses it more than
+     * once (e.g. for a ClusterLens).
+     * \param extent half the side length of the evaluated square
+     * \param resolution number of grid points per axis
+     * \return one vector of points per closed curve.
+     */
+    virtual std::vector<std::vector<cv::Point2d>> criticalCurves(
+          double extent, int resolution ) const ;
     /**
      * \brief The point of the caustic in the direction \a phi, i.e. the
      * source-plane image of the critical point at the angle \a phi.
@@ -408,6 +444,13 @@ public:
     virtual void updatePsi( ) ;
     /** \brief The sampled potential map. */
     cv::Mat getPsi( ) const ;
+
+    /** \brief The grid step of the sampled potential map: one
+     * pixel per unit in the lens plane, cf. pointCoordinate(). */
+    virtual double psiSampleStep() const ;
+    /** \brief Half the side length of the area covered by the
+     * sampled potential map. */
+    virtual double psiSampleExtent() const ;
 
     /**
      * \brief Solve the lens equation for a given source position,
@@ -545,7 +588,7 @@ class SampledPsiFunctionLens : public SampledLens {
    public:
       /**
        * \brief Wrap the analytical lens \a lens, sampling its potential
-       * at the default resolution (400 x 400).
+       * at the default resolution (512 x 512).
        */
       SampledPsiFunctionLens(PsiFunctionLens* lens) ;
       /**
@@ -555,9 +598,6 @@ class SampledPsiFunctionLens : public SampledLens {
       SampledPsiFunctionLens(PsiFunctionLens* lens, int size) ;
       /** \brief Regenerate the sampled maps at the resolution \a size. */
       virtual void updatePsi( cv::Size size ) ;
-      /** \brief The critical radius in the direction \a phi, computed
-       * from the sampled potential. */
-      virtual double criticalXi( double phi ) const ;
       /** \brief The caustic point in the direction \a phi, computed from
        * the sampled potential. */
       virtual cv::Point2d caustic( double phi ) const ;
