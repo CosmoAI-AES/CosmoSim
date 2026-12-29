@@ -30,6 +30,8 @@ bin/env.sh:
     sh test.sh
 """
 import sys
+import os
+import tempfile
 import numpy as np
 import cv2
 
@@ -184,7 +186,8 @@ def colour_sim(lens):
     sim = cs.RaytraceModel()
     sim.setLens(lens)
     png = np.full((400, 400, 3), 25, np.uint8)
-    fn = f"/tmp/opencode/csrc-caustic-{id(lens) % 1000}.png"
+    fn = os.path.join(tempfile.gettempdir(),
+                      f"csrc-caustic-{id(lens) % 1000}.png")
     cv2.imwrite(fn, png)
     src = cs.ImageSource(400, fn)
     sim.setSource(src)

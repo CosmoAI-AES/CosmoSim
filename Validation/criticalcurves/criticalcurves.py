@@ -22,6 +22,8 @@ bin/env.sh:
     sh test.sh
 """
 import sys
+import os
+import tempfile
 import numpy as np
 import cv2
 
@@ -161,10 +163,11 @@ assert n > 100, "critical overlay drew nothing"
 # write out of bounds.  (The source is kept in a variable: passing
 # a temporary to setSource() is the known issue #246.)
 png = np.full((400, 400, 3), 25, np.uint8)
-cv2.imwrite("/tmp/opencode/csrc1.png", png)
+fn1 = os.path.join(tempfile.gettempdir(), "csrc-critical.png")
+cv2.imwrite(fn1, png)
 sim2 = cs.RaytraceModel()
 sim2.setLens(sie)
-src2 = cs.ImageSource(400, "/tmp/opencode/csrc1.png")
+src2 = cs.ImageSource(400, fn1)
 sim2.setSource(src2)
 m = sim2.getActual()
 before = np.array(m).copy()
