@@ -33,14 +33,13 @@ void SampledPsiFunctionLens::updatePsi( cv::Size size ) {
       for ( int j=0 ; j<ncols ; ++j ) {
          cv::Point2d ij( i, j ) ;
          cv::Point2d xy = pointCoordinate( ij, psi ) ;
-	 /* Mat::at(Point) reads the cv::Point as (col, row), so
-	  * writing the (row, col) pair from the loop transposes the
-	  * map: element [r][c] ends up holding the potential at
-	  * (x, y) = (r - cols/2, rows/2 - c).  Every SampledLens
-	  * reader uses the same transposing access, and gradient()
-	  * differentiates along the transposed axes; cf. simaux.h.
-	  * This is where the storage convention is set. */
-	 psi.at<double>( ij ) = lens->psiValue( xy.x, xy.y ) ;
+	 /* Written at explicit (row, col) indices, so the map has the
+	  * natural image orientation: element [r][c] holds the
+	  * potential at (x, y) = (c - cols/2, rows/2 - r), x along
+	  * the columns and y mirrored along the rows, like the
+	  * display images; cf. simaux.h.  This is where the storage
+	  * convention is set. */
+	 psi.at<double>( i, j ) = lens->psiValue( xy.x, xy.y ) ;
       }
    }
 

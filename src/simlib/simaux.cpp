@@ -46,19 +46,20 @@ double factorial_(unsigned int n){
 /* Notes on the Sobel filters below.
  * - Sobel() does not normalise the filter by default, hence
  *   the scaling factor of 1.0/8.
- * - The sampled maps are stored transposed (cf. simaux.h): the
- *   columns run along the physical -y direction and the rows
- *   along the physical x direction.
+ * - The sampled maps are stored in the natural image
+ *   orientation (cf. simaux.h): the columns run along the
+ *   physical x direction and the rows along the physical -y
+ *   direction.
  * - Sobel "dx" differentiates along the columns, i.e. the
- *   physical -y direction; the negative scale turns this around,
- *   so the first output is the physical d(psi)/dy.
+ *   physical x direction; the first output is d(psi)/dx.
  * - Sobel "dy" differentiates along the rows, i.e. the physical
- *   x direction; the second output is d(psi)/dx.
+ *   -y direction; the negative scale turns this around, so the
+ *   second output is d(psi)/dy.
  */
 
-void gradient(cv::InputArray src, cv::OutputArray outdY, cv::OutputArray outdX) {
-   Sobel(src, outdY, CV_64F, 1, 0, 3, -1.0/8 ) ;
-   Sobel(src, outdX, CV_64F, 0, 1, 3, 1.0/8 ) ;
+void gradient(cv::InputArray src, cv::OutputArray outdX, cv::OutputArray outdY) {
+   Sobel(src, outdX, CV_64F, 1, 0, 3, 1.0/8 ) ;
+   Sobel(src, outdY, CV_64F, 0, 1, 3, -1.0/8 ) ;
    // Sobel(src, out, ddepth, 1, 0, ksize, scale, delta, BORDER_DEFAULT);
    // Sobel(src, out, ddepth, 0, 1, ksize, scale, delta, BORDER_DEFAULT);
 }

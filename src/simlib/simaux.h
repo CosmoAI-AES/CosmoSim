@@ -24,21 +24,17 @@ void diffY(cv::InputArray, cv::OutputArray ) ;
  *
  * + Positions in the lens plane are Cartesian \f$(x, y)\f$
  *   throughout the public API and the analytic lens models.
- * + Image arrays are indexed (row, col), as in OpenCV cv::Mat.
+ * + Image arrays are indexed (row, col), as in OpenCV cv::Mat,
+ *   and the sampled potential maps follow the same natural
+ *   orientation: element \f$[r][c]\f$ holds the value at
+ *   \f$(x, y) = (c - \mathtt{cols}/2,\ \mathtt{rows}/2 - r)\f$.
  * + imageCoordinate() and pointCoordinate() pack the (row, col)
  *   pair into a cv::Point2d as (.x, .y) = (row, col).  Beware
  *   that OpenCV reads a cv::Point as (col, row) in Mat::at(Point)
  *   and in the drawing functions (cv::circle etc.), so the pair
  *   has to be swapped explicitly when it is handed to them; cf.
- *   SimulatorModel::maskImage().
- *
- * The sampled potential maps of SampledLens are an exception to
- * the image convention: they are written and read through
- * Mat::at(Point), which transposes the (row, col) pair, so the
- * maps end up stored transposed - element [r][c] holds the value
- * at \f$(x, y) = (r - \mathtt{cols}/2,
- * \ \mathtt{rows}/2 - c)\f$.  gradient() differentiates along the
- * transposed axes; see its comment below.
+ *   SimulatorModel::maskImage().  The two-argument Mat::at(i, j)
+ *   takes (row, col) and needs no swap - prefer it.
  */
 
 /** \brief Convert the Cartesian lens-plane position \a pt = (x, y)
@@ -49,9 +45,8 @@ cv::Point2d imageCoordinate( cv::Point2d pt, cv::Mat im ) ;
  * in the image \a im to the Cartesian lens-plane position (x, y). */
 cv::Point2d pointCoordinate( cv::Point2d pt, cv::Mat im ) ;
 /** \brief Numerical gradient of the sampled potential: the first
- * output image is \f$\partial\psi/\partial y\f$ and the second is
- * \f$\partial\psi/\partial x\f$, because the sampled maps are
- * stored transposed; the scales compensate for the Sobel
- * normalisation and the mirroring of the \f$y\f$ axis. */
+ * output image is \f$\partial\psi/\partial x\f$ and the second is
+ * \f$\partial\psi/\partial y\f$; the scales compensate for the
+ * Sobel normalisation and the mirroring of the \f$y\f$ axis. */
 void gradient(cv::InputArray, cv::OutputArray, cv::OutputArray ) ; 
 

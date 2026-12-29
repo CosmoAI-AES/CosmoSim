@@ -118,10 +118,10 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         s = mp+1 ; m = mp ;
         if ( mp == 0 ) {
           // This is the outer base case, for m=0, s=1
-          gradient(psi, matBouter, matAouter) ;
+          gradient(psi, matAouter, matBouter) ;
         } else {
-          gradient(matAouter, matAy, matAx) ;
-          gradient(matBouter, matBy, matBx) ;
+          gradient(matAouter, matAx, matAy) ;
+          gradient(matBouter, matBx, matBy) ;
 
           C = (m+1.0)/(m+1.0+s) ;
           //  if ( s == 1 ) C *= 2 ; // This is impossible, but used in the formula.
@@ -133,8 +133,8 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         matA = matAouter.clone() ;
         matB = matBouter.clone() ;
 
-        alphas_val[m][s] = matA.at<double>( ij ) ;
-        betas_val[m][s] =  matB.at<double>( ij ) ;
+        alphas_val[m][s] = matA.at<double>( ij.x, ij.y ) ;
+        betas_val[m][s] =  matB.at<double>( ij.x, ij.y ) ;
         if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") alpha=" 
               << alphas_val[m][s]  << "; beta="
@@ -145,14 +145,14 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
             C = (m+1.0)/(m+1.0-s) ;
             if ( s == 0 ) C /= 2.0 ;
 
-            gradient(matA, matAy, matAx) ;
-            gradient(matB, matBy, matBx) ;
+            gradient(matA, matAx, matAy) ;
+            gradient(matB, matBx, matBy) ;
 
             matA = C*(matAx + matBy) ;
             matB = C*(matBx - matAy) ;
 
-            alphas_val[m][s] = matA.at<double>( ij ) ;
-            betas_val[m][s] =  matB.at<double>( ij ) ;
+            alphas_val[m][s] = matA.at<double>( ij.x, ij.y ) ;
+            betas_val[m][s] =  matB.at<double>( ij.x, ij.y ) ;
             if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") " 
               << alphas_val[m][s]  << "/"
@@ -162,57 +162,49 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
 }
 double SampledLens::psiValue( double x, double y ) const { 
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psi.at<double>( ij ) ;
+   return psi.at<double>( ij.x, ij.y ) ;
 }
-/* The first-derivative accessors read the opposite member to
- * compensate the transposed member names (psiX holds dpsi/dy and
- * psiY holds dpsi/dx, cf. updateDerivatives()); the public API
- * is Cartesian throughout. */
 double SampledLens::psiXvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiY.at<double>( ij ) ;
+   return psiX.at<double>( ij.x, ij.y ) ;
 }
 double SampledLens::psiYvalue( double x, double y ) const { 
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiX.at<double>( ij ) ;
+   return psiY.at<double>( ij.x, ij.y ) ;
 }
 
-/* Derivatives sampled from the maps.
+/* Derivatives sampled from the Sobel-filtered maps.
  *
- * The maps are stored transposed (cf. simaux.h), so gradient()
- * returns the derivative along the physical y direction in its
- * first output and along x in its second output.  The
- * first-derivative members are named the opposite way round
- * (psiX holds dpsi/dy and psiY holds dpsi/dx); the accessors
- * compensate by reading the opposite member, so the public API
- * is Cartesian throughout.  The second-derivative members hold
- * the derivatives their names say.
+ * The maps are stored in the natural image orientation (cf.
+ * updatePsi() and simaux.h), every member holds the derivative
+ * its name says, and the accessors read at the (row, col) pixel
+ * from imageCoordinate() through at(row, col); the public API is
+ * Cartesian throughout.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiXX.at<double>( ij ) ;
+   return psiXX.at<double>( ij.x, ij.y ) ;
 }
 double SampledLens::psiXYvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiXY.at<double>( ij ) ;
+   return psiXY.at<double>( ij.x, ij.y ) ;
 }
 double SampledLens::psiYYvalue( double x, double y ) const {
    cv::Point2d ij = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   return psiYY.at<double>( ij ) ;
+   return psiYY.at<double>( ij.x, ij.y ) ;
 }
 
 void SampledLens::updateDerivatives( ) {
-   /* First derivatives.  gradient() gives dpsi/dy in its first
-    * output, so the member named psiX ends up holding dpsi/dy
-    * and psiY holding dpsi/dx; the accessors compensate (see
-    * the comment above the second-derivative accessors). */
+   /* First derivatives: gradient() gives dpsi/dx in its first
+    * output and dpsi/dy in its second (natural storage), so every
+    * member holds the derivative its name says. */
    gradient( psi, psiX, psiY ) ;
    /* Second derivatives:
-    * d(psiY)/dx = psi_xx,  d(psiX)/dy = psi_yy,
-    * d(psiX)/dx = psi_xy . */
+    * d(psiX)/dx = psi_xx,  d(psiX)/dy = psi_xy,
+    * d(psiY)/dy = psi_yy . */
    cv::Mat scratch ;
-   gradient( psiY, scratch, psiXX ) ;
-   gradient( psiX, psiYY, psiXY ) ;
+   gradient( psiX, psiXX, psiXY ) ;
+   gradient( psiY, scratch, psiYY ) ;
 }
 
 cv::Mat SampledLens::getPsi() const {
