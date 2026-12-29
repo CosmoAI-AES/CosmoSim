@@ -63,6 +63,21 @@
 
 ### Changed
 
+- The Roulette amplitude tables are allocated dynamically, sized
+  to the orders actually used, instead of the fixed 201 x 202
+  arrays hardcoded in the headers (issue #81: the size was "now
+  increased from 50 to 200" by editing the headers).  A small
+  shared table type (`XiTable` in Lens.h) grows on write and
+  reads zero outside the stored range, exactly as the unset
+  slots of the fixed arrays always did; `Amplitudes` sizes its
+  tables to the orders found in the file at load time.  The
+  visible payoff is in `Amplitudes`: a file load no longer
+  default-constructs 81,204 SymEngine lambda visitors (201 x 202
+  x 2) regardless of content - a 50-order file now builds about
+  5,300, a 10-order file about 250.  Two robustness improvements
+  come along: the expression-file loader rejects negative
+  indices (previously unchecked out-of-bounds writes), and
+  `isDefined()` is no longer capped at order 200.
 - `SampledPsiFunctionLens` computes `criticalXi()` generically from
   its own sampled maps (the delegation to the wrapped analytic
   lens is removed); the ray search starts beyond the noise of the

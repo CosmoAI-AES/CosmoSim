@@ -133,12 +133,12 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         matA = matAouter.clone() ;
         matB = matBouter.clone() ;
 
-        alphas_val[m][s] = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
-        betas_val[m][s] =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+        alphas_val.at(m, s) = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+        betas_val.at(m, s) =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
         if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") alpha=" 
-              << alphas_val[m][s]  << "; beta="
-              << betas_val[m][s] << "\n"  ;
+              << alphas_val.get(m, s)  << "; beta="
+              << betas_val.get(m, s) << "\n"  ;
 
         while( s > 0 && m < nterms ) {
             ++m ; --s ;
@@ -151,12 +151,12 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
             matA = C*(matAx + matBy) ;
             matB = C*(matBx - matAy) ;
 
-            alphas_val[m][s] = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
-            betas_val[m][s] =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+            alphas_val.at(m, s) = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+            betas_val.at(m, s) =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
             if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") " 
-              << alphas_val[m][s]  << "/"
-              << betas_val[m][s] << "\n"  ;
+              << alphas_val.get(m, s)  << "/"
+              << betas_val.get(m, s) << "\n"  ;
         }
     }
 }
@@ -263,9 +263,9 @@ double SampledLens::getBeta( cv::Point2d xi, int m, int s ) {
 }
 
 double SampledLens::getAlphaXi( int m, int s ) {
-   return alphas_val[m][s] ;
+   return alphas_val.get(m, s) ;
 }
 double SampledLens::getBetaXi( int m, int s ) {
-   return betas_val[m][s] ;
+   return betas_val.get(m, s) ;
 }
 

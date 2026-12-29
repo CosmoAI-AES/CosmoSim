@@ -3,8 +3,8 @@
 #include "cosmosim/Roulette.h"
 #include "simaux.h"
 
-#define alpha_(m,s)  ( ( NULL == lens ) ? alphas_val[m][s] : this->lens->getAlphaXi( m, s ) )
-#define beta_(m,s)   ( ( NULL == lens ) ? betas_val[m][s] : this->lens->getBetaXi( m, s )  )
+#define alpha_(m,s)  ( ( NULL == lens ) ? alphas_val.get(m,s) : this->lens->getAlphaXi( m, s ) )
+#define beta_(m,s)   ( ( NULL == lens ) ? betas_val.get(m,s) : this->lens->getBetaXi( m, s )  )
 
 RouletteModel::RouletteModel() :
    SimulatorModel::SimulatorModel()
