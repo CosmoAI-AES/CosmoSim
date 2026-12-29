@@ -19,6 +19,14 @@
   the extent of the sampled potential map (zero for analytic
   lenses); the critical-curve machinery uses them to stay inside
   the map and out of the noise of the tabulated potential.
+- `Lens::causticCurves(extent, resolution)`: the complete caustic
+  curve(s) as closed polygons, the image of the critical curve(s)
+  under the lens equation, `eta = xi - grad psi (xi)`.  The
+  definition is generic over every lens model with potential
+  derivatives, so the point mass and ClusterLens have caustics for
+  the first time; exposed to Python.  (Issues #166, #225, #223; the
+  caustic half of #168.)
+- Validation test for the caustic extraction (`Validation/caustics/`).
 - Validation test for the critical-curve extraction
   (`Validation/criticalcurves/`), including the coarse-grid
   refinement and the sampled cut-out cases.
@@ -35,6 +43,15 @@
   tabulated potential and is bounded to the sampled map.  The
   accuracy is about one sampling step.  (Issue #168, the
   critical-curve half.)
+- `Lens::caustic(phi)` has a generic base implementation (the
+  critical radius from `criticalXi()`, mapped through the lens
+  equation) instead of throwing `NotImplemented`: every lens model
+  has the pointwise caustic.  (Issue #166.)
+- `SampledPsiFunctionLens` computes `caustic(phi)` from its own
+  sampled maps through the generic base implementation (the
+  delegation to the wrapped analytic lens, which contradicted the
+  method's documentation, is removed); the accuracy is about one
+  sampling step, as for `criticalXi()`.  (Issue #168.)
 
 - The C++ core's manual `std::thread` parallelisation is
   replaced by OpenMP (issue #133): the `drawSource`
@@ -72,6 +89,16 @@
 
 ### Fixed
 
+- `SimulatorModel::drawCaustics()` draws the caustics from
+  `causticCurves()` as continuous, anti-aliased polylines, in red
+  on colour images.  This fixes the same comma-operator bug as the
+  critical curve (white instead of red), the swapped row/column
+  indices with their out-of-bounds writes, and the abort at the
+  first ray without a crossing; the point caustics of the
+  axisymmetric lenses (SIS, point mass) are marked as a visible
+  pixel instead of collapsing to nothing.  The GUI's caustics
+  overlay (`getActualImage(caustics=True)`) now draws for every
+  lens model.  (Issue #225.)
 - `SimulatorModel::drawCritical()` draws the critical curve from
   `criticalCurves()` as continuous, anti-aliased polylines.  This
   fixes the comma-operator bug that rendered white instead of red

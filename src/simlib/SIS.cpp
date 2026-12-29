@@ -52,5 +52,13 @@ double SIS::criticalXi( double phi ) const {
    return einsteinR ;
 }
 cv::Point2d SIS::caustic( double phi ) const {
+   /* The SIS caustic is the degenerate single point at the origin.
+    * This override guarantees the exact (0,0): the generic
+    * Lens::caustic() maps the critical point through the lens
+    * equation, and the cancellation of theta and grad psi leaves
+    * rounding noise of order 1e-16 there (x/||x|| does not
+    * round-trip in floating point).  Closed forms override the
+    * generic implementation where they exist; see the cosmowiki
+    * (chapter-critical). */
    return cv::Point2d( 0, 0 ) ;
 }

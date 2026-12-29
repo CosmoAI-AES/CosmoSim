@@ -190,6 +190,13 @@ directly rather than through the image-comparison driver.
   det A = 0, the refinement at coarse drawing defaults, the sampled
   cut-out cases, and pixel-level drawing checks.  **passes**
   (issues #167, #223; the critical half of #168).
++ `caustics/` — the generic caustics: the closed-form SIE caustic,
+  the degenerate point caustics of SIS and the point mass, the
+  cluster caustics verified vertex by vertex against the
+  lens-equation image of the critical curves, the sampled lens
+  computing caustics from its own maps, the `RuntimeError` error
+  path, and pixel-level drawing checks.  **passes** (issues #166,
+  #225, #223; the caustic half of #168).
 
 ## The shared resim dataset
 

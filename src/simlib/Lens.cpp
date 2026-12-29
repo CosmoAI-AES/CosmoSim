@@ -74,7 +74,17 @@ double Lens::psiXYvalue( double x, double y ) const { throw NotImplemented() ; }
 double Lens::psiYYvalue( double x, double y ) const { throw NotImplemented() ; }
 double Lens::psiSampleStep() const { return 0 ; }
 double Lens::psiSampleExtent() const { return 0 ; }
-cv::Point2d Lens::caustic( double phi ) const { throw NotImplemented() ; }
+cv::Point2d Lens::caustic( double phi ) const {
+   /* Generic implementation: the caustic point is the image of the
+    * critical point in the direction phi under the lens equation,
+    * eta = xi - grad psi.  The critical radius comes from
+    * criticalXi(), so every lens with potential derivatives has a
+    * caustic; closed forms (SIS, SIE) override this. */
+   double r = criticalXi( phi ) ;
+   cv::Point2d xi( r * std::cos( phi ), r * std::sin( phi ) ) ;
+   return cv::Point2d( xi.x - psiXvalue( xi.x, xi.y ),
+                       xi.y - psiYvalue( xi.x, xi.y ) ) ;
+}
 
 /* Critical curves.
  *
@@ -266,6 +276,28 @@ std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
    }
    if (DEBUG) std::cout << "[Lens::criticalCurves] " << curves.size()
              << " curve(s) found\n" ;
+   return curves ;
+}
+
+std::vector<std::vector<cv::Point2d>> Lens::causticCurves(
+        double extent, int resolution ) const {
+   /* The caustic is the image of the critical curve under the lens
+    * equation, eta = xi - grad psi (xi), applied to every vertex of
+    * the refined critical polygons; this is generic over every lens
+    * model with potential derivatives. */
+   std::vector<std::vector<cv::Point2d>> curves ;
+   for ( auto &critical : criticalCurves( extent, resolution ) ) {
+      std::vector<cv::Point2d> caustic ;
+      caustic.reserve( critical.size() ) ;
+      for ( auto &xi : critical ) {
+         caustic.push_back( cv::Point2d(
+               xi.x - psiXvalue( xi.x, xi.y ),
+               xi.y - psiYvalue( xi.x, xi.y ) ) ) ;
+      }
+      curves.push_back( std::move( caustic ) ) ;
+   }
+   if (DEBUG) std::cout << "[Lens::causticCurves] " << curves.size()
+             << " caustic(s) found\n" ;
    return curves ;
 }
 

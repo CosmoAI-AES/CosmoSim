@@ -167,9 +167,25 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              "The complete critical curve(s) as lists of (x, y) "
              "polygons, extracted as zero contours of det A on a "
              "grid covering [-extent, extent]^2.")
+        .def("causticCurves",
+             [](const Lens &lens, double extent, int resolution) {
+                py::list res ;
+                for (auto &curve : lens.causticCurves(extent, resolution)) {
+                   py::list c ;
+                   for (auto &p : curve)
+                      c.append(py::make_tuple(p.x, p.y)) ;
+                   res.append(c) ;
+                }
+                return res ;
+             },
+             py::arg("extent"), py::arg("resolution"),
+             "The complete caustic curve(s) as lists of (x, y) "
+             "polygons: the image of the critical curve(s) under "
+             "the lens equation, generic over all lens models.")
         .def("caustic", &Lens::caustic,
-             "Caustic point in the source plane for the given direction "
-             "(radians).")
+             "Caustic point in the source plane for the given "
+             "direction (radians); a RuntimeError if the ray does "
+             "not cross the critical curve.")
         .def("getAlphaPy", &Lens::getAlphaPy,
              "Evaluate the Roulette amplitude alpha(m,s) at (x, y).")
         .def("getBetaPy", &Lens::getBetaPy,

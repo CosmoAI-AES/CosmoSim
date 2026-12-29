@@ -49,6 +49,3 @@ void SampledPsiFunctionLens::updatePsi( cv::Size size ) {
    if (DEBUG) std::cout << "[SampledPsiFunctionLens] (" << size << ") updatePsi() returns\n" ;
    return ;
 }
-cv::Point2d SampledPsiFunctionLens::caustic( double phi ) const {
-   return lens->caustic( phi ) ;
-}
