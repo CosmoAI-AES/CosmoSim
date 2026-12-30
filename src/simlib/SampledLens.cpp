@@ -105,9 +105,15 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
 
     cv::Mat psi, matA, matB, matAouter, matBouter, matAx, matAy, matBx, matBy ;
     cv::Point2d ij ;
+    cv::Point pij ;
 
     psi = -this->getPsi() ;
     ij = imageCoordinate( xi, psi ) ;
+    /* The read pixel is the same for every order: the (row, col)
+     * from imageCoordinate() above, rounded half-to-even with
+     * cvRound - the rounding of the historical Mat::at(Point)
+     * reads (issue #262). */
+    pij = cv::Point( cvRound( ij.x ), cvRound( ij.y ) ) ;
 
     if (DEBUG) std::cout
               << "[SampledLens::calculateAlpaBeta] xi " << xi
@@ -130,11 +136,18 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
           matBouter = C*(matBx + matAy) ;
         }
 
+        /* A deep copy is load-bearing here: the inner loop assigns
+         * MatExprs (matA = C*(matAx + matBy)), and Mat::operator=
+         * (MatExpr) evaluates IN PLACE into the existing buffer
+         * whenever it already has the right size and type - it does
+         * not rebind to a fresh one.  Without the clone, matA would
+         * alias matAouter and the first inner assignment would
+         * overwrite the outer recursion's data. */
         matA = matAouter.clone() ;
         matB = matBouter.clone() ;
 
-        alphas_val.at(m, s) = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
-        betas_val.at(m, s) =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+        alphas_val.at(m, s) = matA.at<double>( pij.x, pij.y ) ;
+        betas_val.at(m, s) =  matB.at<double>( pij.x, pij.y ) ;
         if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") alpha=" 
               << alphas_val.get(m, s)  << "; beta="
@@ -151,8 +164,8 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
             matA = C*(matAx + matBy) ;
             matB = C*(matBx - matAy) ;
 
-            alphas_val.at(m, s) = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
-            betas_val.at(m, s) =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+            alphas_val.at(m, s) = matA.at<double>( pij.x, pij.y ) ;
+            betas_val.at(m, s) =  matB.at<double>( pij.x, pij.y ) ;
             if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") " 
               << alphas_val.get(m, s)  << "/"
@@ -181,17 +194,23 @@ cv::Point SampledLens::mapPixel( double x, double y ) const {
    return cv::Point( row, col ) ;
 }
 
-double SampledLens::psiValue( double x, double y ) const {
+/* Every evaluation accessor reads its map at the pixel returned
+ * by mapPixel(); the pairing lives here, once, so that any
+ * change to how the maps are addressed changes this function
+ * alone. */
+double SampledLens::mapValue( cv::Mat const & m, double x, double y ) const {
    cv::Point ij = mapPixel( x, y ) ;
-   return psi.at<double>( ij.x, ij.y ) ;
+   return m.at<double>( ij.x, ij.y ) ;
+}
+
+double SampledLens::psiValue( double x, double y ) const {
+   return mapValue( psi, x, y ) ;
 }
 double SampledLens::psiXvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiX.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiX, x, y ) ;
 }
 double SampledLens::psiYvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiY.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiY, x, y ) ;
 }
 
 /* Derivatives sampled from the Sobel-filtered maps.
@@ -206,16 +225,13 @@ double SampledLens::psiYvalue( double x, double y ) const {
  * rounding, issue #262); the public API is Cartesian throughout.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiXX.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiXX, x, y ) ;
 }
 double SampledLens::psiXYvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiXY.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiXY, x, y ) ;
 }
 double SampledLens::psiYYvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiYY.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiYY, x, y ) ;
 }
 
 double SampledLens::psiSampleStep() const {

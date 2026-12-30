@@ -463,6 +463,10 @@ protected:
      * methods report off-map positions instead of reading out of
      * bounds (issue #304). */
     cv::Point mapPixel( double x, double y ) const ;
+    /** \brief Read one of the sampled maps at the physical position
+     * (x, y): the pixel from mapPixel(), the value from \a m.
+     * Every evaluation accessor shares this one read. */
+    double mapValue( cv::Mat const & m, double x, double y ) const ;
 public:
     /**
      * \brief Calculate and cache all Roulette amplitudes up to order
