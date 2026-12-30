@@ -192,13 +192,38 @@ cv::Point SampledLens::mapPixel( double x, double y ) const {
    return ij ;
 }
 
-/* Every evaluation accessor reads its map at the pixel returned
- * by mapPixel(); the pairing lives here, once, so that any
- * change to how the maps are addressed changes this function
- * alone. */
+/* Every evaluation accessor reads its map here: the bounds check
+ * of the rounded read (mapPixel, issue #304 - the extent is the
+ * last valid position, half a pixel beyond it raises, so the
+ * valid domain is unchanged), then a bilinear read of the 2x2
+ * neighbourhood of the fractional image co-ordinates.
+ *
+ * A read at an exact pixel position takes that pixel alone (the
+ * weights are 0 and 1), so it is bit for bit the at() value of
+ * the historical rounded pipeline (issue #262); only off-grid
+ * reads change, from the staircase to a continuous value.  The
+ * neighbour beyond the map edge replicates the edge pixel, so
+ * the domain does not shrink by the interpolation's margin.
+ */
 double SampledLens::mapValue( cv::Mat const & m, double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return m.at<double>( ij.x, ij.y ) ;
+   mapPixel( x, y ) ;   /* the bounds check; the pixel itself is
+                         * not used by the interpolated read */
+   cv::Point2d rc = imageCoordinate( cv::Point2d( x, y ), psi ) ;
+   int x0 = cvFloor( rc.x ), y0 = cvFloor( rc.y ) ;
+   int x1 = x0 + 1, y1 = y0 + 1 ;
+   /* Where the neighbourhood crosses the map edge, both rows
+    * (columns) clamp to the edge pixel and the blend of equal
+    * values is that pixel, whatever the weight - the edge is
+    * replicated and the domain does not shrink. */
+   if ( x0 < 0 ) x0 = 0 ;
+   if ( y0 < 0 ) y0 = 0 ;
+   if ( x1 >= m.rows ) x1 = m.rows - 1 ;
+   if ( y1 >= m.cols ) y1 = m.cols - 1 ;
+   double fx = rc.x - cvFloor( rc.x ),
+          fy = rc.y - cvFloor( rc.y ) ;
+   double top    = m.at<double>( x0, y0 )*(1-fy) + m.at<double>( x0, y1 )*fy ;
+   double bottom = m.at<double>( x1, y0 )*(1-fy) + m.at<double>( x1, y1 )*fy ;
+   return top*(1-fx) + bottom*fx ;
 }
 
 double SampledLens::psiValue( double x, double y ) const {
@@ -215,12 +240,11 @@ double SampledLens::psiYvalue( double x, double y ) const {
  *
  * The maps are stored in the natural image orientation (cf.
  * updatePsi() and simaux.h), every member holds the derivative
- * its name says, and the accessors read at the (row, col) pixel
- * from imageCoordinate(), rounded half-to-even with cvRound -
- * the rounding of the historical Mat::at(Point) reads, preserved
- * so that the values are bit for bit those of the old pipeline
- * (the high-order roulette amplitudes are sensitive to the
- * rounding, issue #262); the public API is Cartesian throughout.
+ * its name says, and the accessors read bilinearly around the
+ * (row, col) from imageCoordinate() - continuous within a pixel,
+ * and at exact pixel positions bit for bit the rounded read of
+ * the historical pipeline (issue #262).  The public API is
+ * Cartesian throughout.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
    return mapValue( psiXX, x, y ) ;
