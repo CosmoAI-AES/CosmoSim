@@ -12,12 +12,12 @@ std::string SampledLens::idString() {
    return "SampledLens (Generic)" ;
 };
 
-/* Pixel offsets (row, col) used by SampledLens::getXi() to probe the
+/* Pixel offsets used by SampledLens::getXi() to probe the
  * sampled gradient around a source position where the fixed-point
  * iteration got stuck.  Three pixels is far enough to step off the
  * singularity pixel of any sensible sampling, and negligible
  * compared to the image scales. */
-static const int xiProbeOffsets[][2] = {
+static const cv::Point xiProbeOffsets[] = {
    { 0, 3 }, { 0, -3 }, { 3, 0 }, { -3, 0 },
    { 3, 3 }, { 3, -3 }, { -3, 3 }, { -3, -3 } } ;
 
@@ -50,8 +50,7 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
      * pixel like every read, not the fractional coordinates. */
     cv::Point cen = roundPixel( imageCoordinate( eta, psi ) ) ;
     auto probeXY = [&]( int i, cv::Point2d *xy ) -> bool {
-        cv::Point pij( cen.x + xiProbeOffsets[i][0],
-                       cen.y + xiProbeOffsets[i][1] ) ;
+        cv::Point pij = cen + xiProbeOffsets[i] ;
         if ( pij.x < 0 || pij.y < 0
                 || pij.x >= psi.rows || pij.y >= psi.cols )
             return false ;
