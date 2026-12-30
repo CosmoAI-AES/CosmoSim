@@ -39,17 +39,18 @@ void RaytraceModel::distort(const cv::Mat& src, cv::Mat& dst) {
 
             xi = pointCoordinate( cv::Point2d( row, col ), dst ) ;
             eta = calculateEta( xi ) - getEta() ;
-            // The pixel read in the source plane, rounded
-            // half-to-even like every map read (roundPixel);
-            // until now the fractional indices truncated at
-            // Mat::at().
-            cv::Point pij = roundPixel( imageCoordinate( eta, src ) ) ;
+            // The source plane is sampled bilinearly at the
+            // mapped position (sub-pixel addressing, like the
+            // sampled maps' reads); the accepted sampling region
+            // is unchanged - only the value read changes, from
+            // the nearest pixel to the interpolation.
+            cv::Point2d srcpt = imageCoordinate( eta, src ) ;
 
-            if (pij.x <= src.rows-1 && pij.y <= src.cols-1 && pij.x >= 0 && pij.y >= 0) {
+            if (srcpt.x <= src.rows-1 && srcpt.y <= src.cols-1 && srcpt.x >= 0 && srcpt.y >= 0) {
                  if ( 3 == src.channels() ) {
-                    dst.at<cv::Vec3b>(row, col) = src.at<cv::Vec3b>( pij.x, pij.y );
+                    dst.at<cv::Vec3b>(row, col) = bilinearSampleColour( src, srcpt );
                  } else {
-                    dst.at<uchar>(row, col) = src.at<uchar>( pij.x, pij.y );
+                    dst.at<uchar>(row, col) = bilinearSample( src, srcpt );
                  }
             }
         }
