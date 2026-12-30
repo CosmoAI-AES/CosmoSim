@@ -97,9 +97,12 @@
   Makefile and the TeX targets under `Test/TeX`, and the
   comparison machinery under `Test/amplitudes`.  SIE amplitude
   data comes from the term-table module
-  `CosmoSim.Roulettes.sietables`; the shipped `sie15.tbl` and
-  the retained `sie10.txt` are static data files, no longer
-  regenerable.  The PM/SIS generator
+  `CosmoSim.Roulettes.sietables`; the shipped `sie15.tbl` is a
+  pinned, regression-verified artifact (regenerable by the
+  generator, at hours of compute for order 15), and the
+  expression fallback `sie10.txt` is retired with the
+  generators - the expression format no longer has a SIE
+  generator.  The PM/SIS generator
   (`python -m CosmoSim.Roulettes`) is unaffected, and the
   regression checks remain (`RegressionTest/sietables`, the
   `o7.txt` format-equivalence filters, and the `pm25`/`sis25`

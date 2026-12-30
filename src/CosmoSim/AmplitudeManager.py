@@ -8,7 +8,7 @@ for roulette amplitudes loaded from text files.
 This module exists to make sure that each file is loaded only once,
 so that the suspected memory leak in symengine is minimised.  The
 default amplitude files shipped with the package are also resolved
-here (pm50.txt, sis50.txt, and sie10.txt).
+here (pm50.txt, sis50.txt, and sie15.tbl).
 
 @ingroup python_package
 """
@@ -39,19 +39,17 @@ def getSISAmplitudes():
     return getAmplitudes( getPathFN( "sis50.txt" ) )
 
 def getSIEAmplitudes():
-    """!@brief Get the default Amplitudes object for SIE.
+    """!@brief Get the default Amplitudes object for SIE (sie15.tbl).
 
-    The term-table format (sie15.tbl, written by
-    ``CosmoSim.Roulettes.sietables``) is preferred: it carries the same data
+    The term-table format (written by
+    ``CosmoSim.Roulettes.sietables``) carries the data
     without any expression parsing or compilation, so it loads
-    in milliseconds instead of minutes.  The shipped expression
-    file (sie10.txt) is the fallback and remains the format
-    consumed by the symbolic test machinery.
+    in milliseconds instead of minutes.  There is no fallback:
+    a missing table is a packaging error and fails at load time
+    with a clear message (cf. RegressionTest/sietables, which
+    fails outright rather than degrade to lower orders).
     """
-    fn = getPathFN( "sie15.tbl" )
-    if not os.path.exists( fn ):
-        fn = getPathFN( "sie10.txt" )
-    return getAmplitudes( fn )
+    return getAmplitudes( getPathFN( "sie15.tbl" ) )
 
 def getAmplitudesByMode( mode ):
     """!
