@@ -4,211 +4,108 @@
 
 ### Added
 
-- `Lens::criticalCurves(extent, resolution)`: the complete critical
-  curve(s) as closed polygons - the boundary of the region where
-  det A < 0 is traced on a grid and every vertex is refined to the
-  zero of det A by radial bisection.  Unlike `criticalXi()`, which
-  returns a single radius per direction, this captures curves
-  crossed more than once per ray and disjoint curves, as produced
-  by ClusterLens; exposed to Python.  The construction runs its
-  evaluation stages under `parallel for` (`schedule(static)`): the
-  det A grid scan by rows, and every contour vertex refined
-  independently from a flattened buffer - each cell and each
-  buffer slot is written by exactly one thread, and the contour
-  extraction and the assembly stay serial, so the curves are
-  identical for every thread count (issues #167, #223, #280).
-- `Lens::psiSampleStep()`/`psiSampleExtent()`: the grid step and
-  the extent of the sampled potential map (zero for analytic
-  lenses); the critical-curve machinery uses them to stay inside
-  the map and out of the noise of the tabulated potential.
+- `Lens::criticalCurves(extent, resolution)`: the complete
+  critical curve(s) as closed polygons, from contour extraction
+  of the det A < 0 region with sub-grid vertex refinement.
+  Unlike `criticalXi()` this captures curves crossed more than
+  once per ray and disjoint curves (ClusterLens); exposed to
+  Python (issues #167, #223, #280).
 - `Lens::causticCurves(extent, resolution)`: the complete caustic
-  curve(s) as closed polygons, the image of the critical curve(s)
-  under the lens equation, `eta = xi - grad psi (xi)`.  The
-  definition is generic over every lens model with potential
-  derivatives, so the point mass and ClusterLens have caustics for
-  the first time; exposed to Python.  The vertex mapping runs
-  under `parallel for` like the critical-curve stages (issues
-  #166, #225, #223; the caustic half of #168.)
-- Validation test for the caustic extraction (`Validation/caustics/`).
-- Validation tests comparing the critical curves and the caustics
-  of the sampled lenses against their analytic counterparts
-  (`Validation/criticalcurves-sampling/`,
-  `Validation/caustics-sampling/`): the pointwise roots and the
-  complete curves as point sets, for SIS, the point mass, and SIE.
-- `SimulatorModel::getCaustics()`: an image highlighting the
-  caustics of the lens - the twin of `getCritical()`, drawn from
-  the generic `causticCurves()` machinery; exposed to Python
-  (issue #227).
-- `GenericSim.getActualImage(caustics=...)`: the source image of
-  the notebook API can be annotated with the caustics in a colour
-  of choice - the twin of the critical-curve overlay that
-  `getAnnotated()` draws on the distorted image.  The caustics
-  live in the source plane, so they belong on the source image;
-  passing a colour draws them, `None` (the default) leaves the
-  output unchanged (issue #227).
-- Validation test for the source-image annotation
-  (`Validation/source-annotation/`).
-- Validation test for the thread-invariance of the
-  OpenMP-parallelised outputs (`Validation/thread-invariance/`):
-  a digest over the curve polygons, the drawn overlays, and the
-  sampled maps, computed at `OMP_NUM_THREADS` 1, 4, and 25 in
-  separate processes, must be bit-identical (issue #308).
-- Validation test for the critical-curve extraction
-  (`Validation/criticalcurves/`), including the coarse-grid
-  refinement and the sampled cut-out cases.
-- `Test/criticalxi.py` moves to `Validation/criticalxi/`: it is a
-  deterministic invariant check with a pass/fail verdict and now
-  gates PRs with the other validation tests, per the Test
-  directories policy in CONTRIBUTING.md.
+  curve(s), the image of the critical curve(s) under the lens
+  equation.  The definition is generic over every lens model
+  with potential derivatives, so the point mass and ClusterLens
+  have caustics for the first time; exposed to Python (issues
+  #166, #225, #223).
+- `Lens::psiSampleStep()`/`psiSampleExtent()`: the sampling step
+  and the extent of the sampled potential map (zero for analytic
+  lenses).
+- `SimulatorModel::getCaustics()` and
+  `GenericSim.getActualImage(caustics=...)`: the caustics as an
+  image mask, and the source image of the notebook API annotated
+  with the caustics in a colour of choice - the twin of the
+  critical-curve overlay that `getAnnotated()` draws on the
+  distorted image.  The default (`None`) leaves the output
+  unchanged (issue #227).
+- Validation tests: the critical-curve and caustic extraction
+  (`Validation/criticalcurves/`, `Validation/caustics/`), the
+  sampled curves against their analytic counterparts
+  (`criticalcurves-sampling/`, `caustics-sampling/`), the
+  source-image annotation (`source-annotation/`), and the
+  thread-invariance of the parallelised outputs
+  (`thread-invariance/`).  `Test/criticalxi.py` moves to
+  `Validation/criticalxi/` and gates PRs with the rest, per the
+  Test directories policy in CONTRIBUTING.md.
 
 ### Changed
 
 - The Roulette amplitude tables are allocated dynamically, sized
   to the orders actually used, instead of the fixed 201 x 202
-  arrays hardcoded in the headers (issue #81: the size was "now
-  increased from 50 to 200" by editing the headers).  A small
-  shared table type (`XiTable` in Lens.h) grows on write and
-  reads zero outside the stored range, exactly as the unset
-  slots of the fixed arrays always did; `Amplitudes` sizes its
-  tables to the orders found in the file at load time.  The
-  visible payoff is in `Amplitudes`: a file load no longer
-  default-constructs 81,204 SymEngine lambda visitors (201 x 202
-  x 2) regardless of content - a 50-order file now builds about
-  5,300, a 10-order file about 250.  Two robustness improvements
-  come along: the expression-file loader rejects negative
-  indices (previously unchecked out-of-bounds writes), and
-  `isDefined()` is no longer capped at order 200.
-- `SampledPsiFunctionLens` computes `criticalXi()` generically from
-  its own sampled maps (the delegation to the wrapped analytic
-  lens is removed); the ray search starts beyond the noise of the
-  tabulated potential and is bounded to the sampled map.  The
-  accuracy is about one sampling step.  (Issue #168, the
-  critical-curve half.)
+  arrays hardcoded in the headers (issue #81).  An `Amplitudes`
+  file load builds only the SymEngine expression visitors the
+  file defines (about 5,300 for a 50-order file, previously
+  81,204 regardless of content), the expression-file loader
+  rejects negative indices (previously an unchecked out-of-bounds
+  write), and `isDefined()` is no longer capped at order 200.
+- `SampledPsiFunctionLens` computes `criticalXi()` and
+  `caustic()` generically from its own sampled maps instead of
+  delegating to the wrapped analytic lens; the accuracy is about
+  one sampling step (issue #168).
 - `Lens::caustic(phi)` has a generic base implementation (the
   critical radius from `criticalXi()`, mapped through the lens
-  equation) instead of throwing `NotImplemented`: every lens model
-  has the pointwise caustic.  (Issue #166.)
-- `SampledPsiFunctionLens` computes `caustic(phi)` from its own
-  sampled maps through the generic base implementation (the
-  delegation to the wrapped analytic lens, which contradicted the
-  method's documentation, is removed); the accuracy is about one
-  sampling step, as for `criticalXi()`.  (Issue #168.)
-
+  equation) instead of throwing `NotImplemented`, so every lens
+  model has the pointwise caustic (issue #166).
 - The C++ core's manual `std::thread` parallelisation is
-  replaced by OpenMP (issue #133): the `drawSource`
-  implementations and the two `distort` implementations run
-  their row loops under `parallel for` (`schedule(static)`,
-  the runtime owns the row partition).  The
-  `drawSource(int begin, int end, ...)` and
-  `distort(int begin, int end, ...)` range parameters of
-  the `std::thread` era are gone - drawing hooks take the
-  image and cover it whole, and the distortion entry points
-  compute their own row window (the mask window) - and the
-  `drawParallel()` and `parallelDistort()` wrapper layers
-  are gone with them: `getImage()` calls `drawSource()`
-  directly, `updateInner()` calls `distort()` directly, and
-  the `EllipsoidSource` rotation runs at the end of its
-  `drawSource()`, after the parallel loop.  The runtime
-  ships with the
-  compiler on Linux (libgomp) and Windows (vcomp; the code
-  stays within the OpenMP 2.0 pragma subset); macOS needs
-  `brew install libomp` (CI installs it and passes
-  `-DOpenMP_ROOT`, as does `Setup/build.sh` locally).  The
-  Windows cibuildwheel test phase runs with
-  `OMP_NUM_THREADS=1`: the tests validate correctness, not
-  speed, and MSVC's vcomp runtime spin-waits after every
-  parallel region (the record on #133), while the shipped
-  wheel keeps the full parallelism - `OMP_NUM_THREADS` is read
-  at run time.
-
-- `SampledPsiFunctionLens::updatePsi()` now runs its row loop
-  over the 512x512 (262,144-cell) psi sampling grid under
-  `parallel for` (`schedule(static)`); each grid cell is
-  written by exactly one thread, and the `gradient()` and
-  `updateDerivatives()` steps stay serial after the region
-  (issue #282).
+  replaced by OpenMP (issue #133): the drawing and distortion
+  row loops run under `parallel for`, and the range parameters
+  and wrapper layers of the `std::thread` era are gone.  The
+  runtime ships with the compiler on Linux and Windows; macOS
+  needs `brew install libomp`.
+- `SampledPsiFunctionLens::updatePsi()` runs its sampling-grid
+  row loop under `parallel for` (issue #282).
 
 ### Fixed
 
-- `SampledLens` map access is bounds-checked: the evaluation
-  methods (`psiValue()`, the first and second derivative
-  accessors) throw `std::out_of_range` - an `IndexError` in
-  Python - when the position lies outside the sampled map, instead
-  of the undefined behaviour of the unchecked `Mat::at()` read
-  (observed: segfault).  The one-pixel margin of
-  `psiSampleExtent()` accounts for the pixel rounding, so the
-  lens's own machinery (the `criticalXi()` walk, the
-  `criticalCurves()` grid) stays inside the map; the full
-  validation battery and the sampled-raytrace byte identity are
-  unchanged.  The second-derivative accessors and
-  `psiSampleStep()`/`psiSampleExtent()` are now exposed to
-  Python.  (Issue #304.)
-- `SimulatorModel::drawCaustics()` draws the caustics from
-  `causticCurves()` as continuous, anti-aliased polylines, in red
-  on colour images.  This fixes the same comma-operator bug as the
-  critical curve (white instead of red), the swapped row/column
-  indices with their out-of-bounds writes, and the abort at the
-  first ray without a crossing; the point caustics of the
-  axisymmetric lenses (SIS, point mass) are marked as a visible
-  pixel instead of collapsing to nothing.  The GUI's caustics
-  overlay (`getActualImage(caustics=True)`) now draws for every
-  lens model.  (Issue #225.)
-- `SimulatorModel::drawCritical()` draws the critical curve from
-  `criticalCurves()` as continuous, anti-aliased polylines.  This
-  fixes the comma-operator bug that rendered white instead of red
-  on colour images, the swapped row/column indices with their
-  writes out of image bounds, and unconnected single pixels; rays
-  without a crossing no longer abort the drawing.  (Issues #167,
-  #223.)
-- `drawParallel()` partitioned the source image with integer
-  division, which silently left the bottom rows undrawn
-  whenever the image height was not divisible by the thread
-  count (issue #279).  The drawing hooks (`drawSource`) now
-  run their row loop under `parallel for`, which distributes
-  every row, so the full image is drawn for every thread
-  count.
-
-### Removed
-
-- The drafted `undistort()` (both the `SimulatorModel` stub and
-  the `RaytraceModel` implementation) is retired: drafted May
-  2024 ("compiles, not tested"), it was never wired to anything -
-  no callers, not exposed to Python, and the actual (undistorted)
-  source image is `getActual()`'s translation of the apparent
-  image.  The caustics machinery evaluates `caustic()` pointwise
-  and has no use for an image remap (issue #281).
-- The SIE expression generators `CosmoSim.Roulettes.sie` and
-  `CosmoSim.Roulettes.fastsie` are retired, as announced by the
-  3.5.0 deprecation (issue #287).  SIE amplitude data is
-  generated by the term-table module
-  `CosmoSim.Roulettes.sietables`; the shipped `sie15.tbl` (loaded
-  natively by the C++ `Amplitudes` class) and the retained
-  expression fallback `sie10.txt` are static data files, no
-  longer regenerable.
-- `CosmoSim.Roulettes.ampcompare` (deprecated in 3.5.0) is
-  retired with them; its only consumer was the comparison
-  machinery under `Test/amplitudes`, which is retired as well.
-  The published reference tables there are retained as historical
-  data.  The SIE data is now regression-tested by
-  `RegressionTest/sietables`; the format equivalence filters
-  under `Test/termtables` compare against the frozen expression
-  reference `o7.txt` (the last validated output of the retired
-  generator).
-- `bin/simplify_amp.py` (post-processing for generated
-  expression files) is retired with the workflow it served.
-- `RouletteManager` and the SIE-specific plumbing of
-  `libamplitudes.py` (`psiSIE`, `cfunc`, `sfunc`) are gone with
-  the generators; the PM/SIS generator
-  (`python -m CosmoSim.Roulettes`) is unaffected, and its
-  regression checks (`pm25`, `sis25`) remain.
-- The SIE regeneration rules of `src/CosmoSim/Makefile` and the
-  SIE TeX targets under `Test/TeX` are gone with the generators.
-
-### Fixed
-
+- `SampledLens` map access is bounds-checked: evaluating outside
+  the sampled map throws `std::out_of_range` - an `IndexError`
+  in Python - instead of the undefined behaviour of the
+  unchecked read (observed: segfault).  The second-derivative
+  accessors and `psiSampleStep()`/`psiSampleExtent()` are now
+  exposed to Python (issue #304).
+- `SimulatorModel::drawCritical()` and `drawCaustics()` draw
+  the curves as continuous, anti-aliased polylines in red from
+  the generic curve machinery, fixing the comma-operator bug
+  (white instead of red), the swapped row/column indices with
+  their out-of-bounds writes, the abort at rays without a
+  crossing, and the invisible point caustics, now marked as a
+  pixel (issues #167, #225, #223).
+- The `std::thread` drawing partition left the bottom rows of
+  the source image undrawn whenever the height was not divisible
+  by the thread count (issue #279).
 - A `.gitattributes` pins all text files to their repository
   bytes, preventing the mangling of the SIE table files on
   Windows checkouts (issue #294).
+
+### Removed
+
+- The drafted `undistort()` is retired: never wired to anything,
+  and the actual (undistorted) source image is `getActual()`'s
+  translation of the apparent image (issue #281).
+- The SIE expression generators (`CosmoSim.Roulettes.sie` and
+  `fastsie`) are retired with the workflow they served, as
+  announced by the 3.5.0 deprecation (issue #287): the
+  `ampcompare` comparison machinery and `simplify_amp.py`
+  helper, the `RouletteManager` and SIE plumbing of
+  `libamplitudes.py`, the SIE regeneration rules in the
+  Makefile and the TeX targets under `Test/TeX`, and the
+  comparison machinery under `Test/amplitudes`.  SIE amplitude
+  data comes from the term-table module
+  `CosmoSim.Roulettes.sietables`; the shipped `sie15.tbl` and
+  the retained `sie10.txt` are static data files, no longer
+  regenerable.  The PM/SIS generator
+  (`python -m CosmoSim.Roulettes`) is unaffected, and the
+  regression checks remain (`RegressionTest/sietables`, the
+  `o7.txt` format-equivalence filters, and the `pm25`/`sis25`
+  checks).
 
 ## 3.5.0 - 2026-12-28
 
