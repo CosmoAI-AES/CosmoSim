@@ -79,6 +79,9 @@ cv::Point2d imageCoordinate( cv::Point2d pt, cv::Mat im ) {
    double ncols=im.cols, nrows=im.rows ;
    return cv::Point2d( nrows/2 - pt.y, pt.x + ncols/2 ) ;
 }
+cv::Point roundPixel( cv::Point2d pt ) {
+   return cv::Point( cvRound( pt.x ), cvRound( pt.y ) ) ;
+}
 cv::Point2d pointCoordinate( cv::Point2d pt, cv::Mat im ) {
    double ncols=im.cols, nrows=im.rows ;
    return cv::Point2d( pt.y - ncols/2, nrows/2 - pt.x ) ;

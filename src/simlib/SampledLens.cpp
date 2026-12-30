@@ -46,10 +46,10 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
      * gradient on a ring of neighbouring pixels to tell the two
      * apart: around the singularity the flank gradient is orders of
      * magnitude larger than the stencil value at the cusp. */
-    cv::Point2d ij = imageCoordinate( eta, psi ) ;
+    cv::Point2d ij = roundPixel( imageCoordinate( eta, psi ) ) ;
     auto probeXY = [&]( int i, cv::Point2d *xy ) -> bool {
-        cv::Point pij( (int)ij.x + xiProbeOffsets[i][0],
-                       (int)ij.y + xiProbeOffsets[i][1] ) ;
+        cv::Point pij( ij.x + xiProbeOffsets[i][0],
+                       ij.y + xiProbeOffsets[i][1] ) ;
         if ( pij.x < 0 || pij.y < 0
                 || pij.x >= psi.rows || pij.y >= psi.cols )
             return false ;
@@ -109,11 +109,11 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
 
     psi = -this->getPsi() ;
     ij = imageCoordinate( xi, psi ) ;
-    /* The read pixel is the same for every order: the (row, col)
-     * from imageCoordinate() above, rounded half-to-even with
-     * cvRound - the rounding of the historical Mat::at(Point)
-     * reads (issue #262). */
-    pij = cv::Point( cvRound( ij.x ), cvRound( ij.y ) ) ;
+    /* The read pixel is the same for every order, and the read is
+     * bounds-checked like every map read (issue #304): an
+     * evaluation point outside the map throws instead of reading
+     * out of bounds. */
+    pij = mapPixel( xi.x, xi.y ) ;
 
     if (DEBUG) std::cout
               << "[SampledLens::calculateAlpaBeta] xi " << xi
@@ -183,15 +183,14 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
  * inside: the criticalXi() walk is bounded by psiSampleExtent(),
  * whose margin of one pixel accounts exactly for this rounding. */
 cv::Point SampledLens::mapPixel( double x, double y ) const {
-   cv::Point2d rc = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   int row = cvRound( rc.x ), col = cvRound( rc.y ) ;
-   if ( row < 0 || row >= psi.rows || col < 0 || col >= psi.cols ) {
+   cv::Point ij = roundPixel( imageCoordinate( cv::Point2d( x, y ), psi ) ) ;
+   if ( ij.x < 0 || ij.x >= psi.rows || ij.y < 0 || ij.y >= psi.cols ) {
       throw std::out_of_range( "[SampledLens] position ("
             + std::to_string( x ) + ", " + std::to_string( y )
             + ") is outside the sampled map (extent +/-"
             + std::to_string( psiSampleExtent() ) + ")" ) ;
    }
-   return cv::Point( row, col ) ;
+   return ij ;
 }
 
 /* Every evaluation accessor reads its map at the pixel returned

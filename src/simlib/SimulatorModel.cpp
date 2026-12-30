@@ -93,9 +93,9 @@ cv::Mat SimulatorModel::getCaustics() {
 /* Map a physical point to an integer pixel (col,row) in the image;
  * return false if the point falls outside the image. */
 static bool imagePixel( cv::Point2d xy, cv::Mat img, cv::Point &ij ) {
-   cv::Point2d pt = imageCoordinate( xy, img ) ;
+   cv::Point rc = roundPixel( imageCoordinate( xy, img ) ) ;
    /* imageCoordinate() returns (row,col) */
-   int row = (int)lround(pt.x), col = (int)lround(pt.y) ;
+   int row = rc.x, col = rc.y ;
    if ( row < 0 || col < 0 || row >= img.rows || col >= img.cols )
       return false ;
    ij = cv::Point( col, row ) ;
@@ -249,7 +249,7 @@ void SimulatorModel::distort(const cv::Mat& src, cv::Mat& dst) {
     for (int row = lower; row < lower + rng; row++) {
         for (int col = 0; col < dst.cols; col++) {
 
-            cv::Point2d pos, ij, refij=cv::Point2d(row,col) ;
+            cv::Point2d pos, refij=cv::Point2d(row,col) ;
 
             // Set coordinate system with origin at the centre of mass
             // in the distorted image in the lens plane.
@@ -267,15 +267,18 @@ void SimulatorModel::distort(const cv::Mat& src, cv::Mat& dst) {
               pos = this->getDistortedPos(r, theta);
               pos += etaOffset ;
 
-              // Translate to array index in the source plane
-              ij = imageCoordinate( pos, src ) ;
-  
+              // The pixel read in the source plane, rounded
+              // half-to-even like every map read (roundPixel);
+              // until now the fractional indices truncated at
+              // Mat::at().
+              cv::Point pij = roundPixel( imageCoordinate( pos, src ) ) ;
+
               // If the pixel is within range, copy value from src to dst
-              if (ij.x < src.rows-1 && ij.y < src.cols-1 && ij.x >= 0 && ij.y >= 0) {
+              if (pij.x < src.rows-1 && pij.y < src.cols-1 && pij.x >= 0 && pij.y >= 0) {
                  if ( 3 == src.channels() ) {
-                    dst.at<cv::Vec3b>(row, col) = src.at<cv::Vec3b>( ij.x, ij.y );
+                    dst.at<cv::Vec3b>(row, col) = src.at<cv::Vec3b>( pij.x, pij.y );
                  } else {
-                    dst.at<uchar>(row, col) = src.at<uchar>( ij.x, ij.y );
+                    dst.at<uchar>(row, col) = src.at<uchar>( pij.x, pij.y );
                  }
               }
             }

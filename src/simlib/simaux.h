@@ -41,6 +41,17 @@ void diffY(cv::InputArray, cv::OutputArray ) ;
  * to pixel indices in the image \a im, returned as the cv::Point2d
  * (.x, .y) = (row, col). */
 cv::Point2d imageCoordinate( cv::Point2d pt, cv::Mat im ) ;
+/** \brief Round image co-ordinates \a pt = (.x, .y) = (row, col)
+ * to the pixel at which the image or map is read: half-to-even
+ * with cvRound, the rounding of the historical Mat::at(Point)
+ * reads (issue #262) - the one addressing convention of every
+ * map and image read in the code base.
+ *
+ * Fractional indices must never reach Mat::at() any other way:
+ * at(int, int) truncates them, and the Point_ conversion
+ * operator saturate_casts - each has caused silent
+ * inconsistencies where it was relied on. */
+cv::Point roundPixel( cv::Point2d pt ) ;
 /** \brief Convert the pixel indices \a pt = (.x, .y) = (row, col)
  * in the image \a im to the Cartesian lens-plane position (x, y). */
 cv::Point2d pointCoordinate( cv::Point2d pt, cv::Mat im ) ;

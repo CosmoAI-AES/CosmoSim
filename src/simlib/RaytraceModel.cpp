@@ -35,17 +35,21 @@ void RaytraceModel::distort(const cv::Mat& src, cv::Mat& dst) {
     for (int row = 0; row < dst.rows; row++) {
         for (int col = 0; col < dst.cols; col++) {
 
-            cv::Point2d eta, xi, ij ;
+            cv::Point2d eta, xi ;
 
             xi = pointCoordinate( cv::Point2d( row, col ), dst ) ;
             eta = calculateEta( xi ) - getEta() ;
-            ij = imageCoordinate( eta, src ) ;
-  
-            if (ij.x <= src.rows-1 && ij.y <= src.cols-1 && ij.x >= 0 && ij.y >= 0) {
+            // The pixel read in the source plane, rounded
+            // half-to-even like every map read (roundPixel);
+            // until now the fractional indices truncated at
+            // Mat::at().
+            cv::Point pij = roundPixel( imageCoordinate( eta, src ) ) ;
+
+            if (pij.x <= src.rows-1 && pij.y <= src.cols-1 && pij.x >= 0 && pij.y >= 0) {
                  if ( 3 == src.channels() ) {
-                    dst.at<cv::Vec3b>(row, col) = src.at<cv::Vec3b>( ij.x, ij.y );
+                    dst.at<cv::Vec3b>(row, col) = src.at<cv::Vec3b>( pij.x, pij.y );
                  } else {
-                    dst.at<uchar>(row, col) = src.at<uchar>( ij.x, ij.y );
+                    dst.at<uchar>(row, col) = src.at<uchar>( pij.x, pij.y );
                  }
             }
         }
