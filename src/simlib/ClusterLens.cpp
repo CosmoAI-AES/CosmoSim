@@ -75,8 +75,8 @@ void ClusterLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
 
    for (int m = 0; m <= nterms; m++){
          for (int s = 0; s <= (m+1); s++){
-            alphas_val[m][s] = 0 ;
-            betas_val[m][s] = 0 ;
+            alphas_val.at(m, s) = 0 ;
+            betas_val.at(m, s) = 0 ;
          }
    }
    for ( int i=0 ; i<this->nlens ; ++i ) {
@@ -90,8 +90,8 @@ void ClusterLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
           * and calculateAlphaBeta() only fills the slots with odd m+s.
           * Summing only these slots avoids reading the other slots. */
          for (int s = (m+1)%2; s <= (m+1); s+=2){
-            alphas_val[m][s] += this->lens[i]->getAlphaXi(m,s) ;
-            betas_val[m][s] += this->lens[i]->getBetaXi(m,s) ;
+            alphas_val.at(m, s) += this->lens[i]->getAlphaXi(m,s) ;
+            betas_val.at(m, s) += this->lens[i]->getBetaXi(m,s) ;
          }
        }
    }
@@ -118,8 +118,8 @@ std::string ClusterLens::idString() {
 };
 
 double ClusterLens::getAlphaXi( int m, int s ) {
-   return alphas_val[m][s] ;
+   return alphas_val.get(m, s) ;
 }
 double ClusterLens::getBetaXi( int m, int s ) {
-   return betas_val[m][s] ;
+   return betas_val.get(m, s) ;
 }

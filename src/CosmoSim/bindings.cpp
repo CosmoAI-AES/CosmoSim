@@ -145,6 +145,21 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              "Evaluate d(psi)/dx, the x-component of the deflection.")
         .def("psiYvalue", &Lens::psiYvalue,
              "Evaluate d(psi)/dy, the y-component of the deflection.")
+        .def("psiXXvalue", &Lens::psiXXvalue,
+             "Evaluate d2(psi)/dx2.")
+        .def("psiXYvalue", &Lens::psiXYvalue,
+             "Evaluate d2(psi)/dxdy.")
+        .def("psiYYvalue", &Lens::psiYYvalue,
+             "Evaluate d2(psi)/dy2.")
+        .def("psiSampleStep", &Lens::psiSampleStep,
+             "The grid step of the sampled potential map (one "
+             "lens-plane unit at the standard resolutions), or "
+             "zero for analytic lenses.")
+        .def("psiSampleExtent", &Lens::psiSampleExtent,
+             "The extent of the sampled potential map - the largest "
+             "distance from the centre at which the sampled lenses "
+             "can be evaluated, with the margin of one pixel for "
+             "the rounding - or zero for analytic lenses.")
         .def("detA", &Lens::detA,
              "Evaluate the determinant of the amplification matrix "
              "det A(x, y); the critical curve is its zero contour.")

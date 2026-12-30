@@ -79,17 +79,6 @@ jobs:
         shell: bash
         run: |
           for d in Validation/*/ ; do
-            case "$d" in
-              Validation/roulette-vs-raytrace/)
-                # Requests roulette amplitudes of order 15, but the
-                # committed table (sie10.txt) only defines orders up to
-                # 10; fails deterministically on every platform until
-                # the amplitudes work lands.  Re-include when fixed.
-                echo "SKIP roulette-vs-raytrace (known failure, see PR description)"
-                ;;
-              *)
-                echo "=== $d"
-                ( cd "$d" && sh test.sh )
-                ;;
-            esac
+            echo "=== $d"
+            ( cd "$d" && sh test.sh )
           done

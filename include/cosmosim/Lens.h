@@ -62,6 +62,58 @@ using namespace SymEngine;
  * does not define throws std::out_of_range, so that a program cannot
  * silently use more terms than the file provides.
  */
+
+/**
+ * \brief A dynamically sized \f$(m, s)\f$ table for the Roulette
+ * amplitudes.
+ *
+ * The amplitude tables were once fixed-size arrays of order 200
+ * in the headers; they are now sized to the orders actually used
+ * - for Amplitudes, to the orders found in the file at load time
+ * (issue #81).  Indices outside the stored range read as the
+ * default value, as unset slots always did.
+ *
+ * at() returns a reference and grows the table to cover the
+ * index; get() returns the value, default-constructed outside
+ * the stored range; cref() returns a reference for reads that
+ * are known to be in range (e.g. after an isDefined() check).
+ */
+template <typename T>
+class XiTable {
+   std::vector<std::vector<T>> tab {} ;
+   void checkIndex( int m, int s ) const {
+      if ( m < 0 || s < 0 )
+         throw std::out_of_range( "XiTable: negative index ("
+               + std::to_string( m ) + ", " + std::to_string( s )
+               + ")" ) ;
+   }
+public:
+   /** \brief Grow the table to cover \f$(m, s)\f$, value-filling
+    * the new slots. */
+   void ensure( int m, int s ) {
+      checkIndex( m, s ) ;
+      if ( (int)tab.size() <= m ) tab.resize( m + 1 ) ;
+      if ( (int)tab[m].size() <= s ) tab[m].resize( s + 1 ) ;
+   }
+   /** \brief Reference to the \f$(m, s)\f$ slot; grows the table
+    * to cover the index. */
+   T &at( int m, int s ) { ensure( m, s ) ; return tab[m][s] ; }
+   /** \brief The \f$(m, s)\f$ value; the default value outside
+    * the stored range. */
+   T get( int m, int s ) const {
+      if ( m < 0 || s < 0 || m >= (int)tab.size()
+              || s >= (int)tab[m].size() ) return T() ;
+      return tab[m][s] ;
+   }
+   /** \brief Reference to the \f$(m, s)\f$ slot for a read known
+    * to be in range.  (Non-const: SymEngine's lambda visitor
+    * evaluates through a non-const call().) */
+   T &ref( int m, int s ) { return tab[m][s] ; }
+   /** \brief Const reference to the \f$(m, s)\f$ slot for a read
+    * known to be in range (e.g. after an isDefined() check). */
+   const T &cref( int m, int s ) const { return tab[m][s] ; }
+} ;
+
 class Amplitudes {
 public:
     /**
@@ -115,9 +167,11 @@ public:
     bool isDefined( int m, int s ) const ;
 private:
     std::string filename ;
-    std::array<std::array<LambdaRealDoubleVisitor, 202>, 201> alphas_l;
-    std::array<std::array<LambdaRealDoubleVisitor, 202>, 201> betas_l;
-    std::array<std::array<bool, 202>, 201> defined {} ;  /* pairs found in the file */
+    XiTable<LambdaRealDoubleVisitor> alphas_l ;
+    XiTable<LambdaRealDoubleVisitor> betas_l ;
+    /* The pairs found in the file, as chars: std::vector<bool>
+     * has no reference to its elements, which XiTable needs. */
+    XiTable<char> defined ;
     int maxorder = -1 ;   /* highest order found in the file */
 
     /* *** Term-table format (SIE, fastsie --tables) *** */
@@ -135,8 +189,8 @@ private:
     /* (i, j) -> term rows, for the derivatives with i+j >= 2.  The
      * first-order derivatives are evaluated from Theorem 1 instead. */
     std::map< std::pair<int,int>, std::vector<PsiTerm> > psiTerms ;
-    std::array<std::array<std::vector<AmpTerm>, 202>, 201> ampTerms {{}} ;
-    std::array<std::array<double, 202>, 201> gammaTab {{}} ;
+    XiTable<std::vector<AmpTerm>> ampTerms ;
+    XiTable<double> gammaTab ;
 
     void loadTables( std::ifstream &input ) ;
     double psiTable( int i, int j, double x, double y, double x1,
@@ -386,8 +440,8 @@ protected:
  */
 class SampledLens : public Lens {
 private:
-    std::array<std::array<double, 202>, 201> alphas_val {};
-    std::array<std::array<double, 202>, 201> betas_val {};
+    XiTable<double> alphas_val ;
+    XiTable<double> betas_val ;
 protected:
     /* The sampled potential and its derivative maps, stored in the
      * natural image orientation - element [r][c] holds the value
@@ -402,6 +456,13 @@ protected:
      * those of the old pipeline. */
     cv::Mat psi, psiX, psiY ;
     cv::Mat psiXX, psiXY, psiYY ;
+    /** \brief The (row, col) pixel where the maps read the
+     * physical position (x, y).
+     * \throws std::out_of_range if the position lies outside the
+     * sampled map - Mat::at() is unchecked, so the evaluation
+     * methods report off-map positions instead of reading out of
+     * bounds (issue #304). */
+    cv::Point mapPixel( double x, double y ) const ;
 public:
     /**
      * \brief Calculate and cache all Roulette amplitudes up to order
@@ -429,21 +490,29 @@ public:
      */
     virtual double getBeta( cv::Point2d xi, int m, int s ) ;
 
-    /** \brief The potential \f$\psi(x,y)\f$ sampled from the map. */
+    /** \brief The potential \f$\psi(x,y)\f$ sampled from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiValue( double x, double y ) const ;
-    /** \brief The derivative \f$\partial\psi/\partial x\f$ sampled from the map. */
+    /** \brief The derivative \f$\partial\psi/\partial x\f$ sampled
+     * from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiXvalue( double x, double y ) const ;
-    /** \brief The derivative \f$\partial\psi/\partial y\f$ sampled from the map. */
+    /** \brief The derivative \f$\partial\psi/\partial y\f$ sampled
+     * from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiYvalue( double x, double y ) const ;
     /** \brief The second derivative \f$\partial^2\psi/\partial x^2\f$
-     * sampled from the map. */
+     * sampled from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiXXvalue( double x, double y ) const ;
     /** \brief The second derivative
      * \f$\partial^2\psi/\partial x\,\partial y\f$ sampled from the
-     * map. */
+     * map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiXYvalue( double x, double y ) const ;
     /** \brief The second derivative \f$\partial^2\psi/\partial y^2\f$
-     * sampled from the map. */
+     * sampled from the map.
+     * \throws std::out_of_range if (x, y) lies outside the map. */
     virtual double psiYYvalue( double x, double y ) const ;
 
     /**
@@ -519,8 +588,8 @@ public:
  */
 class PsiFunctionLens : public Lens {
 private:
-    std::array<std::array<double, 202>, 201> alphas_val {};
-    std::array<std::array<double, 202>, 201> betas_val {};
+    XiTable<double> alphas_val ;
+    XiTable<double> betas_val ;
     Amplitudes *amp = NULL ;
     bool local=false ; /* Is amp allocated by this instance? */ 
 protected:
@@ -765,8 +834,8 @@ public:
  */
 class ClusterLens : public PsiFunctionLens {
 private:
-    std::array<std::array<double, 202>, 201> alphas_val {};
-    std::array<std::array<double, 202>, 201> betas_val {};
+    XiTable<double> alphas_val ;
+    XiTable<double> betas_val ;
     PsiFunctionLens *lens[MAXCLUSTER] ;
     double xshift[MAXCLUSTER], yshift[MAXCLUSTER] ;
     int nlens = 0 ;

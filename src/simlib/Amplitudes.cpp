@@ -78,9 +78,9 @@ Amplitudes::Amplitudes( std::string fn ) :
             auto alpha_sym = SymEngine::parse(alpha);
             auto beta_sym = SymEngine::parse(beta);
             int mi = std::stoi(m), si = std::stoi(s);
-            alphas_l[mi][si].init({x, y, g, f, p}, *alpha_sym);
-            betas_l[mi][si].init({x, y, g, f, p}, *beta_sym);
-            defined[mi][si] = true ;
+            alphas_l.at(mi, si).init({x, y, g, f, p}, *alpha_sym);
+            betas_l.at(mi, si).init({x, y, g, f, p}, *beta_sym);
+            defined.at(mi, si) = true ;
             if ( mi > maxorder ) maxorder = mi ;
         }
     }
@@ -123,15 +123,15 @@ void Amplitudes::loadTables( std::ifstream &input ) {
             int m, s, nt ;
             std::string gs ;
             is >> m >> s >> gs >> nt ;
-            if ( m < 0 || m > 200 || s < 0 || s > 201 ) {
+            if ( m < 0 || s < 0 ) {
                 throw std::out_of_range(
                     "Amplitudes table file " + filename
                     + ": amplitude index out of range ("
                     + std::to_string( m ) + "," + std::to_string( s )
                     + ")" ) ;
             }
-            gammaTab[m][s] = parseRational( gs ) ;
-            auto &terms = ampTerms[m][s] ;
+            gammaTab.at(m, s) = parseRational( gs ) ;
+            auto &terms = ampTerms.at(m, s) ;
             terms.clear() ;
             for ( int k = 0; k < nt && std::getline( input, line ); ++k ) {
                 std::istringstream ts( line ) ;
@@ -139,7 +139,7 @@ void Amplitudes::loadTables( std::ifstream &input ) {
                 ts >> t.cre >> t.cim >> t.i >> t.j ;
                 terms.push_back( t ) ;
             }
-            defined[m][s] = true ;
+            defined.at(m, s) = true ;
             if ( m > maxorder ) maxorder = m ;
         } else {
             throw std::runtime_error( "Amplitudes table file " + filename
@@ -194,9 +194,9 @@ double Amplitudes::ampTable( bool isBeta, cv::Point2d xi, int m, int s,
     double f1 = std::sqrt( 1.0 - f * f ) ;
     double r1 = std::sqrt( x1 * x1 + f * f * y1 * y1 ) ;
     double sum = 0.0 ;
-    for ( const AmpTerm &t : ampTerms[m][s] ) {
+    for ( const AmpTerm &t : ampTerms.cref(m, s) ) {
         double c = isBeta ? t.cim : t.cre ;
-        sum += c * gammaTab[m][s]
+        sum += c * gammaTab.get(m, s)
              * psiTable( t.i, t.j, x, y, x1, y1, f, f1, r, r1,
                          einsteinR, theta ) ;
     }
@@ -212,8 +212,7 @@ int Amplitudes::getMaxOrder() const {
 }
 
 bool Amplitudes::isDefined( int m, int s ) const {
-   return ( m >= 0 && m <= 200 ) && ( s >= 0 && s <= 201 )
-          && defined[m][s] ;
+   return defined.get( m, s ) ;
 }
 
 double Amplitudes::alpha( cv::Point2d xi, int m, int s, double einsteinR, double ellipseratio, double theta ) {
@@ -226,7 +225,7 @@ double Amplitudes::alpha( cv::Point2d xi, int m, int s, double einsteinR, double
    if ( isTable ) {
       return ampTable( false, xi, m, s, einsteinR, ellipseratio, theta ) ;
    }
-   return alphas_l[m][s].call({xi.x, xi.y, einsteinR, ellipseratio, theta});
+   return alphas_l.ref(m, s).call({xi.x, xi.y, einsteinR, ellipseratio, theta});
 }
 double Amplitudes::beta( cv::Point2d xi, int m, int s, double einsteinR, double ellipseratio, double theta ) {
    if ( !isDefined(m,s) ) {
@@ -238,5 +237,5 @@ double Amplitudes::beta( cv::Point2d xi, int m, int s, double einsteinR, double 
    if ( isTable ) {
       return ampTable( true, xi, m, s, einsteinR, ellipseratio, theta ) ;
    }
-   return betas_l[m][s].call({xi.x, xi.y, einsteinR, ellipseratio, theta});
+   return betas_l.ref(m, s).call({xi.x, xi.y, einsteinR, ellipseratio, theta});
 }

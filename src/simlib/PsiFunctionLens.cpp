@@ -44,8 +44,8 @@ void PsiFunctionLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
               << "[PsiFunctionLens.calculateAlphaBeta()] m="<<m<<"\n" 
               << std::flush ;
         for (int s = (m+1)%2; s <= (m+1); s+=2) {
-            alphas_val[m][s] = getAlpha( xi, m, s ) ;
-            betas_val[m][s] = getBeta( xi, m, s ) ;
+            alphas_val.at(m, s) = getAlpha( xi, m, s ) ;
+            betas_val.at(m, s) = getBeta( xi, m, s ) ;
         }
     }
     if (DEBUG>1) std::cout 
@@ -69,10 +69,10 @@ double PsiFunctionLens::getBeta( cv::Point2d xi, int m, int s ) {
 }
 
 double PsiFunctionLens::getAlphaXi( int m, int s ) {
-   return alphas_val[m][s] ;
+   return alphas_val.get(m, s) ;
 }
 double PsiFunctionLens::getBetaXi( int m, int s ) {
-   return betas_val[m][s] ;
+   return betas_val.get(m, s) ;
 }
 
 void PsiFunctionLens::setAmplitudes( Amplitudes *a ) {
