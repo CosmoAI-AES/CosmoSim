@@ -62,6 +62,21 @@
   needs `brew install libomp`.
 - `SampledPsiFunctionLens::updatePsi()` runs its sampling-grid
   row loop under `parallel for` (issue #282).
+- Pixel addressing is unified on one explicit half-to-even
+  convention (`roundPixel()`), and every value read is now
+  sub-pixel: the sampled potential maps, the source images
+  (both `distort()` loops), and the roulette amplitude tables
+  are read bilinearly, edge-replicating (issues #262, #302).
+  The source read had silently truncated its fractional
+  indices - the same slip as issue #306 - shifting every lensed
+  pixel by up to one pixel, and the sampled maps were read at
+  the nearest pixel, leaving det A piecewise constant so curve
+  refinement converged to a pixel boundary.  Measured on the
+  sampled lenses: |det A| at refined curve vertices
+  0.045 -> 2.0e-9, the curve radius error 0.447 -> 0.132, and
+  the sampled pipeline's agreement with the plain roulette
+  improved 46%.  The bounds contract of the sampled maps is
+  unchanged (#304).
 
 ### Fixed
 
