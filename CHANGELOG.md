@@ -16,9 +16,6 @@
   with potential derivatives, so the point mass and ClusterLens
   have caustics for the first time; exposed to Python (issues
   #166, #225, #223).
-- `Lens::psiSampleStep()`/`psiSampleExtent()`: the sampling step
-  and the extent of the sampled potential map (zero for analytic
-  lenses).
 - `SimulatorModel::getCaustics()` and
   `GenericSim.getActualImage(caustics=...)`: the caustics as an
   image mask, and the source image of the notebook API annotated
@@ -69,8 +66,9 @@
   the sampled map throws `std::out_of_range` - an `IndexError`
   in Python - instead of the undefined behaviour of the
   unchecked read (observed: segfault).  The second-derivative
-  accessors and `psiSampleStep()`/`psiSampleExtent()` are now
-  exposed to Python (issue #304).
+  accessors and `psiSampleStep()`/`psiSampleExtent()` - the valid
+  evaluation domain of the sampled lenses, the boundary of which
+  the error reports - are now exposed to Python (issue #304).
 - `SimulatorModel::drawCritical()` and `drawCaustics()` draw
   the curves as continuous, anti-aliased polylines in red from
   the generic curve machinery, fixing the comma-operator bug
