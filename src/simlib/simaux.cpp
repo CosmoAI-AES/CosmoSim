@@ -82,26 +82,29 @@ cv::Point2d imageCoordinate( cv::Point2d pt, cv::Mat im ) {
 cv::Point roundPixel( cv::Point2d pt ) {
    return cv::Point( cvRound( pt.x ), cvRound( pt.y ) ) ;
 }
-uchar bilinearSample( cv::Mat const & m, cv::Point2d rc ) {
-   int x0 = cvFloor( rc.x ), y0 = cvFloor( rc.y ) ;
-   int x1 = x0 + 1, y1 = y0 + 1 ;
+/* The 2x2 pixel neighbourhood and the weights of a bilinear
+ * sample at the fractional image co-ordinates rc, the neighbour
+ * beyond the edge replicating the edge pixel. */
+static void bilinearWeights( cv::Mat const & m, cv::Point2d rc,
+      int &x0, int &x1, int &y0, int &y1, double &fx, double &fy ) {
+   x0 = cvFloor( rc.x ) ; y0 = cvFloor( rc.y ) ;
+   x1 = x0 + 1 ; y1 = y0 + 1 ;
    if ( x0 < 0 ) x0 = 0 ;
    if ( y0 < 0 ) y0 = 0 ;
    if ( x1 >= m.rows ) x1 = m.rows - 1 ;
    if ( y1 >= m.cols ) y1 = m.cols - 1 ;
-   double fx = rc.x - cvFloor( rc.x ), fy = rc.y - cvFloor( rc.y ) ;
+   fx = rc.x - cvFloor( rc.x ) ; fy = rc.y - cvFloor( rc.y ) ;
+}
+uchar bilinearSample( cv::Mat const & m, cv::Point2d rc ) {
+   int x0, x1, y0, y1 ; double fx, fy ;
+   bilinearWeights( m, rc, x0, x1, y0, y1, fx, fy ) ;
    double v = ( m.at<uchar>(x0,y0)*(1.0-fy) + m.at<uchar>(x0,y1)*fy )*(1.0-fx)
             + ( m.at<uchar>(x1,y0)*(1.0-fy) + m.at<uchar>(x1,y1)*fy )*fx ;
    return saturate_cast<uchar>( v ) ;
 }
 cv::Vec3b bilinearSampleColour( cv::Mat const & m, cv::Point2d rc ) {
-   int x0 = cvFloor( rc.x ), y0 = cvFloor( rc.y ) ;
-   int x1 = x0 + 1, y1 = y0 + 1 ;
-   if ( x0 < 0 ) x0 = 0 ;
-   if ( y0 < 0 ) y0 = 0 ;
-   if ( x1 >= m.rows ) x1 = m.rows - 1 ;
-   if ( y1 >= m.cols ) y1 = m.cols - 1 ;
-   double fx = rc.x - cvFloor( rc.x ), fy = rc.y - cvFloor( rc.y ) ;
+   int x0, x1, y0, y1 ; double fx, fy ;
+   bilinearWeights( m, rc, x0, x1, y0, y1, fx, fy ) ;
    cv::Vec3d v =
         ( cv::Vec3d(m.at<cv::Vec3b>(x0,y0))*(1.0-fy)
         + cv::Vec3d(m.at<cv::Vec3b>(x0,y1))*fy )*(1.0-fx)
@@ -110,6 +113,12 @@ cv::Vec3b bilinearSampleColour( cv::Mat const & m, cv::Point2d rc ) {
    return cv::Vec3b( saturate_cast<uchar>(v[0]),
                      saturate_cast<uchar>(v[1]),
                      saturate_cast<uchar>(v[2]) ) ;
+}
+double bilinearValue( cv::Mat const & m, cv::Point2d rc ) {
+   int x0, x1, y0, y1 ; double fx, fy ;
+   bilinearWeights( m, rc, x0, x1, y0, y1, fx, fy ) ;
+   return ( m.at<double>(x0,y0)*(1.0-fy) + m.at<double>(x0,y1)*fy )*(1.0-fx)
+        + ( m.at<double>(x1,y0)*(1.0-fy) + m.at<double>(x1,y1)*fy )*fx ;
 }
 cv::Point2d pointCoordinate( cv::Point2d pt, cv::Mat im ) {
    double ncols=im.cols, nrows=im.rows ;

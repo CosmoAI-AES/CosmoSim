@@ -61,6 +61,12 @@ cv::Point roundPixel( cv::Point2d pt ) ;
 uchar bilinearSample( cv::Mat const & m, cv::Point2d rc ) ;
 /** \brief The colour (Vec3b) variant of bilinearSample(). */
 cv::Vec3b bilinearSampleColour( cv::Mat const & m, cv::Point2d rc ) ;
+/** \brief The double-map variant of bilinearSample(): a bilinear
+ * read of a CV_64F map at the fractional image co-ordinates
+ * \a rc = (.x, .y) = (row, col), edge-replicating like the
+ * others.  The sampled lenses' maps and amplitude tables read
+ * through this. */
+double bilinearValue( cv::Mat const & m, cv::Point2d rc ) ;
 /** \brief Convert the pixel indices \a pt = (.x, .y) = (row, col)
  * in the image \a im to the Cartesian lens-plane position (x, y). */
 cv::Point2d pointCoordinate( cv::Point2d pt, cv::Mat im ) ;

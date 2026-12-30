@@ -108,11 +108,12 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
     cv::Point pij ;
 
     psi = -this->getPsi() ;
-    /* The read pixel is the same for every order, and the read is
-     * bounds-checked like every map read (issue #304): an
-     * evaluation point outside the map throws instead of reading
-     * out of bounds. */
+    /* The amplitudes are read bilinearly at the evaluation point,
+     * sub-pixel like every map read; the position is bounds-
+     * checked first (issue #304): an evaluation point outside
+     * the map throws instead of reading out of bounds. */
     pij = mapPixel( xi.x, xi.y ) ;
+    cv::Point2d amprc = imageCoordinate( xi, psi ) ;
 
     if (DEBUG) std::cout
               << "[SampledLens::calculateAlphaBeta] xi " << xi
@@ -145,8 +146,8 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
         matA = matAouter.clone() ;
         matB = matBouter.clone() ;
 
-        alphas_val.at(m, s) = matA.at<double>( pij.x, pij.y ) ;
-        betas_val.at(m, s) =  matB.at<double>( pij.x, pij.y ) ;
+        alphas_val.at(m, s) = bilinearValue( matA, amprc ) ;
+        betas_val.at(m, s) =  bilinearValue( matB, amprc ) ;
         if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") alpha=" 
               << alphas_val.get(m, s)  << "; beta="
@@ -163,8 +164,8 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
             matA = C*(matAx + matBy) ;
             matB = C*(matBx - matAy) ;
 
-            alphas_val.at(m, s) = matA.at<double>( pij.x, pij.y ) ;
-            betas_val.at(m, s) =  matB.at<double>( pij.x, pij.y ) ;
+            alphas_val.at(m, s) = bilinearValue( matA, amprc ) ;
+            betas_val.at(m, s) =  bilinearValue( matB, amprc ) ;
             if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") " 
               << alphas_val.get(m, s)  << "/"
@@ -208,22 +209,7 @@ cv::Point SampledLens::mapPixel( double x, double y ) const {
 double SampledLens::mapValue( cv::Mat const & m, double x, double y ) const {
    mapPixel( x, y ) ;   /* the bounds check; the pixel itself is
                          * not used by the interpolated read */
-   cv::Point2d rc = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   int x0 = cvFloor( rc.x ), y0 = cvFloor( rc.y ) ;
-   int x1 = x0 + 1, y1 = y0 + 1 ;
-   /* Where the neighbourhood crosses the map edge, both rows
-    * (columns) clamp to the edge pixel and the blend of equal
-    * values is that pixel, whatever the weight - the edge is
-    * replicated and the domain does not shrink. */
-   if ( x0 < 0 ) x0 = 0 ;
-   if ( y0 < 0 ) y0 = 0 ;
-   if ( x1 >= m.rows ) x1 = m.rows - 1 ;
-   if ( y1 >= m.cols ) y1 = m.cols - 1 ;
-   double fx = rc.x - cvFloor( rc.x ),
-          fy = rc.y - cvFloor( rc.y ) ;
-   double top    = m.at<double>( x0, y0 )*(1-fy) + m.at<double>( x0, y1 )*fy ;
-   double bottom = m.at<double>( x1, y0 )*(1-fy) + m.at<double>( x1, y1 )*fy ;
-   return top*(1-fx) + bottom*fx ;
+   return bilinearValue( m, imageCoordinate( cv::Point2d( x, y ), psi ) ) ;
 }
 
 double SampledLens::psiValue( double x, double y ) const {
