@@ -27,9 +27,12 @@
   (`Validation/criticalcurves/`, `Validation/caustics/`), the
   sampled curves against their analytic counterparts
   (`criticalcurves-sampling/`, `caustics-sampling/`), the
-  source-image annotation (`source-annotation/`), and the
+  source-image annotation (`source-annotation/`), the
   thread-invariance of the parallelised outputs
-  (`thread-invariance/`).  `Test/criticalxi.py` moves to
+  (`thread-invariance/`), the bounds check of the sampled map
+  access (`sampled-bounds/`), and the fidelity of the sampled
+  det A behind the central cut-out (`criticalcurves-cutout/`).
+  `Test/criticalxi.py` moves to
   `Validation/criticalxi/` and gates PRs with the rest, per the
   Test directories policy in CONTRIBUTING.md.
 
@@ -69,6 +72,11 @@
   accessors and `psiSampleStep()`/`psiSampleExtent()` - the valid
   evaluation domain of the sampled lenses, the boundary of which
   the error reports - are now exposed to Python (issue #304).
+- The dataset generator aborted when a source was drawn on the
+  critical curve of a sampled lens whose curve lies within the
+  central cut-out of the tabulated potential: `rndsource()` now
+  retries other angles and fails with a clear message naming
+  the cause when no ray resolves (issue #303).
 - `SimulatorModel::drawCritical()` and `drawCaustics()` draw
   the curves as continuous, anti-aliased polylines in red from
   the generic curve machinery, fixing the comma-operator bug
