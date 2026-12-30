@@ -215,7 +215,22 @@ def rndsource(toml,einstein=50,lens=None,verbose=1):
         phi = uniform( toml["position"], "phi", (0,359) )
         if lens is None:
             raise RuntimeError( "Cannot use critical curve without a known lens." )
-        einstein = lens.criticalXi( phi )
+        # A sampled lens whose critical curve lies within the central
+        # cut-out of the tabulated potential cannot resolve the curve
+        # on some or all rays (issue #303); retry with another angle,
+        # and fail with a clear message if no ray succeeds.
+        for _ in range(10):
+            try:
+                einstein = lens.criticalXi( phi )
+                break
+            except RuntimeError:
+                phi = uniform( toml["position"], "phi", (0,359) )
+        else:
+            raise RuntimeError( "The critical curve of this lens cannot "
+                  "be resolved: it lies within the central cut-out of the "
+                  "sampled potential (about five map units; issue #303).  "
+                  "Use a larger Einstein radius, an analytic (unsampled) "
+                  "lens, or another position system." )
         rmin = toml["position"].get( "r-min", 1 )
         rel = toml.get( "r-relativemax", 1.2 )
         R =  random.uniform(rmin,rel*einstein)

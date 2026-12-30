@@ -69,6 +69,11 @@
   accessors and `psiSampleStep()`/`psiSampleExtent()` - the valid
   evaluation domain of the sampled lenses, the boundary of which
   the error reports - are now exposed to Python (issue #304).
+- The dataset generator aborted when a source was drawn on the
+  critical curve of a sampled lens whose curve lies within the
+  central cut-out of the tabulated potential: `rndsource()` now
+  retries other angles and fails with a clear message naming
+  the cause when no ray resolves (issue #303).
 - `SimulatorModel::drawCritical()` and `drawCaustics()` draw
   the curves as continuous, anti-aliased polylines in red from
   the generic curve machinery, fixing the comma-operator bug
