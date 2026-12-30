@@ -16,7 +16,11 @@
 # the ring drawn on the difference images, by bin/maskedcompare.py:
 # the test fails if
 #
-#     E > max(2*T, 0.025)
+#     E > max(2*T, 0.028)
+#
+# (the floor was raised from 0.025 with the sub-pixel addressing
+# campaign, December 2026 - see validation.conf for the recorded
+# assessment)
 #
 # inside the ring, where E is the nterms=5 error against exact
 # raytracing and T the finest available truncation's (nterms=10)

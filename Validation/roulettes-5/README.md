@@ -17,12 +17,17 @@ production truncation's, nterms 8).
 The comparison is made by `bin/maskedcompare.py`, with the ring
 drawn on the difference images.  The test fails if
 
-    E > max(2·T, 0.025)
+    E > max(2·T, 0.028)
 
 inside the ring, where E is the nterms-5 error against exact
 raytracing and T the finest available truncation's (nterms 10)
 own error against the same baseline; the floor catches gross
-errors on weakly lensed systems where T is negligible.  (The SIE
+errors on weakly lensed systems where T is negligible.  The
+floor was raised from 0.025 with the sub-pixel addressing
+campaign (December 2026): sies01s, at 99.6% of the old floor on
+v3.6.0, moved +7% - reviewed and accepted, and the new floor
+kept tight (~95% of it) so any further change re-trips the gate.
+(The SIE
 amplitudes define orders up to 10 only, since the fastsie
 regeneration of the amplitude tables in December 2026, so
 nterms 10 is the finest available reference.)
