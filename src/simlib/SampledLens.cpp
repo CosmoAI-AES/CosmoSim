@@ -46,10 +46,12 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
      * gradient on a ring of neighbouring pixels to tell the two
      * apart: around the singularity the flank gradient is orders of
      * magnitude larger than the stencil value at the cusp. */
-    cv::Point2d ij = roundPixel( imageCoordinate( eta, psi ) ) ;
+    /* The probe ring is centred on the pixel of eta - an integer
+     * pixel like every read, not the fractional coordinates. */
+    cv::Point cen = roundPixel( imageCoordinate( eta, psi ) ) ;
     auto probeXY = [&]( int i, cv::Point2d *xy ) -> bool {
-        cv::Point pij( ij.x + xiProbeOffsets[i][0],
-                       ij.y + xiProbeOffsets[i][1] ) ;
+        cv::Point pij( cen.x + xiProbeOffsets[i][0],
+                       cen.y + xiProbeOffsets[i][1] ) ;
         if ( pij.x < 0 || pij.y < 0
                 || pij.x >= psi.rows || pij.y >= psi.cols )
             return false ;
