@@ -449,11 +449,11 @@ protected:
      * that every member holds the derivative its name says:
      * psiX is dpsi/dx, psiY is dpsi/dy, psiXX/psiXY/psiYY the
      * corresponding second derivatives (cf. updateDerivatives()
-     * in SampledLens.cpp).  The accessors read at the (row, col)
-     * pixel from imageCoordinate() with the half-even rounding of
-     * the historical at(Point) reads, so the public API is
-     * Cartesian (x, y) throughout and the values are bit for bit
-     * those of the old pipeline. */
+     * in SampledLens.cpp).  The accessors read bilinearly around
+     * the (row, col) from imageCoordinate() - continuous within
+     * a pixel, and at exact pixel positions bit for bit the
+     * rounded read of the old pipeline - so the public API is
+     * Cartesian (x, y) throughout. */
     cv::Mat psi, psiX, psiY ;
     cv::Mat psiXX, psiXY, psiYY ;
     /** \brief The (row, col) pixel where the maps read the
@@ -463,6 +463,14 @@ protected:
      * methods report off-map positions instead of reading out of
      * bounds (issue #304). */
     cv::Point mapPixel( double x, double y ) const ;
+    /** \brief Read one of the sampled maps at the physical
+     * position (x, y): bounds-checked by mapPixel(), then a
+     * bilinear read of the 2x2 pixel neighbourhood of the
+     * fractional image co-ordinates - continuous within a pixel,
+     * and at exact pixel positions bit for bit the rounded read
+     * (issue #262).  Every evaluation accessor shares this one
+     * read. */
+    double mapValue( cv::Mat const & m, double x, double y ) const ;
 public:
     /**
      * \brief Calculate and cache all Roulette amplitudes up to order

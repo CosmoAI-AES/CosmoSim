@@ -12,12 +12,12 @@ std::string SampledLens::idString() {
    return "SampledLens (Generic)" ;
 };
 
-/* Pixel offsets (row, col) used by SampledLens::getXi() to probe the
+/* Pixel offsets used by SampledLens::getXi() to probe the
  * sampled gradient around a source position where the fixed-point
  * iteration got stuck.  Three pixels is far enough to step off the
  * singularity pixel of any sensible sampling, and negligible
  * compared to the image scales. */
-static const int xiProbeOffsets[][2] = {
+static const cv::Point xiProbeOffsets[] = {
    { 0, 3 }, { 0, -3 }, { 3, 0 }, { -3, 0 },
    { 3, 3 }, { 3, -3 }, { -3, 3 }, { -3, -3 } } ;
 
@@ -46,10 +46,11 @@ cv::Point2d SampledLens::getXi( cv::Point2d eta ) {
      * gradient on a ring of neighbouring pixels to tell the two
      * apart: around the singularity the flank gradient is orders of
      * magnitude larger than the stencil value at the cusp. */
-    cv::Point2d ij = imageCoordinate( eta, psi ) ;
+    /* The probe ring is centred on the pixel of eta - an integer
+     * pixel like every read, not the fractional coordinates. */
+    cv::Point cen = roundPixel( imageCoordinate( eta, psi ) ) ;
     auto probeXY = [&]( int i, cv::Point2d *xy ) -> bool {
-        cv::Point pij( (int)ij.x + xiProbeOffsets[i][0],
-                       (int)ij.y + xiProbeOffsets[i][1] ) ;
+        cv::Point pij = cen + xiProbeOffsets[i] ;
         if ( pij.x < 0 || pij.y < 0
                 || pij.x >= psi.rows || pij.y >= psi.cols )
             return false ;
@@ -104,15 +105,20 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
     double C ;
 
     cv::Mat psi, matA, matB, matAouter, matBouter, matAx, matAy, matBx, matBy ;
-    cv::Point2d ij ;
+    cv::Point pij ;
 
     psi = -this->getPsi() ;
-    ij = imageCoordinate( xi, psi ) ;
+    /* The amplitudes are read bilinearly at the evaluation point,
+     * sub-pixel like every map read; the position is bounds-
+     * checked first (issue #304): an evaluation point outside
+     * the map throws instead of reading out of bounds. */
+    pij = mapPixel( xi.x, xi.y ) ;
+    cv::Point2d amprc = imageCoordinate( xi, psi ) ;
 
     if (DEBUG) std::cout
-              << "[SampledLens::calculateAlpaBeta] xi " << xi
-              << " in pixel coordinates is "
-              << ij << "; nterms=" << nterms << "\n" ;
+              << "[SampledLens::calculateAlphaBeta] xi " << xi
+              << " reads pixel "
+              << pij << "; nterms=" << nterms << "\n" ;
 
     for ( mp = 0; mp <= nterms; mp++){
         s = mp+1 ; m = mp ;
@@ -130,11 +136,18 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
           matBouter = C*(matBx + matAy) ;
         }
 
+        /* A deep copy is load-bearing here: the inner loop assigns
+         * MatExprs (matA = C*(matAx + matBy)), and Mat::operator=
+         * (MatExpr) evaluates IN PLACE into the existing buffer
+         * whenever it already has the right size and type - it does
+         * not rebind to a fresh one.  Without the clone, matA would
+         * alias matAouter and the first inner assignment would
+         * overwrite the outer recursion's data. */
         matA = matAouter.clone() ;
         matB = matBouter.clone() ;
 
-        alphas_val.at(m, s) = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
-        betas_val.at(m, s) =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+        alphas_val.at(m, s) = bilinearValue( matA, amprc ) ;
+        betas_val.at(m, s) =  bilinearValue( matB, amprc ) ;
         if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") alpha=" 
               << alphas_val.get(m, s)  << "; beta="
@@ -151,8 +164,8 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
             matA = C*(matAx + matBy) ;
             matB = C*(matBx - matAy) ;
 
-            alphas_val.at(m, s) = matA.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
-            betas_val.at(m, s) =  matB.at<double>( cvRound(ij.x), cvRound(ij.y) ) ;
+            alphas_val.at(m, s) = bilinearValue( matA, amprc ) ;
+            betas_val.at(m, s) =  bilinearValue( matB, amprc ) ;
             if (DEBUG) std::cout 
               << "SampledLens (" << m << ", " << s << ") " 
               << alphas_val.get(m, s)  << "/"
@@ -170,52 +183,63 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
  * inside: the criticalXi() walk is bounded by psiSampleExtent(),
  * whose margin of one pixel accounts exactly for this rounding. */
 cv::Point SampledLens::mapPixel( double x, double y ) const {
-   cv::Point2d rc = imageCoordinate( cv::Point2d( x, y ), psi ) ;
-   int row = cvRound( rc.x ), col = cvRound( rc.y ) ;
-   if ( row < 0 || row >= psi.rows || col < 0 || col >= psi.cols ) {
+   cv::Point ij = roundPixel( imageCoordinate( cv::Point2d( x, y ), psi ) ) ;
+   if ( ij.x < 0 || ij.x >= psi.rows || ij.y < 0 || ij.y >= psi.cols ) {
       throw std::out_of_range( "[SampledLens] position ("
             + std::to_string( x ) + ", " + std::to_string( y )
             + ") is outside the sampled map (extent +/-"
             + std::to_string( psiSampleExtent() ) + ")" ) ;
    }
-   return cv::Point( row, col ) ;
+   return ij ;
+}
+
+/* Every evaluation accessor reads its map here: the bounds check
+ * of the rounded read (mapPixel, issue #304 - the extent is the
+ * last valid position, half a pixel beyond it raises, so the
+ * valid domain is unchanged), then a bilinear read of the 2x2
+ * neighbourhood of the fractional image co-ordinates.
+ *
+ * A read at an exact pixel position takes that pixel alone (the
+ * weights are 0 and 1), so it is bit for bit the at() value of
+ * the historical rounded pipeline (issue #262); only off-grid
+ * reads change, from the staircase to a continuous value.  The
+ * neighbour beyond the map edge replicates the edge pixel, so
+ * the domain does not shrink by the interpolation's margin.
+ */
+double SampledLens::mapValue( cv::Mat const & m, double x, double y ) const {
+   mapPixel( x, y ) ;   /* the bounds check; the pixel itself is
+                         * not used by the interpolated read */
+   return bilinearValue( m, imageCoordinate( cv::Point2d( x, y ), psi ) ) ;
 }
 
 double SampledLens::psiValue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psi.at<double>( ij.x, ij.y ) ;
+   return mapValue( psi, x, y ) ;
 }
 double SampledLens::psiXvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiX.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiX, x, y ) ;
 }
 double SampledLens::psiYvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiY.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiY, x, y ) ;
 }
 
 /* Derivatives sampled from the Sobel-filtered maps.
  *
  * The maps are stored in the natural image orientation (cf.
  * updatePsi() and simaux.h), every member holds the derivative
- * its name says, and the accessors read at the (row, col) pixel
- * from imageCoordinate(), rounded half-to-even with cvRound -
- * the rounding of the historical Mat::at(Point) reads, preserved
- * so that the values are bit for bit those of the old pipeline
- * (the high-order roulette amplitudes are sensitive to the
- * rounding, issue #262); the public API is Cartesian throughout.
+ * its name says, and the accessors read bilinearly around the
+ * (row, col) from imageCoordinate() - continuous within a pixel,
+ * and at exact pixel positions bit for bit the rounded read of
+ * the historical pipeline (issue #262).  The public API is
+ * Cartesian throughout.
  */
 double SampledLens::psiXXvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiXX.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiXX, x, y ) ;
 }
 double SampledLens::psiXYvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiXY.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiXY, x, y ) ;
 }
 double SampledLens::psiYYvalue( double x, double y ) const {
-   cv::Point ij = mapPixel( x, y ) ;
-   return psiYY.at<double>( ij.x, ij.y ) ;
+   return mapValue( psiYY, x, y ) ;
 }
 
 double SampledLens::psiSampleStep() const {
