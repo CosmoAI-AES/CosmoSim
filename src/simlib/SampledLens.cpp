@@ -105,11 +105,9 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
     double C ;
 
     cv::Mat psi, matA, matB, matAouter, matBouter, matAx, matAy, matBx, matBy ;
-    cv::Point2d ij ;
     cv::Point pij ;
 
     psi = -this->getPsi() ;
-    ij = imageCoordinate( xi, psi ) ;
     /* The read pixel is the same for every order, and the read is
      * bounds-checked like every map read (issue #304): an
      * evaluation point outside the map throws instead of reading
@@ -117,9 +115,9 @@ void SampledLens::calculateAlphaBeta( cv::Point2d xi, int nterms ) {
     pij = mapPixel( xi.x, xi.y ) ;
 
     if (DEBUG) std::cout
-              << "[SampledLens::calculateAlpaBeta] xi " << xi
-              << " in pixel coordinates is "
-              << ij << "; nterms=" << nterms << "\n" ;
+              << "[SampledLens::calculateAlphaBeta] xi " << xi
+              << " reads pixel "
+              << pij << "; nterms=" << nterms << "\n" ;
 
     for ( mp = 0; mp <= nterms; mp++){
         s = mp+1 ; m = mp ;
