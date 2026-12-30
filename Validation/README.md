@@ -198,7 +198,9 @@ directly rather than through the image-comparison driver.
 + `criticalcurves/` — the complete curves as polygons: SIE (incl.
   orientation), the Einstein circles, disjoint cluster curves on
   det A = 0, the refinement at coarse drawing defaults, the sampled
-  cut-out cases, and pixel-level drawing checks.  **passes**
+  cut-out cases and the refinement of a curve across the dead band
+  between cut-out and refinement guard (issue #302), and
+  pixel-level drawing checks.  **passes**
   (issues #167, #223; the critical half of #168).
 + `caustics/` — the generic caustics: the closed-form SIE caustic,
   the degenerate point caustics of SIS and the point mass, the
@@ -234,6 +236,16 @@ checks like the ones above (no images are simulated).
   (observed 1.50, bound 3).  The degenerate point caustics of the
   axisymmetric lenses bound how far the sampled machinery scatters
   a curve that collapses to a single point.  **passes**.
++ `criticalcurves-cutout/` — the fidelity of the sampled det A
+  near the centre that justifies the five-step cut-out: for a
+  battery of models, orientations, and Einstein radii, the
+  spurious sign changes of the sampled det A stay within
+  3 map units of the centre (observed 2.75) - comfortably inside
+  the cut-out - and the true crossings are displaced by at most
+  2.5 map units (observed 2.0).  Magnitude errors with the
+  correct sign are harmless and not checked; the point-mass rows
+  show how large they can be without one spurious crossing.
+  **passes** (issue #303).
 
 ### Source-image annotation
 

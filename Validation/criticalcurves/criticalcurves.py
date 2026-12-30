@@ -110,6 +110,24 @@ assert len(sl2.criticalCurves(60.0, 128)) == 0, \
     "curve inside the cut-out must be discarded"
 print("[OK ] sampled curve inside the cut-out is discarded")
 
+# The refinement dead band (issue #302): the refinement guard was
+# once 10 sampling steps against the 5-step cut-out, so curves
+# with radii in between were returned as a raw staircase (SIE at
+# eR=8: max radius error 1.21).  The guard is aligned to the
+# cut-out; every vertex of the in-band curve must be refined.
+sie8 = cs.SIE()
+sie8.setEinsteinR(8.0)
+sie8.setRatio(0.7)
+sie8.setOrientation(30.0)
+sl8 = cs.SampledPsiFunctionLens(sie8, 512)
+s8 = sl8.criticalCurves(255.0, 400)
+assert len(s8) == 1, "SIE eR=8: expected one sampled curve"
+c8 = np.array(s8[0])
+r8 = np.array([sie8.criticalXi(p)
+               for p in np.arctan2(c8[:, 1], c8[:, 0])])
+err = np.abs(np.hypot(c8[:, 0], c8[:, 1]) - r8).max()
+check("sampled SIE eR=8 refined across the dead band (#302)", err, 0.9)
+
 # --------------------------------------------------------------- cluster --
 cluster = cs.ClusterLens()
 l1 = cs.SIE(); l1.setEinsteinR(10.0); l1.setRatio(0.8); l1.setOrientation(10.0)

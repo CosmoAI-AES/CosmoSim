@@ -27,9 +27,12 @@
   (`Validation/criticalcurves/`, `Validation/caustics/`), the
   sampled curves against their analytic counterparts
   (`criticalcurves-sampling/`, `caustics-sampling/`), the
-  source-image annotation (`source-annotation/`), and the
+  source-image annotation (`source-annotation/`), the
   thread-invariance of the parallelised outputs
-  (`thread-invariance/`).  `Test/criticalxi.py` moves to
+  (`thread-invariance/`), the bounds check of the sampled map
+  access (`sampled-bounds/`), and the fidelity of the sampled
+  det A behind the central cut-out (`criticalcurves-cutout/`).
+  `Test/criticalxi.py` moves to
   `Validation/criticalxi/` and gates PRs with the rest, per the
   Test directories policy in CONTRIBUTING.md.
 
