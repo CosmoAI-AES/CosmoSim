@@ -90,16 +90,30 @@ jobs:
 
       # OpenMP (issue #133): Linux (libgomp, with gcc) and Windows
       # (vcomp, with MSVC) ship the runtime with the compiler, but
-      # Apple clang has none - the macOS leg gets it from brew, and
-      # CMake needs the OpenMP_ROOT hint to find it (CMAKE_ARGS is
-      # read by scikit-build).  See BUILD.md for local mac builds.
-      - name: Install libomp (macOS)
+      # Apple clang has none - the macOS leg builds LLVM's libomp
+      # from source at the wheel's deployment target (macOS 11):
+      # the Homebrew bottle is built for the current macOS only
+      # (minimum target 26.0 as of December 2026), and
+      # delocate-wheel refuses to bundle it into a wheel that
+      # promises macOS 11.  The sparse, blob-filtered clone fetches
+      # only the openmp subtree.  See BUILD.md for local mac builds
+      # (where the Homebrew bottle is fine).
+      - name: Build libomp (macOS)
         if: runner.os == 'macOS'
-        run: brew install libomp
+        run: |
+          git clone --depth 1 --branch llvmorg-20.1.8 --filter=blob:none --sparse \
+            https://github.com/llvm/llvm-project.git llvm
+          git -C llvm sparse-checkout set openmp
+          cmake -S llvm/openmp -B libomp-build \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DCMAKE_INSTALL_PREFIX="$PWD/libomp-install"
+          cmake --build libomp-build --parallel 3
+          cmake --install libomp-build
 
       - name: OpenMP hint (macOS)
         if: runner.os == 'macOS'
-        run: echo "CMAKE_ARGS=-DOpenMP_ROOT=$(brew --prefix libomp)" >> "$GITHUB_ENV"
+        run: echo "CMAKE_ARGS=-DOpenMP_ROOT=$PWD/libomp-install" >> "$GITHUB_ENV"
 
       # Cache the conan package store so OpenCV/symengine are restored instead
       # of recompiled from source on every run (the dominant cost). Windows and
