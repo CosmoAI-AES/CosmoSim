@@ -6,7 +6,6 @@ nterms = 4
 
 [lens]
 mode = [ "PM", "SIS", "SIE" ]
-chi = 50
 einstein-min = 2.5
 einstein-max = 75
 # orientation and ellipseratio are used for SIE lenses

@@ -232,14 +232,14 @@ def rndsource(toml,einstein=50,lens=None,verbose=1):
                   "Use a larger Einstein radius, an analytic (unsampled) "
                   "lens, or another position system." )
         rmin = toml["position"].get( "r-min", 1 )
-        rel = toml.get( "r-relativemax", 1.2 )
+        rel = toml["position"].get( "r-relativemax", 1.2 )
         R =  random.uniform(rmin,rel*einstein)
         (x,y) = fromPolar(R,phi)
     elif coor == "relative":
         # Polar coordinates relative to the Einstein radius.
         phi = uniform( toml["position"], "phi", (0,359) )
         rmin = toml["position"].get( "r-min", 1 )
-        rel = toml.get( "r-relativemax", 1.2 )
+        rel = toml["position"].get( "r-relativemax", 1.2 )
         R =  random.uniform(rmin,rel*einstein)
         (x,y) = fromPolar(R,phi)
     else:
@@ -284,8 +284,10 @@ def lensSpec(toml,verbose=0):
 
     The position is drawn uniformly within a circle of radius
     `maxrelativelocation` (from the `cluster` section) times the
-    Einstein radius.  Only the `SIE` and `SIS` lens models are
-    supported.
+    Einstein radius.  The model is drawn from the `mode` (or
+    `modes`) key of the `lens` section - a single string or a list,
+    as for singleton lenses.  Only the `SIE` and `SIS` lens models
+    are supported.
 
     @param toml the TOML structure defining the distributions
     @param verbose verbosity level for debug output
@@ -295,15 +297,15 @@ def lensSpec(toml,verbose=0):
     """
     param = rndlens(toml,verbose)
     eR = param["einsteinradius"]
-    c = toml.get( ("cluster","maxrelativelocation"), 1.2 )
+    c = toml.get( "cluster", {} ).get( "maxrelativelocation", 1.2 )
     rmax = c*eR
     phi = random.uniform(0,359)
     r = random.uniform(0,rmax)
     (x,y) = fromPolar( r, phi )
-    try:
-       lens = toml["lens"].get( "mode" )
-    except:
+    modes = lensmodes( toml )
+    if modes is None:
         raise RuntimeError( "Lens model undefined" )
+    lens = random.choice( modes )
     ls = [ lens, x, y, eR ]
     if lens == "SIE":
         ls.extend( [ param["ellipseratio"], param["orientation"] ] )

@@ -1,5 +1,37 @@
 # CosmoSim Change Log
 
+## Unreleased
+
+### Changed
+
+- Cluster generation honours `[cluster] maxrelativelocation`: the
+  constituent placement documented for `lensSpec()` was dead (a
+  tuple-key lookup always returned the default 1.2); each member is
+  now drawn within that factor of its own Einstein radius of the
+  cluster origin.  The default is unchanged, so existing datasets
+  draw exactly as before.
+- `lensSpec()` draws the constituent mode from the `lens` section's
+  `mode`/`modes` key - a single string or a list, as for singleton
+  lenses - so cluster members may be mixed-mode (SIE/SIS); the
+  cluster lens dispatches per member, so nothing downstream changes.
+- The source-position factor `r-relativemax` is read from the
+  `[position]` section (with `r-min` and `phi-min`) in both the
+  `relative` and the `critical` position systems, no longer from
+  the top level of the TOML file.  No shipped dataset sets the key
+  at either level.
+- `Datasets/cluster.toml` demonstrates the working syntax: the mode
+  list, `maxrelativelocation`, and source positioning via
+  `position = "relative"` with `r-relativemax` (retiring the
+  `maxlensposition` draft, which the relative system already
+  expresses).  Validation: `Validation/dataset-cluster/`.
+
+### Removed
+
+- The dead `chi` key in the demonstration datasets
+  (`Datasets/cluster.toml`, `Datasets/dataset.toml`): the distance
+  parameter is legacy notation, subsumed by the Einstein radius in
+  the current models (cf. the wiki's basic notation).
+
 ## 3.6.0 - 2026-12-31
 
 ### Added

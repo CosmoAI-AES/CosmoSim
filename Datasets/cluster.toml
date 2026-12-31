@@ -11,8 +11,9 @@ nterms = 4
 
 
 [lens]
-mode = "SIE"
-chi = 50
+# A single mode or a list; each constituent draws its own mode
+# (dataset.lensSpec).
+mode = [ "SIS", "SIE" ]
 einstein-min = 1
 einstein-max = 39
 # orientation and ellipseratio are used for SIE lenses
@@ -25,11 +26,15 @@ ellipseratio-max = 1.0
 # toml["cluster"] (dataset.drawlens), not lens.cluster.
 [cluster]
 count = 4
+# Each constituent is drawn within maxrelativelocation times its own
+# Einstein radius of the cluster origin (dataset.lensSpec).
+maxrelativelocation = 1.2
 
-# The other parameters are early drafts
-maxrelativesize = 10
-mindistance = [ 0, 1, 1 ] # Sum of Einstein radiuses
-maxdistance = [ 0, 10 ] # 10 times largest Einstein radiues in cluster
+# Early drafts of further cluster criteria - not implemented; the
+# design questions are tracked in issue #321:
+#   maxrelativesize = 10
+#   mindistance = [ 0, 1, 1 ] # Sum of Einstein radiuses
+#   maxdistance = [ 0, 10 ] # 10 times largest Einstein radius in cluster
 
 # Most of the cluster criteria will be exclusion criteria applied
 # after drawing.
@@ -45,15 +50,16 @@ sigma2-max = 10
 # source.theta is the rotation of the source (relevant for non-spherical sources)
 theta-min = 0
 theta-max = 180
-position = "polar"
+# The source position is polar, relative to the effective Einstein
+# radius of the lens system (dataset.rndsource).
+position = "relative"
 
 [position]
 # (phi,r) is the source position in polar co-ordinates, angle in degrees
 phi-min = 0
 phi-max = 360
 r-min = 1
-# Draft semantics: r-max should be 1.2 times the maximum lens
-# position.  Not yet implemented; the non-numeric value falls
-# back to 2.5 * r-min in dataset.rndsource.
-r-max = { maxlensposition = 1.2 }
+# The source radius is drawn up to r-relativemax times the effective
+# Einstein radius (dataset.rndsource).
+r-relativemax = 1.2
 
