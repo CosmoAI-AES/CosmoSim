@@ -103,7 +103,7 @@ jobs:
         run: |
           git clone --depth 1 --branch llvmorg-20.1.8 --filter=blob:none --sparse \
             https://github.com/llvm/llvm-project.git llvm
-          git -C llvm sparse-checkout set openmp
+          git -C llvm sparse-checkout set openmp cmake
           cmake -S llvm/openmp -B libomp-build \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
