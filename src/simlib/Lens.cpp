@@ -245,21 +245,41 @@ std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
     * region lies entirely inside it, the traced boundary is the
     * edge of the painted disc - every vertex is strictly closer to
     * the centre than rmin, while any genuine contour reaches
-    * beyond the cut-out) and the degenerate one- and two-pixel
-    * contours (noise, not curves). */
+    * beyond the cut-out), the traced window border (when the
+    * negative region covers the entire search window,
+    * findContours traces the window edge - every vertex lies on
+    * the border, while a genuine curve clipped by the window has
+    * vertices off it, so the curve is outside the searched
+    * domain (#316), and the degenerate
+    * one- and two-pixel contours (noise, not curves). */
    std::vector<std::vector<cv::Point>> traced ;
    traced.reserve( contours.size() ) ;
    for ( auto &contour : contours ) {
       if ( contour.size() <= 2 ) continue ;
+      bool spurious = false ;
       if ( rmin > 0 ) {
-         bool inside = true ;
+         spurious = true ;
          for ( auto &ij : contour ) {
             double x = -extent + ij.x*scale ;
             double y = extent - ij.y*scale ;
-            if ( x*x + y*y >= rmin*rmin ) { inside = false ; break ; }
+            if ( x*x + y*y >= rmin*rmin ) { spurious = false ; break ; }
          }
-         if ( inside ) continue ;
       }
+      if ( !spurious ) {
+         /* A contour whose every vertex lies on the window border
+          * is the traced window edge itself, not a critical curve:
+          * the negative region covers the whole search window, so
+          * the true curve lies outside it (#316).  A genuine curve
+          * clipped by the window has vertices off the border. */
+         spurious = true ;
+         for ( auto &ij : contour ) {
+            if ( ij.x > 0 && ij.x < resolution-1
+                  && ij.y > 0 && ij.y < resolution-1 ) {
+               spurious = false ; break ;
+            }
+         }
+      }
+      if ( spurious ) continue ;
       traced.push_back( std::move( contour ) ) ;
    }
    contours.swap( traced ) ;
@@ -296,6 +316,34 @@ std::vector<std::vector<cv::Point2d>> Lens::criticalCurves(
    }
    if (DEBUG) std::cout << "[Lens::criticalCurves] " << curves.size()
              << " curve(s) found\n" ;
+
+   /* No curve survived the cut-out filter: report in the
+    * manner of criticalXi() (#316).  For a sampled lens, a
+    * negative-determinant region entirely inside the central
+    * cut-out cannot be told apart from the tabulated noise there
+    * (cf. Validation/criticalcurves-cutout), so the curve is
+    * unresolvable at the data's sampling rate - an information
+    * limit, not a defect (#303); the cut-out is stated in both
+    * sampling steps and lens-plane units.  For an analytic lens,
+    * there is simply no critical curve within the searched
+    * domain (#316). */
+   if ( curves.empty() ) {
+      std::string msg = "criticalCurves: no critical curve" ;
+      if ( psiSampleStep() > 0 ) {
+         msg += " resolvable at the data's sampling rate: no "
+                "negative-amplification region outside the central "
+                "cut-out (searched +/-"
+              + std::to_string( extent )
+              + ", the extent of the sampled map; the cut-out is 5 "
+                "sampling steps = "
+              + std::to_string( 5*psiSampleStep() )
+              + " lens-plane units; issues #303, #316)" ;
+      } else {
+         msg += " within the searched domain (+/-"
+              + std::to_string( extent ) + "; issue #316)" ;
+      }
+      throw std::runtime_error( msg ) ;
+   }
    return curves ;
 }
 

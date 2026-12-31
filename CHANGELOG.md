@@ -1,5 +1,31 @@
 # CosmoSim Change Log
 
+## Unreleased
+
+### Changed
+
+- Unresolvable critical curves are reported honestly at the data's
+  sampling rate, in the manner of `criticalXi()` (issue #316):
+  `Lens::criticalCurves()` (and `causticCurves()` via delegation)
+  raises instead of returning empty when no curve survives the
+  cut-out filter - for a sampled lens stating that no
+  negative-amplification region lies outside the central cut-out
+  (five sampling steps, in lens-plane units) within the sampled
+  extent, an information limit of the tabulated potential (issue
+  #303); for an analytic lens stating that no curve lies within the
+  searched domain.  The traced window border is discarded (the
+  window edge, not a critical curve), so a negative-amplification
+  region covering the whole search window also reports that no
+  curve lies within the searched domain.  The
+  simulator overlays print the reason (the existing catch in
+  `drawCritical()`/`drawCaustics()`).
+- The dataset generator draws `critical`-positioned sources with
+  the run's sampling settings (`simulator.sampled`,
+  `simulator.imagesize`), so the positioning lens matches the
+  simulated system; an unresolvable lens is skipped and redrawn
+  (bounded, reported), and the run fails with a clear message only
+  when no drawn lens resolves (issue #316, cf. #303).
+
 ## 3.6.0 - 2026-12-31
 
 ### Added

@@ -359,9 +359,32 @@ public:
      * direction, this captures every branch of the critical
      * curve, also when a ray from the origin crosses it more than
      * once (e.g. for a ClusterLens).
+     *
+     * \par The central cut-out of a sampled lens
+     * For a sampled lens (psiSampleStep() > 0), \f$\det\mathcal{A}\f$
+     * is read from the tabulated maps and is noise within a few
+     * sampling steps of the centre; a disc of five sampling steps
+     * (5*psiSampleStep() lens-plane units) is therefore excluded
+     * from the search.  A curve that lies entirely inside the
+     * cut-out is <em>unresolvable at the data's sampling rate</em> --
+     * an information limit, not a defect (#303): the tabulated
+     * values cannot tell a genuine curve there from the noise
+     * (the five-step multiplier is pinned by
+     * Validation/criticalcurves-cutout; the quantitative
+     * resolution law is the companion sub-issue of #302).  Such a
+     * lens reports the limit (#316).
+     *
      * \param extent half the side length of the evaluated square
      * \param resolution number of grid points per axis
      * \return one vector of points per closed curve.
+     * \throws std::runtime_error when no critical curve is
+     * found: for a sampled lens, no negative-amplification region
+     * exists outside the central cut-out within the sampled
+     * extent -- the curve, if any, is unresolvable at the data's
+     * sampling rate (the message states the cut-out in sampling
+     * steps and lens-plane units; issues #303, #316); for an
+     * analytic lens, no critical curve exists within the searched
+     * domain.
      */
     virtual std::vector<std::vector<cv::Point2d>> criticalCurves(
           double extent, int resolution ) const ;
@@ -379,6 +402,10 @@ public:
      * \param extent half the side length of the evaluated square
      * \param resolution number of grid points per axis
      * \return one vector of points per caustic curve.
+     * \throws std::runtime_error when no critical curve is
+     * found, propagated from criticalCurves() -- see its
+     * documentation for the sampled-lens cut-out limit
+     * (issues #303, #316).
      */
     virtual std::vector<std::vector<cv::Point2d>> causticCurves(
           double extent, int resolution ) const ;
