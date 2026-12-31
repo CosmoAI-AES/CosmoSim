@@ -21,7 +21,9 @@ orientation-max = 180
 ellipseratio-min = 0.1
 ellipseratio-max = 1.0
 
-[lens.cluster]
+# The cluster section is top-level: the generator reads
+# toml["cluster"] (dataset.drawlens), not lens.cluster.
+[cluster]
 count = 4
 
 # The other parameters are early drafts
@@ -50,5 +52,8 @@ position = "polar"
 phi-min = 0
 phi-max = 360
 r-min = 1
-r-max = { "maxlensposition" : 1.2 }
+# Draft semantics: r-max should be 1.2 times the maximum lens
+# position.  Not yet implemented; the non-numeric value falls
+# back to 2.5 * r-min in dataset.rndsource.
+r-max = { maxlensposition = 1.2 }
 
