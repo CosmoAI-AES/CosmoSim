@@ -188,7 +188,11 @@ def rndsource(toml,einstein=50,lens=None,verbose=1):
     system
     @param verbose verbosity level for debug output
     @return a pandas Series with the source parameters
-    @throws RuntimeError if the `critical` system is used without a lens
+    @throws RuntimeError if the `critical` system is used without a
+    lens, or if no ray resolves the critical curve of a sampled lens
+    whose curve lies within the central cut-out of the tabulated
+    potential (#303) - getline() then skips and redraws the lens
+    (#316)
     """
     src = random.choice( srcmode(toml) )
 
@@ -336,6 +340,44 @@ def lensString(toml,verbose=0):
     """
     return lensSpec2String( lensSpec( toml, verbose=verbose ) )
 
+def drawlens(toml,verbose=1):
+    """!
+    @brief Draw the lens parameters (singleton or cluster) as a row
+    Series, with the effective Einstein radius.
+
+    A cluster is drawn as the component specifications joined into
+    one string, with the effective Einstein radius the largest
+    component distance-plus-radius; a singleton lens is drawn by
+    rndlens() with its mode drawn from the `lens` section.
+    getline() redraws with this function when a critical-positioned
+    source cannot resolve its lens (issue #316).
+
+    @param toml the TOML structure defining the distributions
+    @param verbose verbosity level for debug output
+    @return the pair (lens Series, effective Einstein radius)
+    @throws RuntimeError if a malformed cluster lens is requested
+    """
+    cluster = toml.get( "cluster", None )
+    if cluster:
+        nc = toml["cluster"].get( "count", 1 )
+        if verbose > 1: print( "[drawlens] Cluster", toml["cluster"] )
+        if nc > 1:
+            ls0 = [ lensSpec(toml,verbose=verbose) for i in range(nc) ]
+            ls1 = [ lensSpec2String( x, verbose=verbose ) for x in ls0 ]
+            eRs = [ np.sqrt(x[1]**2+x[2]**2) + x[3] for x in ls0 ]
+            eR = max( eRs )
+            l = pd.Series( { "cluster" : ";".join( ls1 ) } )
+        else:
+            raise RuntimeError( "[dataset.py] Singleton or malformed cluster lens" )
+        if verbose > 1: print( "[drawlens] Cluster", l)
+    else:
+        cfg = lensmodes(toml)
+        l =  rndlens( toml, verbose )
+        if cfg is not None: l["lens"] = random.choice( cfg )
+        eR = l["einsteinradius"]
+        if verbose > 1: print( "[drawlens] Singleton lens", l )
+    return l, eR
+
 def getline(toml,idx=0,fn=None,verbose=1):
     """!
     @brief Get random parameters for one lensing system, using the
@@ -349,7 +391,9 @@ def getline(toml,idx=0,fn=None,verbose=1):
     @param fn the file name for the simulated image
     @param verbose verbosity level for debug output
     @return a pandas Series with the parameters of one lensing system
-    @throws RuntimeError if a malformed cluster lens is requested
+    @throws RuntimeError if a malformed cluster lens is requested,
+    or if no drawn lens resolves its critical curve at the data's
+    sampling rate (issues #303, #316)
     """
 
     if verbose:
@@ -370,31 +414,35 @@ def getline(toml,idx=0,fn=None,verbose=1):
     if nterms is not None: r["nterms"] = nterms
 
 
-    cluster = toml.get( "cluster", None ) 
-    if cluster:
-        nc = toml["cluster"].get( "count", 1 )
-        if verbose > 1: print( "[getline] Cluster", toml["cluster"] )
-        if nc > 1:
-            ls0 = [ lensSpec(toml,verbose=verbose) for i in range(nc) ]
-            ls1 = [ lensSpec2String( x, verbose=verbose ) for x in ls0 ]
-            eRs = [ np.sqrt(x[1]**2+x[2]**2) + x[3] for x in ls0 ]
-            eR = max( eRs )
-            l = pd.Series( { "cluster" : ";".join( ls1 ) } )
-        else:
-            raise RuntimeError( "[dataset.py] Singleton or malformed cluster lens" )
-        if verbose > 1: print( "[getline] Cluster", l)
-    else:
-        cfg = lensmodes(toml)
-        l =  rndlens( toml, verbose )
-        if cfg is not None: l["lens"] = random.choice( cfg )
-        eR = l["einsteinradius"]
-        if verbose > 1: print( "[getline] Singleton lens", l )
+    l, eR = drawlens( toml, verbose )
     coor = toml["source"].get( "position", "cartesian" )
     if coor == "critical":
-        lcfg = Parameters( { "lens" : dict(l) } )
-        if verbose > 1: print( "[getline] Critical positioning", lcfg )
-        lens = getLens( lcfg )
-        s = rndsource( toml, lens=lens, verbose=verbose )
+        # The positioning lens must match the simulated system, in
+        # particular its sampling setting (#303): a sampled lens
+        # whose critical curve lies within the central cut-out of
+        # the tabulated potential cannot resolve the curve on any
+        # ray.  Per the generator's semantics, such a lens is
+        # skipped and redrawn (bounded, reported); the run only
+        # fails when no drawn lens resolves (issues #303, #316).
+        sim = { k: v for k, v in toml["simulator"].items()
+                if k in ( "sampled", "imagesize" ) }
+        for attempt in range( 1, 11 ):
+            lcfg = Parameters( { "lens" : dict(l), "simulator" : sim } )
+            if verbose > 1: print( "[getline] Critical positioning", lcfg )
+            lens = getLens( lcfg )
+            try:
+                s = rndsource( toml, lens=lens, verbose=verbose )
+                break
+            except RuntimeError as e:
+                print( f"[getline] idx={idx}: skipping unresolvable lens "
+                       f"(attempt {attempt} of 10): {e}" )
+                if attempt < 10: l, eR = drawlens( toml, verbose )
+        else:
+            raise RuntimeError( "No lens drawn in 10 attempts "
+                  "resolves its critical curve at the data's sampling "
+                  "rate (issues #303, #316).  Use a larger Einstein "
+                  "radius, an analytic (unsampled) lens, or another "
+                  "position system." )
     else:
         s = rndsource( toml, einstein=eR, verbose=verbose )
 

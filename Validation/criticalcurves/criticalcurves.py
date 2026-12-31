@@ -14,6 +14,12 @@ references:
 4.  Drawing: drawCritical()/getCritical() draw continuous curves,
     in red on colour images, without writing out of bounds; the
     caustic path is untouched by this phase.
+5.  Unresolvable curves are reported honestly, in the manner of
+    criticalXi() (#316): a sampled lens whose curve lies inside
+    the central cut-out raises with the cut-out stated in
+    sampling steps and lens-plane units (causticCurves()
+    propagates it), and an analytic lens whose curve lies beyond
+    the searched domain raises.
 
 Run through the validation driver, which sets up the Python
 environment (repository root, PYTHONPATH, interpreter) via
@@ -106,9 +112,34 @@ err = max(abs(np.hypot(x, y) - 6.0) for x, y in c6)
 check("sampled criticalCurves refined just outside the cut-out", err, 1.5)
 sis2 = cs.SIS(); sis2.setEinsteinR(2.0)
 sl2 = cs.SampledPsiFunctionLens(sis2, 512)
-assert len(sl2.criticalCurves(60.0, 128)) == 0, \
-    "curve inside the cut-out must be discarded"
-print("[OK ] sampled curve inside the cut-out is discarded")
+# The unresolvable curve is reported honestly, in the manner of
+# criticalXi() (#316): the cut-out is stated in sampling steps and
+# lens-plane units, matching the five-step cut-out this suite pins.
+try:
+    sl2.criticalCurves(60.0, 128)
+    raise AssertionError("curve inside the cut-out must be reported")
+except RuntimeError as e:
+    assert "cut-out" in str(e), f"message must state the cut-out: {e}"
+    assert "5 sampling steps = 5" in str(e), \
+        f"message must state the cut-out in steps and units: {e}"
+print("[OK ] curve inside the cut-out is reported with the cut-out stated")
+try:
+    sl2.causticCurves(60.0, 128)
+    raise AssertionError("causticCurves must propagate the report")
+except RuntimeError:
+    pass
+print("[OK ] causticCurves propagates the report")
+
+# An analytic lens whose curve lies outside the searched domain
+# reports that too (#316).
+sis15 = cs.SIS(); sis15.setEinsteinR(15.0)
+try:
+    sis15.criticalCurves(10.0, 128)
+    raise AssertionError("curve beyond the domain must be reported")
+except RuntimeError as e:
+    assert "within the searched domain" in str(e), \
+        f"message must state the searched domain: {e}"
+print("[OK ] analytic curve beyond the searched domain is reported")
 
 # The refinement dead band (issue #302): the refinement guard was
 # once 10 sampling steps against the 5-step cut-out, so curves

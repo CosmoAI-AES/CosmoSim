@@ -181,7 +181,14 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              py::arg("extent"), py::arg("resolution"),
              "The complete critical curve(s) as lists of (x, y) "
              "polygons, extracted as zero contours of det A on a "
-             "grid covering [-extent, extent]^2.")
+             "grid covering [-extent, extent]^2.  A RuntimeError "
+             "is raised when no curve is found: for a sampled "
+             "lens, no negative-amplification region lies outside "
+             "the central cut-out (five sampling steps) within the "
+             "sampled extent, so the curve, if any, is unresolvable "
+             "at the data's sampling rate (issues #303, #316); for "
+             "an analytic lens, no critical curve lies within the "
+             "searched domain.")
         .def("causticCurves",
              [](const Lens &lens, double extent, int resolution) {
                 py::list res ;
@@ -196,7 +203,10 @@ PYBIND11_MODULE(CosmoSimPy, m) {
              py::arg("extent"), py::arg("resolution"),
              "The complete caustic curve(s) as lists of (x, y) "
              "polygons: the image of the critical curve(s) under "
-             "the lens equation, generic over all lens models.")
+             "the lens equation, generic over all lens models.  "
+             "A RuntimeError is raised when no critical curve is "
+             "found, propagated from criticalCurves() (issues "
+             "#303, #316).")
         .def("caustic", &Lens::caustic,
              "Caustic point in the source plane for the given "
              "direction (radians); a RuntimeError if the ray does "
