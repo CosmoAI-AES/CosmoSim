@@ -110,6 +110,18 @@ jobs:
             -DCMAKE_INSTALL_PREFIX="$PWD/libomp-install"
           cmake --build libomp-build --parallel 3
           cmake --install libomp-build
+          # LLVM gives the dylib an @rpath install name, and the
+          # installed extension carries no rpath, so the wheel
+          # build records an unresolvable reference and
+          # delocate-wheel cannot find the library to bundle
+          # ("@rpath/libomp.dylib not found").  Give the dylib the
+          # absolute prefix path instead - like Homebrew's
+          # bottles, whose absolute install names is why the
+          # brew-based build reached the repair stage - so the
+          # wheel build records a path delocate can resolve,
+          # copy into the wheel, and rewrite.
+          install_name_tool -id "$PWD/libomp-install/lib/libomp.dylib" \
+            "$PWD/libomp-install/lib/libomp.dylib"
 
       - name: OpenMP hint (macOS)
         if: runner.os == 'macOS'
